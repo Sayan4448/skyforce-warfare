@@ -30,6 +30,11 @@ public class FlareLauncher extends SkyWeapon {
     }
 
     @Override
+    public WeaponGroup group() {
+        return WeaponGroup.FLARES;
+    }
+
+    @Override
     protected Vector4f getBarrelOffset() {
         return new Vector4f(0.0f, -0.2f, 0.0f, 1.0f);
     }

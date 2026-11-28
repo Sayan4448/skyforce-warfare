@@ -4,10 +4,12 @@ import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import immersive_aircraft.entity.VehicleEntity;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -39,6 +41,21 @@ public final class WeaponRules {
         if (gunner != null) projectile.getPersistentData().putUUID(GUNNER_TAG, gunner.getUUID());
     }
 
+    /** Server: a sub-munition gets the owner and the gunner of its carrier. */
+    public static void inherit(Entity carrier, Entity child) {
+        if (carrier instanceof Projectile from && child instanceof Projectile to) to.setOwner(from.getOwner());
+        if (carrier.getPersistentData().hasUUID(GUNNER_TAG)) {
+            child.getPersistentData().putUUID(GUNNER_TAG, carrier.getPersistentData().getUUID(GUNNER_TAG));
+        }
+    }
+
+    /** Server: the online player who fired this projectile, or null (unknown, offline, or client side). */
+    @Nullable
+    public static ServerPlayer gunner(Entity projectile) {
+        if (!(projectile.level() instanceof ServerLevel server) || !projectile.getPersistentData().hasUUID(GUNNER_TAG)) return null;
+        return server.getServer().getPlayerList().getPlayer(projectile.getPersistentData().getUUID(GUNNER_TAG));
+    }
+
     /** True if the gunner may damage this entity. A null gunner (unknown or offline) may not harm players. */
     public static boolean mayHarm(@Nullable Player gunner, Entity target) {
         if (target instanceof Player p) return mayHarmPlayer(gunner, p);
@@ -56,7 +73,8 @@ public final class WeaponRules {
     }
 
     private static boolean isOurs(Entity e) {
-        return e instanceof MissileEntity || e instanceof BombEntity || e.getType() == SkyEntities.JET_BULLET.get();
+        return e instanceof MissileEntity || e instanceof RocketEntity || e instanceof FallingOrdnance
+                || e.getType() == SkyEntities.JET_BULLET.get();
     }
 
     /** Server: true if the projectile carries a gunner tag; {@code out[0]} receives the online gunner or null. */
@@ -70,10 +88,16 @@ public final class WeaponRules {
 
     @SubscribeEvent
     public static void onImpact(ProjectileImpactEvent event) {
-        if (!(event.getRayTraceResult() instanceof EntityHitResult hit)) return;
+        Projectile projectile = event.getProjectile();
         Player[] gunner = new Player[1];
-        if (tagged(event.getProjectile(), gunner) && !mayHarm(gunner[0], hit.getEntity())) {
+        if (!tagged(projectile, gunner)) return;
+        HitResult hit = event.getRayTraceResult();
+        if (hit instanceof EntityHitResult entityHit && !mayHarm(gunner[0], entityHit.getEntity())) {
             event.setImpactResult(ProjectileImpactEvent.ImpactResult.SKIP_ENTITY); // fly through
+            return;
+        }
+        if (event.getImpactResult() == ProjectileImpactEvent.ImpactResult.DEFAULT && HeavyGun.isRound(projectile)) {
+            HeavyGun.burst((ServerLevel) projectile.level(), projectile, hit);
         }
     }
 

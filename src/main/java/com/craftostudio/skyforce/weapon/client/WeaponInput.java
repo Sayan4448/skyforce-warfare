@@ -2,14 +2,12 @@ package com.craftostudio.skyforce.weapon.client;
 
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.ground.GroundVehicleEntity;
+import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.registry.SkySounds;
-import com.craftostudio.skyforce.weapon.BombRack;
-import com.craftostudio.skyforce.weapon.FlareLauncher;
-import com.craftostudio.skyforce.weapon.JetGun;
 import com.craftostudio.skyforce.weapon.LockTargetMessage;
-import com.craftostudio.skyforce.weapon.MissileLauncher;
 import com.craftostudio.skyforce.weapon.SkyWeapon;
 import com.craftostudio.skyforce.weapon.Targeting;
+import com.craftostudio.skyforce.weapon.WeaponGroup;
 import immersive_aircraft.cobalt.network.NetworkHandler;
 import immersive_aircraft.entity.InventoryVehicleEntity;
 import immersive_aircraft.entity.weapon.Weapon;
@@ -32,35 +30,46 @@ import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 /**
  * Weapon controls while riding any IA vehicle (except skyforce ground vehicles) that carries skyforce weapons:
- * left click = guns, right click = selected secondary (missiles or bombs), wheel / next-weapon key = switch secondary,
- * G = flares. Also runs the client-side missile lock-on.
+ * left click = guns (jet gun, heavy gun), right click = selected secondary (missiles, rockets, bombs, cluster bombs or
+ * orbital beacon), wheel / next-weapon key = switch secondary, G = flares. Also runs the client-side missile lock-on.
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class WeaponInput {
-    public enum Secondary { MISSILES, BOMBS }
-
     private record Slotted(SkyWeapon weapon, int index) {}
 
-    static final int LOCK_TICKS = 20;
+    /** Secondary groups, in switching order. */
+    static final List<WeaponGroup> SECONDARIES = Arrays.stream(WeaponGroup.values()).filter(WeaponGroup::isSecondary).toList();
+    static final int BEACON_AWAY_TICKS = 100;     // HUD "beacon away" notice
     private static final int LOCK_REFRESH = 20;   // server drops a lock not refreshed for 40 ticks
     private static final int ARM_DELAY = 20;      // same as IA: ignore the click used to board
+    private static final long NEVER = Long.MIN_VALUE / 2;
 
     // Read by the HUD
     static boolean active;
-    static Secondary selected = Secondary.MISSILES;
-    static boolean hasMissiles, hasBombs, hasFlares;
-    static int candidateId = -1, lockTicks, lockedId = -1;
-    static long lastMissile = Long.MIN_VALUE / 2, lastBomb = Long.MIN_VALUE / 2, lastFlares = Long.MIN_VALUE / 2;
+    static WeaponGroup selected = WeaponGroup.MISSILES;
+    static int candidateId = -1, lockTicks, lockRequired = Targeting.LOCK_TICKS, lockedId = -1;
+    static boolean stealthTarget;
+    static long beaconReleased = NEVER;
 
-    private static final List<Slotted> GUNS = new ArrayList<>(), MISSILES = new ArrayList<>(), BOMBS = new ArrayList<>(), FLARES = new ArrayList<>();
-    private static int vehicleId = -1, ticksAboard, rrMissile, rrBomb, lostTicks, sentLockId = -1;
+    private static final Map<WeaponGroup, List<Slotted>> GROUPS = new EnumMap<>(WeaponGroup.class);
+    private static final long[] LAST = new long[WeaponGroup.values().length];
+    private static final int[] ROUND_ROBIN = new int[WeaponGroup.values().length];
+    private static int vehicleId = -1, ticksAboard, lostTicks, sentLockId = -1;
     private static long lastLockSent;
+    private static boolean useWasDown;
+
+    static {
+        for (WeaponGroup g : WeaponGroup.values()) GROUPS.put(g, new ArrayList<>());
+        Arrays.fill(LAST, NEVER);
+    }
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
@@ -78,39 +87,35 @@ public final class WeaponInput {
             vehicleId = vehicle.getId();
         }
         collect(vehicle, player);
-        active = !GUNS.isEmpty() || hasMissiles || hasBombs || hasFlares;
+        active = GROUPS.values().stream().anyMatch(l -> !l.isEmpty());
         if (!active) {
             clearLock();
             drainKeys();
+            useWasDown = false;
             return;
         }
         ticksAboard++;
-        if (selected == Secondary.MISSILES && !hasMissiles && hasBombs) selected = Secondary.BOMBS;
-        if (selected == Secondary.BOMBS && !hasBombs && hasMissiles) selected = Secondary.MISSILES;
+        if (!has(selected)) selected = firstSecondary(selected);
 
         long now = vehicle.level().getGameTime();
         boolean ready = mc.screen == null && ticksAboard > ARM_DELAY;
 
-        while (WeaponClientSetup.NEXT_WEAPON.consumeClick()) cycle();
+        while (WeaponClientSetup.NEXT_WEAPON.consumeClick()) cycle(1);
         boolean flarePressed = false;
         while (WeaponClientSetup.FLARES.consumeClick()) flarePressed = true;
-        if (ready && flarePressed && hasFlares && elapsed(now, lastFlares, FlareLauncher.COOLDOWN)) {
-            for (Slotted s : FLARES) trigger(s);
-            lastFlares = now;
+        if (ready && flarePressed && has(WeaponGroup.FLARES) && elapsed(now, last(WeaponGroup.FLARES), WeaponGroup.FLARES.cooldown())) {
+            for (Slotted s : GROUPS.get(WeaponGroup.FLARES)) trigger(s);
+            LAST[WeaponGroup.FLARES.ordinal()] = now;
         }
 
         if (ready && mc.options.keyAttack.isDown()) {
-            for (Slotted s : GUNS) trigger(s);
+            for (Slotted s : GROUPS.get(WeaponGroup.GUN)) trigger(s);
         }
-        if (ready && mc.options.keyUse.isDown() && freeHand(player)) {
-            if (selected == Secondary.MISSILES && hasMissiles && elapsed(now, lastMissile, MissileLauncher.COOLDOWN)) {
-                int fired = fireNext(MISSILES, rrMissile);
-                if (fired >= 0) { rrMissile = fired + 1; lastMissile = now; }
-            } else if (selected == Secondary.BOMBS && hasBombs && elapsed(now, lastBomb, BombRack.COOLDOWN)) {
-                int fired = fireNext(BOMBS, rrBomb);
-                if (fired >= 0) { rrBomb = fired + 1; lastBomb = now; }
-            }
+        boolean useDown = ready && mc.options.keyUse.isDown();
+        if (useDown && freeHand(player) && has(selected)) {
+            fireSecondary(vehicle, player, selected, now, !useWasDown);
         }
+        useWasDown = useDown;
         updateLock(mc, vehicle, player, now);
     }
 
@@ -127,14 +132,29 @@ public final class WeaponInput {
 
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
-        if (!active || !hasMissiles || !hasBombs || Minecraft.getInstance().screen != null) return;
-        cycle();
+        if (!active || secondaryCount() < 2 || Minecraft.getInstance().screen != null) return;
+        cycle(event.getScrollDelta() > 0.0 ? -1 : 1); // wheel up = previous
         event.setCanceled(true); // keep the hotbar slot
     }
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         if (active && event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) WeaponHud.capture(event);
+    }
+
+    static boolean has(WeaponGroup group) {
+        return !GROUPS.get(group).isEmpty();
+    }
+
+    static long last(WeaponGroup group) {
+        return LAST[group.ordinal()];
+    }
+
+    /** Number of secondary groups this player mans. */
+    static int secondaryCount() {
+        int n = 0;
+        for (WeaponGroup g : SECONDARIES) if (has(g)) n++;
+        return n;
     }
 
     /** Right click drives the secondary only with an empty hand or a block (food, remotes, bows keep working). */
@@ -144,25 +164,31 @@ public final class WeaponInput {
     }
 
     private static void collect(InventoryVehicleEntity vehicle, Player player) {
-        GUNS.clear();
-        MISSILES.clear();
-        BOMBS.clear();
-        FLARES.clear();
+        for (List<Slotted> list : GROUPS.values()) list.clear();
         // Sorted by slot for a stable round robin.
         for (Map.Entry<Integer, List<Weapon>> entry : new TreeMap<>(vehicle.getWeapons()).entrySet()) {
             List<Weapon> list = entry.getValue();
             for (int i = 0; i < list.size(); i++) {
                 if (!(list.get(i) instanceof SkyWeapon w) || vehicle.getGunner(w.getGunnerOffset()) != player) continue;
-                Slotted s = new Slotted(w, i); // i == the index IA's clientFireWeapons would send
-                if (w instanceof JetGun) GUNS.add(s);
-                else if (w instanceof MissileLauncher) MISSILES.add(s);
-                else if (w instanceof BombRack) BOMBS.add(s);
-                else if (w instanceof FlareLauncher) FLARES.add(s);
+                GROUPS.get(w.group()).add(new Slotted(w, i)); // i == the index IA's clientFireWeapons would send
             }
         }
-        hasMissiles = !MISSILES.isEmpty();
-        hasBombs = !BOMBS.isEmpty();
-        hasFlares = !FLARES.isEmpty();
+    }
+
+    /**
+     * One shot of the selected secondary: the next ready launcher of the group, once the group cooldown is over.
+     * Dropped stores wait for the vehicle to leave the ground. The orbital beacon needs a fresh press (holding the key
+     * never calls a second strike) and the gunner's beacon recharge (vanilla item cooldown, synced by the server).
+     */
+    private static void fireSecondary(InventoryVehicleEntity vehicle, Player player, WeaponGroup group, long now, boolean freshPress) {
+        if (group.isDrop() && vehicle.onGround()) return;
+        if (group == WeaponGroup.BEACON && (!freshPress || player.getCooldowns().isOnCooldown(SkyItems.ORBITAL_BEACON_RACK.get()))) return;
+        if (!elapsed(now, last(group), group.cooldown())) return;
+        int fired = fireNext(GROUPS.get(group), ROUND_ROBIN[group.ordinal()]);
+        if (fired < 0) return;
+        ROUND_ROBIN[group.ordinal()] = fired + 1;
+        LAST[group.ordinal()] = now;
+        if (group == WeaponGroup.BEACON) beaconReleased = now;
     }
 
     private static void trigger(Slotted s) {
@@ -183,16 +209,31 @@ public final class WeaponInput {
         return -1;
     }
 
-    private static void cycle() {
-        if (!hasMissiles || !hasBombs) return;
-        selected = selected == Secondary.MISSILES ? Secondary.BOMBS : Secondary.MISSILES;
+    /** The first manned secondary, or {@code fallback} when there is none. */
+    private static WeaponGroup firstSecondary(WeaponGroup fallback) {
+        for (WeaponGroup g : SECONDARIES) if (has(g)) return g;
+        return fallback;
+    }
+
+    /** Selects the next (step +1) or previous (-1) manned secondary group. */
+    private static void cycle(int step) {
+        if (secondaryCount() < 2) return;
+        int n = SECONDARIES.size();
+        int at = Math.max(0, SECONDARIES.indexOf(selected));
+        for (int k = 1; k <= n; k++) {
+            WeaponGroup g = SECONDARIES.get(Math.floorMod(at + step * k, n));
+            if (has(g)) {
+                selected = g;
+                break;
+            }
+        }
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.4f));
     }
 
     // ---- lock-on ----
 
     private static void updateLock(Minecraft mc, InventoryVehicleEntity vehicle, Player player, long now) {
-        if (selected != Secondary.MISSILES || !hasMissiles) {
+        if (selected != WeaponGroup.MISSILES || !has(WeaponGroup.MISSILES)) {
             clearLock();
             return;
         }
@@ -203,20 +244,23 @@ public final class WeaponInput {
             boolean keep = !Double.isNaN(angle) && angle <= Targeting.LOCK_CONE_DEGREES * 2.0 && Targeting.hasLineOfSight(vehicle, t);
             lostTicks = keep ? 0 : lostTicks + 1;
             if (lostTicks > 10) clearLock();
-            else if (now - lastLockSent >= LOCK_REFRESH) send(lockedId, now);
+            else if (now - lastLockSent >= LOCK_REFRESH) send(lockedId, true, now);
             return;
         }
         Entity best = findTarget(vehicle, player);
         if (best == null || best.getId() != candidateId) {
             candidateId = best == null ? -1 : best.getId();
             lockTicks = 0;
+            lockRequired = best == null ? Targeting.LOCK_TICKS : Targeting.lockTicks(best);
+            stealthTarget = best != null && Targeting.isStealthy(best);
+            if (best != null) send(best.getId(), false, now); // the server times the lock from here
             return;
         }
         lockTicks++;
-        if (lockTicks >= LOCK_TICKS) {
+        if (lockTicks >= lockRequired) {
             lockedId = candidateId;
             lostTicks = 0;
-            send(lockedId, now);
+            send(lockedId, true, now);
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SkySounds.LOCK_TONE.get(), 1.0f, 0.9f));
         } else if (lockTicks % 4 == 0) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT, 1.8f)); // seeker growl
@@ -242,19 +286,22 @@ public final class WeaponInput {
         return best;
     }
 
-    private static void send(int id, long now) {
-        NetworkHandler.sendToServer(new LockTargetMessage(id));
+    /** Seek ({@code locked} false) or lock / refresh ({@code locked} true). */
+    private static void send(int id, boolean locked, long now) {
+        NetworkHandler.sendToServer(new LockTargetMessage(id, locked));
         sentLockId = id;
-        lastLockSent = now;
+        if (locked) lastLockSent = now;
     }
 
     private static void clearLock() {
         if (sentLockId >= 0 && Minecraft.getInstance().getConnection() != null) {
-            NetworkHandler.sendToServer(new LockTargetMessage(-1));
+            NetworkHandler.sendToServer(new LockTargetMessage(-1, false));
         }
         sentLockId = -1;
         candidateId = -1;
         lockTicks = 0;
+        lockRequired = Targeting.LOCK_TICKS;
+        stealthTarget = false;
         lockedId = -1;
         lostTicks = 0;
     }
@@ -268,15 +315,14 @@ public final class WeaponInput {
         clearLock();
         drainKeys();
         active = false;
-        hasMissiles = hasBombs = hasFlares = false;
-        GUNS.clear();
-        MISSILES.clear();
-        BOMBS.clear();
-        FLARES.clear();
+        for (List<Slotted> list : GROUPS.values()) list.clear();
         vehicleId = -1;
         ticksAboard = 0;
+        useWasDown = false;
         // Game time belongs to the world: a value from another world or server would block firing for hours.
-        lastMissile = lastBomb = lastFlares = Long.MIN_VALUE / 2;
+        Arrays.fill(LAST, NEVER);
+        Arrays.fill(ROUND_ROBIN, 0);
+        beaconReleased = NEVER;
     }
 
     /** True once the cooldown has passed; a "last" in the future (world changed under us) counts as ready. */
@@ -286,7 +332,7 @@ public final class WeaponInput {
 
     /** 0 = ready .. 1 = just fired, for the HUD. */
     static float groupCooldown(long now, long last, int cooldown) {
-        if (now < last) return 0.0f;
+        if (now < last || cooldown <= 0) return 0.0f;
         return Math.max(0.0f, Math.min(1.0f, 1.0f - (now - last) / (float) cooldown));
     }
 

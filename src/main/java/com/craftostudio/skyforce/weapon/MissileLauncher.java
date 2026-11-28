@@ -33,6 +33,11 @@ public class MissileLauncher extends SkyWeapon {
     }
 
     @Override
+    public WeaponGroup group() {
+        return WeaponGroup.MISSILES;
+    }
+
+    @Override
     protected Vector4f getBarrelOffset() {
         return new Vector4f(0.0f, -0.3f, 0.6f, 1.0f); // the missile hangs under the mount point
     }

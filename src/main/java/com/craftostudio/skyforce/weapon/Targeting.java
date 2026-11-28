@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.weapon;
 
+import com.craftostudio.skyforce.jet.Stealthy;
 import immersive_aircraft.entity.InventoryVehicleEntity;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.weapon.Weapon;
@@ -18,19 +19,43 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-/** Missile targeting rules shared by the client lock-on and the server, plus the server-side lock store. */
+/**
+ * Missile targeting rules shared by the client lock-on and the server, plus the server-side lock store.
+ * <p>
+ * Lock timing is enforced on both sides: the client announces each new candidate (seek), and the server accepts the
+ * lock for it only once {@link #lockTicks} have passed since that seek (minus a little network slack). Stealthy
+ * targets ({@link Stealthy}) take twice as long.
+ */
 public final class Targeting {
     public static final double LOCK_RANGE = 160.0;
     public static final double LOCK_CONE_DEGREES = 12.0;
+    /** Steady ticks on a target before the seeker locks; doubled against stealth. */
+    public static final int LOCK_TICKS = 20;
+    public static final int STEALTH_FACTOR = 2;
 
     private static final int LOCK_TIMEOUT = 40; // the pilot's client refreshes its lock every 20 ticks
     private static final int SIGHT_GRACE = 20;  // a locked target may hide behind terrain this long
+    private static final int SEEK_SLACK = 6;    // network jitter between the seek and the lock packets
 
     /** time = last refresh by the pilot's client, seen = last time the server saw the target. */
     private record Lock(int targetId, UUID player, long time, long seen) {}
 
+    /** The candidate the pilot's client started locking on, and when the server heard of it. */
+    private record Seek(int targetId, UUID player, long since) {}
+
     // Server thread only. Weak keys: unloaded vehicles drop their lock.
     private static final Map<Entity, Lock> LOCKS = new WeakHashMap<>();
+    private static final Map<Entity, Seek> SEEKS = new WeakHashMap<>();
+
+    /** The target, or the vehicle it rides, is stealthy. */
+    public static boolean isStealthy(Entity target) {
+        return target instanceof Stealthy || target.getRootVehicle() instanceof Stealthy;
+    }
+
+    /** Ticks a seeker (or radar) must hold this target before it locks. */
+    public static int lockTicks(Entity target) {
+        return isStealthy(target) ? LOCK_TICKS * STEALTH_FACTOR : LOCK_TICKS;
+    }
 
     /**
      * Mobs, players and vehicles; never the shooter's own vehicle or crew. Riders are targeted through their vehicle.
@@ -79,8 +104,29 @@ public final class Targeting {
         LOCKS.put(vehicle, new Lock(targetId, player.getUUID(), now, now));
     }
 
+    /** Lock and seek both gone (the pilot's client lost its target). */
     public static void clearLock(Entity vehicle) {
         LOCKS.remove(vehicle);
+        SEEKS.remove(vehicle);
+    }
+
+    /** The pilot's client started locking on this (valid) candidate: start the server's clock. */
+    public static void startSeek(Entity vehicle, Player player, int targetId) {
+        SEEKS.put(vehicle, new Seek(targetId, player.getUUID(), vehicle.level().getGameTime()));
+    }
+
+    /** This player already holds a lock on this target (a refresh, not a new lock). */
+    public static boolean holdsLock(Entity vehicle, Player player, int targetId) {
+        Lock lock = LOCKS.get(vehicle);
+        return lock != null && lock.targetId() == targetId && lock.player().equals(player.getUUID());
+    }
+
+    /** The player's seek on this target has lasted the target's lock time. */
+    public static boolean seekDone(Entity vehicle, Player player, Entity target) {
+        Seek seek = SEEKS.get(vehicle);
+        if (seek == null || seek.targetId() != target.getId() || !seek.player().equals(player.getUUID())) return false;
+        long elapsed = vehicle.level().getGameTime() - seek.since();
+        return elapsed >= lockTicks(target) - SEEK_SLACK;
     }
 
     /**

@@ -35,6 +35,14 @@ public abstract class SkyWeapon extends BulletWeapon {
     /** Ticks between two shots of this weapon instance. */
     public abstract int getCooldown();
 
+    /** Control group (left click, selected secondary, flares key). */
+    public abstract WeaponGroup group();
+
+    /** Server: pitch of the firing sound. */
+    protected float soundPitch() {
+        return 0.9f + getEntity().level().random.nextFloat() * 0.2f;
+    }
+
     /**
      * Server: a validated fire request from the weapon's gunner.
      * @param direction the client's unit aim direction, or null if it sent garbage
@@ -130,7 +138,7 @@ public abstract class SkyWeapon extends BulletWeapon {
             NetworkHandler.sendToTrackingPlayers(new FireResponse(position, flash), vehicle);
         }
         if (sound != null) {
-            vehicle.playSound(sound, volume, 0.9f + vehicle.level().random.nextFloat() * 0.2f);
+            vehicle.playSound(sound, volume, soundPitch());
         }
     }
 }

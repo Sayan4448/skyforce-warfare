@@ -32,9 +32,13 @@ MATS = {
     "Y": ("yellow", 4), "N": ("flame", 3), "A": ("brass", 4), "T": ("teal", 4), "E": ("energy", 3),
     "V": ("violet", 3), "L": ("screen_green", 4), "l": ("screen_green", 2), "Q": ("gold", 4),
     "X": ("navy", 3), "F": ("flame", 5), "H": ("khaki", 3),
+    # V2
+    "U": ("eagle_light", 3), "u": ("eagle_dark", 2), "J": ("lizard_green2", 3), "j": ("lizard_green", 2),
+    "P": ("lizard_grey", 3), "Z": ("stealth", 3), "z": ("stealth", 1), "h": ("sand", 3), "r": ("beacon", 4),
+    "c": ("copper", 3), "w": ("white", 2), "q": ("stealth", 5),
 }
 # letters that keep their tone (no edge shading): glows, screens, lights
-FLAT = set("NFELlY")
+FLAT = set("NFELlYr")
 
 
 def blank():
@@ -454,12 +458,320 @@ def orbital_remote():
     ])
 
 
+# ---------------------------------------------------------------------------
+# V2 icons
+# ---------------------------------------------------------------------------
+def gerfaut():
+    # top view, nose up: long nose, big cropped-delta wings, twin fins (dark lines), two burners
+    return grid([
+        ".......SS.......",
+        ".......UU.......",
+        "......UUUU......",
+        "......UCCU......",
+        "......UCCU......",
+        ".....dUUUUd.....",
+        ".....UUUUUU.....",
+        "....UUUUUUUU....",
+        "...UUUUUUUUUU...",
+        "..UUUUUUUUUUUU..",
+        ".UUUXUUUUUUXUUU.",
+        ".UUUUuUUUUuUUUU.",
+        "...UUuUUUUuUU...",
+        "..UUUuUUUUuUUU..",
+        "..UU.uNUUNu.UU..",
+        "......F..F......",
+    ])
+
+
+def marteau():
+    # top view: straight full-span wing, engine pods behind it, H tail, gun at the nose
+    return grid([
+        ".......SS.......",
+        ".......JJ.......",
+        "......JJJJ......",
+        "......JCCJ......",
+        "......JCCJ......",
+        ".......JJ.......",
+        "JJJJJJJJJJJJJJJJ",
+        "jJJXJJJJJJJJXJJj",
+        ".jjjjjjJJjjjjjj.",
+        ".......JJ.......",
+        ".....PPJJPP.....",
+        ".....PPJJPP.....",
+        ".....PPJJPP.....",
+        "..jj.NjJJjN.jj..",
+        "..jjjjjJJjjjjj..",
+        "..j..........j..",
+    ])
+
+
+def corbeau():
+    # top view of the flying wing: straight leading edges, double-W saw-tooth trailing edge
+    c = blank()
+    te = {0: 13, 1: 12, 2: 11, 3: 12, 4: 13, 5: 12, 6: 11, 7: 10}
+    for col in range(16):
+        x = int(abs(col - 7.5))  # 0..7
+        for row in range(3 + x, te[x] + 1):
+            c[row][col] = "Z"
+    for row, col in ((4, 7), (4, 8), (5, 7), (5, 8)):
+        c[row][col] = "C"
+    for col in (5, 10):  # engine intakes
+        c[7][col] = "z"
+    for col in (6, 9):  # nozzle slots on the trailing edge
+        c[11][col] = "z"
+    return c
+
+
+def hydre():
+    # side view: tracked hull, turret with missile box, radar dish, twin barrels raised
+    return grid([
+        "..............S.",
+        ".............S..",
+        "............S..S",
+        "..WW.......S..S.",
+        "..WW......S..S..",
+        "...d.....S..S...",
+        "...OOOOOOODD....",
+        "..DOOOOOOOO.....",
+        "..dOOOOOOOO.....",
+        ".OOOOOOOOOOOOOO.",
+        "OOOOOOOOOOOOOOOO",
+        "kkkkkkkkkkkkkkk.",
+        "kOkKOkKOkKOkKOk.",
+        ".kkkkkkkkkkkkk..",
+        "................",
+        "................",
+    ])
+
+
+def taureau():
+    # side view: big rear turret, very long barrel with fume extractor and muzzle brake
+    return grid([
+        "................",
+        "................",
+        "................",
+        "..k.............",
+        "..k.............",
+        ".hhhhhhh...h..DD",
+        ".hhhhhhhhhhhhhDD",
+        ".hhhhhhhh..h..DD",
+        ".hhhhhhh........",
+        "hhhhhhhhhhhhhhh.",
+        "hhhhhhhhhhhhhhhh",
+        "kkkkkkkkkkkkkkk.",
+        "kHkKHkKHkKHkKHk.",
+        ".kkkkkkkkkkkkk..",
+        "................",
+        "................",
+    ])
+
+
+def rocket_pod():
+    # front view: olive tube with a yellow rim, six launch tubes around a hub, pylon on top
+    c = blank()
+    for y in (0, 1):
+        for x in range(6, 10):
+            c[y][x] = "M"
+    circle(c, 8, 8.5, 6.6, "Y")
+    circle(c, 8, 8.5, 5.7, "O")
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        circle(c, 8 + 3.3 * math.cos(a), 8.5 + 3.3 * math.sin(a), 1.2, "k")
+    circle(c, 8, 8.5, 0.8, "D")
+    return c
+
+
+def heavy_gun():
+    # side view: drum, seven-barrel cluster held by two clamps, ammo feed
+    return grid([
+        "................",
+        "................",
+        "................",
+        "................",
+        "..DDDDD..D...D..",
+        ".DDDDDDSSDSSSDSS",
+        ".DDDMDDmmDmmmDmd",
+        ".DDDDDDSSDSSSDSS",
+        ".DDDMDDmmDmmmDmd",
+        ".DDDDDDSSDSSSDSS",
+        "..DDDDD..D...D..",
+        "...mm...........",
+        "..AAAA..........",
+        "..AmAmA.........",
+        "................",
+        "................",
+    ])
+
+
+def cluster_profile(rack=False):
+    def prof(s, w):
+        if rack and 5 <= s < 9.5 and -3.6 <= w < -2.4:
+            return "M"
+        if 13 <= s < 14 and abs(w) <= 0.6:
+            return "A"  # fuze
+        if 10.5 <= s < 13 and abs(w) <= 2.0 * (13.6 - s) / 3.1:
+            return "W"
+        if 3.5 <= s < 10.5 and abs(w) <= 2.0:
+            return "Y" if (4.6 <= s < 5.5 or 6.8 <= s < 7.7 or 9.0 <= s < 9.9) else "W"
+        if 2 <= s < 3.5 and abs(w) <= 1.1 + (s - 2) * 0.5:
+            return "w"
+        if 0.3 <= s < 2.8 and abs(w) <= 2.9 and (abs(w) > 1.9 or abs(w) < 0.6):
+            return "w"  # tail fins
+        return None
+    return prof
+
+
+def cluster_bomb_rack():
+    c = blank()
+    diag(c, cluster_profile(rack=True), start=(1.5, 14.5))
+    return c
+
+
+def cluster_bomb():
+    c = blank()
+    diag(c, cluster_profile(), start=(1.5, 14.5))
+    return c
+
+
+def beacon_profile(rack=False):
+    def prof(s, w):
+        if rack and 5 <= s < 9.5 and -3.4 <= w < -2.2:
+            return "M"
+        if 12.6 <= s < 13.8 and abs(w) <= 0.7:
+            return "r"  # nose lamp
+        if 10.5 <= s < 12.6 and abs(w) <= 1.8 * (13.2 - s) / 2.7:
+            return "d"
+        if 3.5 <= s < 10.5 and abs(w) <= 1.8:
+            if 6.2 <= s < 7.6:
+                return "r"
+            if 9.0 <= s < 9.7:
+                return "Q"
+            return "D"
+        if 2 <= s < 3.5 and abs(w) <= 1.0 + (s - 2) * 0.5:
+            return "d"
+        if 0.3 <= s < 2.6 and abs(w) <= 2.7 and (abs(w) > 1.8 or abs(w) < 0.6):
+            return "m"
+        return None
+    return prof
+
+
+def orbital_beacon_rack():
+    c = blank()
+    diag(c, beacon_profile(rack=True), start=(1.8, 14.2))
+    return c
+
+
+def orbital_beacon():
+    c = blank()
+    diag(c, beacon_profile(), start=(1.8, 14.2))
+    for x, y in ((12, 1), (14, 3), (11, 0)):  # glow sparks around the lamp
+        c[y][x] = "r"
+    return c
+
+
+def rocket():
+    c = blank()
+
+    def prof(s, w):
+        if 13.2 <= s < 15.0 and abs(w) <= 0.75 * (15.0 - s) / 1.8 + 0.2:
+            return "O"
+        if 11.4 <= s < 13.2 and abs(w) <= 0.8:
+            return "Y" if 12.0 <= s < 12.7 else "O"
+        if 2.6 <= s < 11.4 and abs(w) <= 0.7:
+            return "o" if 3.4 <= s < 4.2 else "O"
+        if 1.6 <= s < 3.6 and abs(w) <= 2.0 and abs(w) > 0.7:
+            return "S"  # folding fins
+        if 0.6 <= s < 2.6 and abs(w) <= 0.6:
+            return "F"
+        return None
+    diag(c, prof, start=(1.5, 14.5))
+    return c
+
+
+def artillery_shell():
+    c = blank()
+
+    def prof(s, w):
+        if 14.2 <= s < 15.2 and abs(w) <= 0.5:
+            return "S"  # fuze tip
+        if 12.8 <= s < 14.2 and abs(w) <= 0.9:
+            return "A"  # fuze
+        if 9.0 <= s < 12.8 and abs(w) <= 2.2 * (13.6 - s) / 4.6 + 0.3:
+            return "Y" if s < 9.9 else "O"
+        if 2.6 <= s < 9.0 and abs(w) <= 2.2:
+            return "c" if 3.6 <= s < 4.6 else "O"
+        if 1.8 <= s < 2.6 and abs(w) <= 2.0:
+            return "o"
+        return None
+    diag(c, prof, start=(1.5, 14.5))
+    return c
+
+
+def stealth_panel():
+    # faceted radar-absorbent plate with saw-tooth edges and a diagonal seam
+    return grid([
+        "................",
+        "................",
+        "...Z...Z...Z....",
+        "..ZZZ.ZZZ.ZZZ...",
+        ".ZZZZZZZZZZZZZ..",
+        ".qqqqzZZZZZZZZ..",
+        ".qqqqqzZZZZZZZ..",
+        ".qqqqqqzZZZZZZ..",
+        ".qqqqqqqzZZZZZ..",
+        ".qqqqqqqqzZZZZ..",
+        ".qqqqqqqqqzZZZ..",
+        ".ZZZZZZZZZZZZZ..",
+        "..ZZZ.ZZZ.ZZZ...",
+        "...Z...Z...Z....",
+        "................",
+        "................",
+    ])
+
+
+def radar_unit():
+    # dish antenna with feed on a small pedestal
+    c = blank()
+    circle(c, 7.5, 6.5, 6.0, "W")
+    circle(c, 7.5, 6.5, 4.4, "S", r_in=3.6)
+    circle(c, 7.5, 6.5, 1.1, "d")
+    for y in range(12, 15):
+        for x in range(5, 11):
+            c[y][x] = "D"
+    c[13][6], c[13][9] = "L", "R"
+    c[12][7] = c[12][8] = "d"
+    return c
+
+
+def howitzer_barrel():
+    c = blank()
+
+    def prof(s, w):
+        if 13.2 <= s < 15.4 and abs(w) <= 1.5:
+            return "m" if 13.9 <= s < 14.5 else "D"  # muzzle brake with a vent
+        if 7.2 <= s < 9.2 and abs(w) <= 1.2:
+            return "M"  # fume extractor
+        if 2.8 <= s < 13.2 and abs(w) <= 0.75:
+            return "S"
+        if 0.4 <= s < 2.8 and abs(w) <= 1.6:
+            return "D"  # breech
+        return None
+    diag(c, prof, start=(1.2, 14.8))
+    return c
+
+
 ICONS = {
     "faucon": faucon, "rhino": rhino, "mule": mule,
     "jet_gun": jet_gun, "missile_pod": missile_pod, "bomb_rack": bomb_rack, "flare_launcher": flare_launcher,
     "missile": missile, "bomb": bomb, "tank_shell": tank_shell, "flare_cartridge": flare_cartridge,
     "jet_engine": jet_engine, "armor_plate": armor_plate, "tank_track": tank_track, "wheel": wheel,
     "targeting_computer": targeting_computer, "orbital_core": orbital_core, "orbital_remote": orbital_remote,
+    # V2
+    "gerfaut": gerfaut, "marteau": marteau, "corbeau": corbeau, "hydre": hydre, "taureau": taureau,
+    "rocket_pod": rocket_pod, "heavy_gun": heavy_gun, "cluster_bomb_rack": cluster_bomb_rack,
+    "orbital_beacon_rack": orbital_beacon_rack, "rocket": rocket, "cluster_bomb": cluster_bomb,
+    "orbital_beacon": orbital_beacon, "artillery_shell": artillery_shell, "stealth_panel": stealth_panel,
+    "radar_unit": radar_unit, "howitzer_barrel": howitzer_barrel,
 }
 
 

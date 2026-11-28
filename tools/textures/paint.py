@@ -23,7 +23,8 @@ import decals  # noqa: E402
 
 TEX_DIR = os.path.join(REPO, "src", "main", "resources", "assets", "skyforce", "textures", "entity")
 BUILD = os.path.join(TOOLS, "build")
-SPEC_MODULES = ["faucon", "rhino", "mule", "weapons", "projectiles", "satellite"]
+SPEC_MODULES = ["faucon", "rhino", "mule", "weapons", "projectiles", "satellite",
+                "gerfaut", "marteau", "corbeau", "hydre", "taureau", "weapons_v2", "projectiles_v2"]
 GUTTER = 1
 
 

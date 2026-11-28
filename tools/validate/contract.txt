@@ -11,3 +11,18 @@ missile_projectile:
 bomb_projectile:
 shell_projectile:
 orbital_satellite:
+# V2 (docs/V2-CONTRACT.md section 4). Twin-fin jets carry rudder_left/rudder_right instead of rudder; Corbeau has none.
+gerfaut: body canopy@0,1.375,1.0 root:gear gear_front@0,0.6,2.6 gear_left@1.0,0.6,-0.6 gear_right@-1.0,0.6,-0.6 elevator_left@1.6,0.9625,-3.8 elevator_right@-1.6,0.9625,-3.8 root:rudder_left@0.9,1.5,-3.625 root:rudder_right@-0.9,1.5,-3.625 root:afterburner@0,1.0,-4.0 root:nozzle_glow
+marteau: body canopy@0,1.5625,1.375 root:gear gear_front@0,0.6,2.4 gear_left@1.4,0.6,0.2 gear_right@-1.4,0.6,0.2 elevator_left@0.85,1.125,-3.5625 elevator_right@-0.85,1.125,-3.5625 root:rudder_left@1.5125,1.5,-3.65625 root:rudder_right@-1.5125,1.5,-3.65625 root:nozzle_glow
+corbeau: body canopy@0,1.3,0.5 root:gear gear_front@0,0.5,1.6 gear_left@1.4,0.5,-0.4 gear_right@-1.4,0.5,-0.4 elevator_left@3.0,0.7,-2.0 elevator_right@-3.0,0.7,-2.0 root:nozzle_glow
+hydre: hull turret@0,1.3,-0.2 guns@0,1.8,0.3 radar@0,2.4,-0.9 root:track_0 root:track_1 root:track_2 root:track_3
+taureau: hull turret@0,1.4,-0.8 barrel@0,1.9,0.4 root:track_0 root:track_1 root:track_2 root:track_3
+rocket_pod:
+heavy_gun: barrels@0,0,0
+cluster_bomb_rack:
+orbital_beacon_rack:
+rocket_projectile:
+bomblet_projectile:
+beacon_projectile: root:beacon root:light
+artillery_shell_projectile:
+cluster_bomb_projectile:

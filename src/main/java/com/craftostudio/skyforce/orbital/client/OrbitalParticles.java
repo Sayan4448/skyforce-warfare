@@ -17,8 +17,8 @@ final class OrbitalParticles {
     private static final OrbitalTimeline.Ring RING = new OrbitalTimeline.Ring();
     private static final float[] P = new float[3], Q = new float[3];
 
-    static void tick(ClientLevel level, OrbitalVisual strike, float density) {
-        int age = strike.age();
+    /** Particles of the strike's whole age {@code age} (OrbitalVisuals calls it once per whole age). */
+    static void tick(ClientLevel level, OrbitalVisual strike, int age, float density) {
         OrbitalTimeline t = strike.timeline;
         RandomSource rnd = level.random;
         double x = strike.x, y = strike.y, z = strike.z;

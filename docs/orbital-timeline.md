@@ -58,8 +58,24 @@ The server syncs the age every tick; every client draws the same sequence from i
 - **Seen from far:** the strike entity is no longer drawn and no longer syncs its age. Every 10 ticks the server sends
   `OrbitalVisualMessage` (position, radius, level, age) to every player of the level within 512 blocks. Clients draw the
   strike, its particles, shake and flash from that (`orbital.client.OrbitalVisuals`), even far outside entity tracking
-  range; a strike that stops sending (outside simulation distance) freezes after 15 ticks. Sounds also get fixed-range
-  copies out to 512 blocks.
+  range. Sounds also get fixed-range copies out to 512 blocks.
+  - The 512-block range is for **watchers of a strike that is ticking**. A strike only runs (and only sends) where
+    entities tick, i.e. within the simulation distance of some player; one summoned far from every player never ticks
+    and is never seen. The remote never fires there anyway (`RemoteTargeting.serverRange`).
+  - The client keeps a smooth local age: it learns the server pace from the messages (slower when the server TPS
+    drops), eases out drift without ever rewinding, and never runs more than 12 ticks past the last message. A strike
+    that stops sending (outside simulation distance, server stall) holds there, and freezes after about two sync
+    periods at the measured pace (25 client ticks at 20 TPS).
 - **Cinematic** (shooter only, client option `cinematicOrbital`): space approach on the giant planet (age 0-22), rings
   forming and spinning up around the satellite (22-54), the shot down into the planet (54-64, white flash), then the
   ground view of the beam and dome until the fade.
+  - **Never inside the blast zone:** a shooter within radius + 4 blocks of the target gets no cinematic (it would hold
+    him still in the dome and hide the warning), only the red DANGER line, so he can run. The server decides it before
+    the spawn and the client checks again. The airstrike does the same with its bomb's danger radius.
+- **Check "seen from far"** (two players, or one with a high simulation distance):
+  - Player A fires the remote near himself (that keeps the strike ticking); player B watches from 300-500 blocks away.
+  - Alone: `/forceload add ~400 ~` (the column 400 blocks east), wait a second, then
+    `/execute positioned ~400 ~ ~ run summon skyforce:orbital_strike ~ ~ ~`, and watch from where you are.
+    `/forceload remove all` afterwards.
+  - Without forceload, a strike summoned 400 blocks away lands in an unloaded or non-ticking chunk and shows nothing:
+    that is expected, not a bug.

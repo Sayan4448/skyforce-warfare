@@ -57,17 +57,14 @@ public final class OrbitalVisuals {
         if (fresh) {
             if (age >= timeline.fadeEnd) return;
             v = new OrbitalVisual(id);
-            v.age = Math.max(0, age);
             VISUALS.put(id, v);
-        } else if (Math.abs(v.age - age) > 2) {
-            v.age = Math.max(0, age); // keep the local (smooth) counter unless it drifted
         }
+        v.sync(age); // the local clock follows the server pace (no rewind when the server TPS drops)
         v.x = x;
         v.y = y;
         v.z = z;
         v.radius = Math.max(1f, Math.min(64f, radius));
         v.timeline = timeline;
-        v.sinceSync = 0;
         if (fresh && (flags & OrbitalVisualMessage.SHOOTER) != 0 && age <= 4) OrbitalCinematic.start(v);
     }
 
@@ -95,8 +92,13 @@ public final class OrbitalVisuals {
             }
             if (v.frozen()) continue;
             boolean far = cam.distanceToSqr(v.x, v.y, v.z) > FAR_PARTICLES * FAR_PARTICLES;
-            OrbitalParticles.tick(mc.level, v, far ? density * 0.35f : density);
-            v.age++;
+            // Each whole age once: a slow clock (low server TPS) repeats none, a catching-up one skips none (one-shot bursts).
+            int now = v.age();
+            for (int a = Math.max(v.particleAge + 1, now - 2); a <= now; a++) {
+                OrbitalParticles.tick(mc.level, v, a, far ? density * 0.35f : density);
+            }
+            v.particleAge = Math.max(v.particleAge, now);
+            v.advance();
             if (v.finished()) it.remove();
         }
     }

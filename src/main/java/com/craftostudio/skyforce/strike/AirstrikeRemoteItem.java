@@ -193,10 +193,12 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
         startRecharge(server);
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand)); // no-op in creative
         player.awardStat(Stats.ITEM_USED.get(this));
-        AirstrikeCinematicMessage.start(server, plane, target);
 
-        double danger = dangerRadius(type);
-        if (player.position().distanceToSqr(target) < danger * danger) {
+        // A caller inside the blast zone gets no cinematic (it would hold him still and hide the DANGER warning until
+        // the bomb lands on him), only the warning, so he can run (V4 contract section 3).
+        boolean inDanger = inDangerZone(player.position(), target, type);
+        if (!inDanger) AirstrikeCinematicMessage.start(server, plane, target);
+        if (inDanger) {
             player.displayClientMessage(Component.translatableWithFallback("message.skyforce.airstrike.danger",
                     "DANGER: you are in the blast zone!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
         } else {
@@ -207,8 +209,14 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
         return InteractionResultHolder.consume(stack);
     }
 
-    /** Rough blast radius per bomb, for the "you are in the blast zone" warning only. */
-    private static double dangerRadius(BombType type) {
+    /** Whether {@code pos} is within the rough blast zone of a {@code type} bomb on {@code target} (warning, no cinematic). */
+    public static boolean inDangerZone(Vec3 pos, Vec3 target, BombType type) {
+        double danger = dangerRadius(type);
+        return pos.distanceToSqr(target) < danger * danger;
+    }
+
+    /** Rough blast radius per bomb, for the "you are in the blast zone" warning and the cinematic skip. */
+    public static double dangerRadius(BombType type) {
         return switch (type) {
             case NUKE -> nukeRadius() + 8.0;
             case TITAN -> 24.0;

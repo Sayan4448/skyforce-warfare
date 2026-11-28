@@ -9,7 +9,7 @@ import com.craftostudio.skyforce.cinema.client.ShotMath;
 import com.craftostudio.skyforce.config.SkyClientConfig;
 import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkyItems;
-import com.craftostudio.skyforce.strike.StrikePlaneEntity;
+import com.craftostudio.skyforce.strike.AirstrikeRemoteItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -63,6 +63,9 @@ public final class AirstrikeCinematic {
         if (!enabled()) return;
         BombType[] types = BombType.values();
         BombType type = bombType >= 0 && bombType < types.length ? types[bombType] : BombType.NUKE;
+        // Defence in depth (the server already sends no START then): never hold the caller still in the blast zone.
+        var player = Minecraft.getInstance().player;
+        if (player == null || AirstrikeRemoteItem.inDangerZone(player.position(), target, type)) return;
         double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
         Vec3 dir = len < 1e-3 ? new Vec3(0, 0, 1) : new Vec3(dirX / len, 0, dirZ / len);
         Session s = new Session(planeId, target, dir, type);

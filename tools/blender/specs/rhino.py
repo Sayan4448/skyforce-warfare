@@ -73,3 +73,8 @@ def models():
     mg.box("mg_ammo", (-12.75, 36, -10), (-9.75, 39, -5), "olive_plain")
     mg.box("mg_shield", (-12.5, 35, -2.5), (-3.5, 41, -1.5), "army")
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

@@ -78,3 +78,8 @@ def models():
     radar.box("radar_feed", (-1, 37.5, -11.5), (1, 39.5, -10.5), "gunmetal")
     radar.box("radar_iff", (-5, 42.6, -16.8), (5, 43.4, -16), "frame", faces={"down": None})
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

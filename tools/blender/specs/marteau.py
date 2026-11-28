@@ -112,3 +112,8 @@ def models():
     gd = glow_quad(glow, "glow_disc_l", (EX - 2.4, EY - 2.4, -48.6), (EX + 2.4, EY + 2.4, -48.1))
     glow.mirror_of(gd, "glow_disc_r")
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

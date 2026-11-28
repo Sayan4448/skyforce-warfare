@@ -85,3 +85,8 @@ def models():
     beacon_capsule(g, g, -3.5, "beacon_")
     out.append(br)
     return out
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

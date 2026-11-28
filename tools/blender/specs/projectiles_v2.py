@@ -56,3 +56,8 @@ def models():
     cluster_bomb(g, 0.0, "")
     out.append(m)
     return out
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

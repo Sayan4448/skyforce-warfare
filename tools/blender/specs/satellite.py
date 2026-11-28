@@ -13,3 +13,8 @@ def models():
     g.box("dish", (-3, 8, -3), (3, 9, 3), "white")
     g.box("thruster", (-1.5, -1.5, -6.5), (1.5, 1.5, -5), "metal_dark", faces={"north": "bore"})
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

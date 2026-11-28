@@ -297,3 +297,8 @@ def shrapnel():
 def models():
     return [nuke(), napalm(), thermobaric(), bunker_buster(), titan(), emp(), singularity(), cryo(), tesla(),
             seismic(), smoke(), shrapnel()]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

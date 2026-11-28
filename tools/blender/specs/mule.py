@@ -68,3 +68,8 @@ def models():
     add_wheel(m.group("wheel_rl", (13.6, 6.4, -18.4)), "wheel_rl", 13.6, -18.4, "wheel")
     add_wheel(m.group("wheel_rr", (-13.6, 6.4, -18.4)), "wheel_rr", -13.6, -18.4, "wheel")
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

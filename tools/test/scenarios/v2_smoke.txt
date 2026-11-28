@@ -1,0 +1,41 @@
+# V2 smoke: render all new vehicles, mount each, no crash
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_v2
+cmd tp @s 0 -54 -16 0 18
+wait 60
+hud off
+shot v2_overview
+cmd tp @s -6 -58 22 -150 10
+wait 10
+shot v2_jets_front
+cmd tp @s 0 -58 -8 0 12
+wait 10
+shot v2_ground
+hud on
+cmd ride @s mount @e[tag=gerfaut,limit=1]
+wait 25
+persp 3
+shot v2_ride_gerfaut
+cmd ride @s dismount
+cmd ride @s mount @e[tag=marteau,limit=1]
+wait 25
+shot v2_ride_marteau
+cmd ride @s dismount
+cmd ride @s mount @e[tag=corbeau,limit=1]
+wait 25
+shot v2_ride_corbeau
+cmd ride @s dismount
+cmd ride @s mount @e[tag=hydre,limit=1]
+wait 25
+look 0 -30
+wait 20
+shot v2_ride_hydre
+cmd ride @s dismount
+cmd ride @s mount @e[tag=taureau,limit=1]
+wait 25
+look -60 -20
+wait 20
+shot v2_ride_taureau
+pos
+quit

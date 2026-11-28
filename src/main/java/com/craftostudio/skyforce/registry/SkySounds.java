@@ -26,6 +26,7 @@ public final class SkySounds {
     public static final RegistryObject<SoundEvent> ORBITAL_CHARGE = reg("orbital_charge");
     public static final RegistryObject<SoundEvent> ORBITAL_BEAM = reg("orbital_beam");
     public static final RegistryObject<SoundEvent> ORBITAL_DOME = reg("orbital_dome");
+    public static final RegistryObject<SoundEvent> HELI_ROTOR = reg("heli_rotor");
 
     private static RegistryObject<SoundEvent> reg(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(SkyForce.MOD_ID, id)));

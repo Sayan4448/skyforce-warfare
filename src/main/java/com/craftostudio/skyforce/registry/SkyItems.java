@@ -1,6 +1,9 @@
 package com.craftostudio.skyforce.registry;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.heli.FrelonEntity;
+import com.craftostudio.skyforce.weapon.MissileRemoteItem;
+import com.craftostudio.skyforce.weapon.StrikeRemoteItem;
 import com.craftostudio.skyforce.ground.HydreEntity;
 import com.craftostudio.skyforce.ground.MuleEntity;
 import com.craftostudio.skyforce.ground.TaureauEntity;
@@ -90,6 +93,14 @@ public final class SkyItems {
     public static final RegistryObject<Item> STEALTH_PANEL = reg("stealth_panel", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RADAR_UNIT = reg("radar_unit", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> HOWITZER_BARREL = reg("howitzer_barrel", () -> new Item(new Item.Properties()));
+
+    // V3
+    public static final RegistryObject<Item> FRELON = reg("frelon", () -> new AircraftItem(vehicle(),
+            level -> new FrelonEntity(SkyEntities.FRELON.get(), level)));
+    public static final RegistryObject<Item> MISSILE_REMOTE = reg("missile_remote", () -> new MissileRemoteItem(
+            new Item.Properties().durability(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> STRIKE_REMOTE = reg("strike_remote", () -> new StrikeRemoteItem(
+            new Item.Properties().durability(8).rarity(Rarity.EPIC)));
 
     private static Item.Properties vehicle() { return new Item.Properties().stacksTo(1); }
     private static Item.Properties single() { return new Item.Properties().stacksTo(1); }

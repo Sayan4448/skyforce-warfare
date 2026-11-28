@@ -13,5 +13,6 @@
   "car_engine": { "subtitle": "skyforce.subtitle.car_engine", "sounds": [{ "name": "skyforce:car_engine", "stream": true }] },
   "orbital_charge": { "subtitle": "skyforce.subtitle.orbital_charge", "sounds": [{ "name": "skyforce:orbital_charge" }] },
   "orbital_beam": { "subtitle": "skyforce.subtitle.orbital_beam", "sounds": [{ "name": "skyforce:orbital_beam" }] },
-  "orbital_dome": { "subtitle": "skyforce.subtitle.orbital_dome", "sounds": [{ "name": "skyforce:orbital_dome", "stream": true }] }
+  "orbital_dome": { "subtitle": "skyforce.subtitle.orbital_dome", "sounds": [{ "name": "skyforce:orbital_dome", "stream": true }] },
+  "heli_rotor": { "subtitle": "skyforce.subtitle.heli_rotor", "sounds": [{ "name": "skyforce:heli_rotor", "stream": true }] }
 }

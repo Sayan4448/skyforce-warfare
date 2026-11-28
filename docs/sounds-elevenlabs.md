@@ -19,3 +19,4 @@
 | machine_gun | ziZvzI5aZGeU3ITiIY0e | cuycMhibWNRYYvL23tuZ | OyTABUBNpjNsAM4HohjJ |
 
 Coût : 17 crédits par son.
+| heli_rotor (loop, V3) | 2FMJSzvusuZid26nQzgk | busjYpGsvXUTa0ZMVf3j | UfKWM4SgXYnXZmY7xCMF |

@@ -86,7 +86,8 @@ public final class Targeting {
 
     /** The target, or the vehicle it rides, is stealthy. */
     public static boolean isStealthy(Entity target) {
-        return target instanceof Stealthy || target.getRootVehicle() instanceof Stealthy;
+        // every JetEntity implements Stealthy; only types flagged stealthy (Corbeau) count
+        return (target instanceof Stealthy s && s.isStealthy()) || Stealthy.appliesTo(target);
     }
 
     /** Ticks a seeker (or radar) must hold this target before it locks. */

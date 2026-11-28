@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.bombs;
 
+import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.entity.VehicleEntity;
 import net.minecraft.core.BlockPos;
@@ -165,7 +166,7 @@ final class SingularityBehavior extends BombBehavior {
             if (d < 9.0) BombRules.hurt(level, BombRules.Kind.BLAST, fx, e, owner, 8.0f + 30.0f * (float) (1.0 - d / 9.0));
             if (BombRules.mayAffect(owner, e)) BombRules.push(e, away(core, e).scale(2.2 * (1.0 - d / reach)).add(0.0, 0.4, 0.0));
         }
-        crater = new Crater(centerPos(), 6.0f, 1.0);
+        crater = new Crater(centerPos(), SkyConfig.scaled(6.0f), 1.0);
     }
 
     @Override
@@ -181,7 +182,7 @@ final class SingularityBehavior extends BombBehavior {
     @Override
     void load(CompoundTag tag) {
         if (tag.contains("Crater")) {
-            crater = new Crater(centerPos(), 6.0f, 1.0);
+            crater = new Crater(centerPos(), SkyConfig.scaled(6.0f), 1.0);
             crater.load(tag, "Crater");
         }
     }

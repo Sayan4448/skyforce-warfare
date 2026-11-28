@@ -5,17 +5,18 @@ package com.craftostudio.skyforce.bombs;
  * shell by shell from the centre outward: shell s holds the offsets with s &lt;= sqrt(dx² + dz² + (squash·dy)²) &lt; s + 1.
  * Work is split per (dx, dz) column so it can stop after any column and resume on the next tick; every offset is visited
  * exactly once. {@code squash} = 1 gives a ball (same walk as the orbital strike's sphere).
+ * V5: public, reused by space.SpaceBlast.
  */
-final class EllipsoidCursor {
-    interface Visitor {
+public final class EllipsoidCursor {
+    public interface Visitor {
         void visit(int dx, int dy, int dz, int shell);
     }
 
     private final double squash;
-    int shell;
-    int column;
+    public int shell;
+    public int column;
 
-    EllipsoidCursor(double squash) {
+    public EllipsoidCursor(double squash) {
         this.squash = Math.max(1.0, squash);
     }
 
@@ -23,7 +24,7 @@ final class EllipsoidCursor {
      * Walks shells below {@code maxShellExclusive} until about {@code budget} work units were spent (one per column
      * plus one per visited offset). Returns the units spent.
      */
-    int advance(int maxShellExclusive, int budget, Visitor visitor) {
+    public int advance(int maxShellExclusive, int budget, Visitor visitor) {
         int work = 0;
         double k2 = squash * squash;
         while (shell < maxShellExclusive && work < budget) {
@@ -54,7 +55,7 @@ final class EllipsoidCursor {
         return work;
     }
 
-    boolean doneBelow(int maxShellExclusive) {
+    public boolean doneBelow(int maxShellExclusive) {
         return shell >= maxShellExclusive;
     }
 }

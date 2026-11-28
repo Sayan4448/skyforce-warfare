@@ -26,6 +26,12 @@ import net.minecraftforge.registries.RegistryObject;
 import com.craftostudio.skyforce.bombs.BombItem;
 import com.craftostudio.skyforce.bombs.BombType;
 import com.craftostudio.skyforce.strike.AirstrikeRemoteItem;
+import com.craftostudio.skyforce.guided.CruiseMissileRemoteItem;
+import com.craftostudio.skyforce.guided.MirvRemoteItem;
+import com.craftostudio.skyforce.space.blackhole.BlackHoleRemoteItem;
+import com.craftostudio.skyforce.space.cannon.JupiterCannonRemoteItem;
+import com.craftostudio.skyforce.space.meteor.MeteorRemoteItem;
+import com.craftostudio.skyforce.space.mothership.MothershipRemoteItem;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -119,7 +125,16 @@ public final class SkyItems {
     public static final RegistryObject<Item> AIRSTRIKE_REMOTE = reg("airstrike_remote", () -> new AirstrikeRemoteItem(
             new Item.Properties().durability(12).rarity(Rarity.EPIC)));
 
+    // V5: space remotes (space.SpaceRemoteItem; launch() written by each module)
+    public static final RegistryObject<Item> JUPITER_CANNON_REMOTE = reg("jupiter_cannon_remote", () -> new JupiterCannonRemoteItem(spaceRemote()));
+    public static final RegistryObject<Item> METEOR_REMOTE = reg("meteor_remote", () -> new MeteorRemoteItem(spaceRemote()));
+    public static final RegistryObject<Item> BLACK_HOLE_REMOTE = reg("black_hole_remote", () -> new BlackHoleRemoteItem(spaceRemote()));
+    public static final RegistryObject<Item> MOTHERSHIP_REMOTE = reg("mothership_remote", () -> new MothershipRemoteItem(spaceRemote()));
+    public static final RegistryObject<Item> CRUISE_MISSILE_REMOTE = reg("cruise_missile_remote", () -> new CruiseMissileRemoteItem(spaceRemote()));
+    public static final RegistryObject<Item> MIRV_REMOTE = reg("mirv_remote", () -> new MirvRemoteItem(spaceRemote()));
+
     private static Item.Properties vehicle() { return new Item.Properties().stacksTo(1); }
+    private static Item.Properties spaceRemote() { return new Item.Properties().durability(8).rarity(Rarity.EPIC); }
     private static Item.Properties single() { return new Item.Properties().stacksTo(1); }
 
     private static <T extends Item> RegistryObject<T> reg(String id, Supplier<T> sup) {

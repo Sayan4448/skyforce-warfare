@@ -65,7 +65,7 @@ public class BombEffectEntity extends Entity {
         BombEffectEntity fx = new BombEffectEntity(SkyEntities.BOMB_EFFECT.get(), level);
         fx.setPos(pos.x, pos.y, pos.z);
         fx.entityData.set(DATA_TYPE, type.ordinal());
-        fx.entityData.set(DATA_RADIUS, type == BombType.NUKE ? nukeRadius() : type.radius());
+        fx.entityData.set(DATA_RADIUS, SkyConfig.scaled(type == BombType.NUKE ? nukeRadius() : type.radius())); // V5: explosionScale
         if (owner != null) fx.ownerId = owner.getUUID();
         if (velocity.lengthSqr() > 1.0e-6) fx.direction = velocity.normalize();
         fx.phasePos = pos;

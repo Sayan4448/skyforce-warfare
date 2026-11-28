@@ -156,12 +156,17 @@ public class OrbitalRemoteItem extends Item implements SelectableRemote {
         return pos.distanceToSqr(target) < danger * danger;
     }
 
-    /** Server config value, or its default when no world is loaded (e.g. tooltips in the main menu). */
-    static int configRadius() {
+    /**
+     * Server config value times SkyConfig.EXPLOSION_SCALE (V5), or its default when no world is loaded (e.g. tooltips in the
+     * main menu). Only for the tooltip, the action bar and the danger zone; the strike clamps its own radius.
+     */
+    static float configRadius() {
+        int radius;
         try {
-            return SkyConfig.ORBITAL_RADIUS.get();
+            radius = SkyConfig.ORBITAL_RADIUS.get();
         } catch (IllegalStateException notLoaded) {
-            return 22;
+            radius = 22;
         }
+        return SkyConfig.scaled((float) radius);
     }
 }

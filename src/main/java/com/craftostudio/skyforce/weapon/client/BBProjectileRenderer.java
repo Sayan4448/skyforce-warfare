@@ -82,6 +82,15 @@ public class BBProjectileRenderer<T extends Entity> extends EntityRenderer<T> {
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }
 
+    /**
+     * V5 (space weapons): draws a whole bbmodel at the pose origin without an entity (scale the pose first for giant
+     * models; {@code near} picks the lod0 group, else lod1). Look the model up with {@code BBModelLoader.MODELS.get(id)}
+     * and skip or fall back when it is null.
+     */
+    public static void renderModel(BBModel model, PoseStack pose, MultiBufferSource buffers, int light, boolean near) {
+        for (BBObject object : model.root) renderObject(model, object, pose, buffers, light, near);
+    }
+
     /** Mirrors BBModelRenderer.renderObject / renderObjectInner (time 0, no part handler) without an entity. */
     private static void renderObject(BBModel model, BBObject object, PoseStack pose, MultiBufferSource buffers, int light, boolean near) {
         pose.pushPose();

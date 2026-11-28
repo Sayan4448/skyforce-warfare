@@ -16,8 +16,13 @@ public final class SkyExplosions {
     private static final double NEAR_PARTICLES = 32.0;
     private static final double NEAR_SOUND = 60.0;
 
+    /** Cap of the scaled vanilla explosion power (its ray cost grows with it). */
+    private static final float MAX_POWER = 40.0f;
+
+    /** {@code power} is multiplied by SkyConfig.EXPLOSION_SCALE (V5) here, for every caller. */
     public static void explode(Level level, @Nullable Entity source, double x, double y, double z, float power) {
         if (level.isClientSide || power <= 0) return;
+        power = Math.min(MAX_POWER, SkyConfig.scaled(power));
         Level.ExplosionInteraction mode = SkyConfig.EXPLOSIONS_BREAK_BLOCKS.get()
                 ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE;
         level.explode(source, x, y, z, power, mode);

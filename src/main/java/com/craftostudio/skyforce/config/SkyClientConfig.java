@@ -8,6 +8,8 @@ public final class SkyClientConfig {
     public static final ForgeConfigSpec.BooleanValue CINEMATIC_ORBITAL;
     public static final ForgeConfigSpec.BooleanValue CINEMATIC_AIRSTRIKE;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
+    /** V5: cinematics of the space remotes for the player who fires (Jupiter cannon, meteor, black hole, mothership, MIRV). */
+    public static final ForgeConfigSpec.BooleanValue CINEMATIC_SPACE;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -17,8 +19,28 @@ public final class SkyClientConfig {
         CINEMATIC_AIRSTRIKE = b.comment("Airstrike cinematic for the caller (plane arriving, bomb release, impact).")
                 .define("cinematicAirstrike", true);
         SCREEN_SHAKE = b.comment("Camera shake from big explosions.").define("screenShake", true);
+        CINEMATIC_SPACE = b.comment("Space weapon cinematics for the player who fires (Jupiter cannon, planetary strike, black hole,",
+                "alien mothership, MIRV). Never played when you stand in the blast zone.").define("cinematicSpace", true);
         b.pop();
         SPEC = b.build();
+    }
+
+    /** {@link #CINEMATIC_SPACE}, or its default when the client config is not loaded yet. */
+    public static boolean cinematicSpace() {
+        try {
+            return CINEMATIC_SPACE.get();
+        } catch (IllegalStateException notLoaded) {
+            return true;
+        }
+    }
+
+    /** {@link #SCREEN_SHAKE}, or its default when the client config is not loaded yet. */
+    public static boolean screenShake() {
+        try {
+            return SCREEN_SHAKE.get();
+        } catch (IllegalStateException notLoaded) {
+            return true;
+        }
     }
 
     private SkyClientConfig() {}

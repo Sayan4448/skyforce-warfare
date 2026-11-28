@@ -217,13 +217,13 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
 
     /** Rough blast radius per bomb, for the "you are in the blast zone" warning and the cinematic skip. */
     public static double dangerRadius(BombType type) {
-        return switch (type) {
+        return SkyConfig.scaled(switch (type) { // V5: explosionScale
             case NUKE -> nukeRadius() + 8.0;
             case TITAN -> 24.0;
             case SHRAPNEL -> 20.0;
             case THERMOBARIC, SINGULARITY, NAPALM -> 16.0;
             default -> 12.0;
-        };
+        });
     }
 
     private static int nukeRadius() {

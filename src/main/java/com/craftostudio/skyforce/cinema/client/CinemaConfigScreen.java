@@ -32,8 +32,11 @@ public class CinemaConfigScreen extends Screen {
                 "Airstrike cinematic", "The caller watches the plane arrive, the bomb fall and the impact."));
         addRenderableWidget(toggle(x, y + 2 * SPACING, SkyClientConfig.SCREEN_SHAKE, "config.skyforce.screen_shake",
                 "Screen shake", "The camera shakes near big explosions."));
+        addRenderableWidget(toggle(x, y + 3 * SPACING, SkyClientConfig.CINEMATIC_SPACE, "config.skyforce.cinematic_space",
+                "Space weapon cinematics",
+                "The player who fires a space remote watches it from space, then the impact (never inside the blast zone)."));
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(width / 2 - 100, y + 4 * SPACING, 200, BUTTON_HEIGHT).build());
+                .bounds(width / 2 - 100, y + 5 * SPACING, 200, BUTTON_HEIGHT).build());
     }
 
     private static CycleButton<Boolean> toggle(int x, int y, ForgeConfigSpec.BooleanValue value, String key,

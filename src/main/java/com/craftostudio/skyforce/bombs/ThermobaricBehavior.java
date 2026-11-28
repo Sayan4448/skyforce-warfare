@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.bombs;
 
+import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkySounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -25,7 +26,7 @@ final class ThermobaricBehavior extends BombBehavior {
 
     ThermobaricBehavior(BombEffectEntity fx) {
         super(fx);
-        core = new Crater(centerPos(), CORE_RADIUS, 1.0);
+        core = new Crater(centerPos(), SkyConfig.scaled(CORE_RADIUS), 1.0); // V5: explosionScale
         weak = new Crater(centerPos(), fx.getRadius() * 0.8f, 1.0, ThermobaricBehavior::isWeak);
     }
 

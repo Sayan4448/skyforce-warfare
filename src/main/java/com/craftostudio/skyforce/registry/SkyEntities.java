@@ -23,6 +23,13 @@ import com.craftostudio.skyforce.orbital.OrbitalStrikeEntity;
 import com.craftostudio.skyforce.weapon.BombEntity;
 import com.craftostudio.skyforce.weapon.FlareEntity;
 import com.craftostudio.skyforce.weapon.MissileEntity;
+import com.craftostudio.skyforce.guided.CruiseMissileEntity;
+import com.craftostudio.skyforce.guided.MirvMissileEntity;
+import com.craftostudio.skyforce.guided.WarheadEntity;
+import com.craftostudio.skyforce.space.blackhole.BlackHoleEntity;
+import com.craftostudio.skyforce.space.cannon.PlasmaBallEntity;
+import com.craftostudio.skyforce.space.meteor.MeteorEntity;
+import com.craftostudio.skyforce.space.mothership.MothershipEntity;
 import immersive_aircraft.entity.bullet.BulletEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -114,6 +121,30 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<OrbitalStrikeEntity>> ORBITAL_STRIKE = ENTITIES.register("orbital_strike", () -> EntityType.Builder
             .<OrbitalStrikeEntity>of(OrbitalStrikeEntity::new, MobCategory.MISC).sized(1.0f, 1.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":orbital_strike"));
+
+    // V5 space weapons (stubs filled by their modules). Giant visuals: tracked as far as the server view distance allows
+    // (far viewers get space.SpaceVisualMessage), positions sent every tick.
+    public static final RegistryObject<EntityType<PlasmaBallEntity>> PLASMA_BALL = ENTITIES.register("plasma_ball", () -> EntityType.Builder
+            .<PlasmaBallEntity>of(PlasmaBallEntity::new, MobCategory.MISC).sized(2.0f, 2.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":plasma_ball"));
+    public static final RegistryObject<EntityType<MeteorEntity>> METEOR = ENTITIES.register("meteor", () -> EntityType.Builder
+            .<MeteorEntity>of(MeteorEntity::new, MobCategory.MISC).sized(6.0f, 6.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":meteor"));
+    public static final RegistryObject<EntityType<BlackHoleEntity>> BLACK_HOLE = ENTITIES.register("black_hole", () -> EntityType.Builder
+            .<BlackHoleEntity>of(BlackHoleEntity::new, MobCategory.MISC).sized(2.0f, 2.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":black_hole"));
+    public static final RegistryObject<EntityType<MothershipEntity>> MOTHERSHIP = ENTITIES.register("mothership", () -> EntityType.Builder
+            .<MothershipEntity>of(MothershipEntity::new, MobCategory.MISC).sized(8.0f, 4.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":mothership"));
+    public static final RegistryObject<EntityType<CruiseMissileEntity>> CRUISE_MISSILE = ENTITIES.register("cruise_missile", () -> EntityType.Builder
+            .<CruiseMissileEntity>of(CruiseMissileEntity::new, MobCategory.MISC).sized(0.6f, 0.6f).clientTrackingRange(16).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":cruise_missile"));
+    public static final RegistryObject<EntityType<MirvMissileEntity>> MIRV_MISSILE = ENTITIES.register("mirv_missile", () -> EntityType.Builder
+            .<MirvMissileEntity>of(MirvMissileEntity::new, MobCategory.MISC).sized(1.4f, 6.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":mirv_missile"));
+    public static final RegistryObject<EntityType<WarheadEntity>> MIRV_WARHEAD = ENTITIES.register("mirv_warhead", () -> EntityType.Builder
+            .<WarheadEntity>of(WarheadEntity::new, MobCategory.MISC).sized(0.6f, 0.6f).clientTrackingRange(24).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":mirv_warhead"));
 
     private SkyEntities() {}
 }

@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.orbital.client;
 
+import com.craftostudio.skyforce.orbital.OrbitalStrikeEntity;
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.orbital.OrbitalTimeline;
 import com.craftostudio.skyforce.orbital.OrbitalVisualMessage;
@@ -68,7 +69,7 @@ public final class OrbitalVisuals {
         v.x = x;
         v.y = y;
         v.z = z;
-        v.radius = Math.max(1f, Math.min(64f, radius));
+        v.radius = Math.max(1f, Math.min((float) OrbitalStrikeEntity.MAX_RADIUS, radius)); // V5: explosionScale can pass 64
         v.timeline = timeline;
         if (fresh && (flags & OrbitalVisualMessage.SHOOTER) != 0 && age <= 4) OrbitalCinematic.start(v);
     }

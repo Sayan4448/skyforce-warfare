@@ -37,6 +37,19 @@ public final class SkySounds {
     public static final RegistryObject<SoundEvent> QUAKE_RUMBLE = reg("quake_rumble");
     public static final RegistryObject<SoundEvent> SMOKE_HISS = reg("smoke_hiss");
     public static final RegistryObject<SoundEvent> JET_FLYBY = reg("jet_flyby");
+    // V5 space weapons (sounds.json first points them at existing files; the sound module swaps in free SFX)
+    public static final RegistryObject<SoundEvent> JUPITER_CANNON_FIRE = reg("jupiter_cannon_fire");
+    public static final RegistryObject<SoundEvent> PLASMA_IMPACT = reg("plasma_impact");
+    public static final RegistryObject<SoundEvent> METEOR_ENTRY = reg("meteor_entry");
+    public static final RegistryObject<SoundEvent> METEOR_IMPACT = reg("meteor_impact");
+    public static final RegistryObject<SoundEvent> BLACK_HOLE_OPEN = reg("black_hole_open");
+    public static final RegistryObject<SoundEvent> BLACK_HOLE_COLLAPSE = reg("black_hole_collapse");
+    public static final RegistryObject<SoundEvent> PORTAL_OPEN = reg("portal_open");
+    public static final RegistryObject<SoundEvent> MOTHERSHIP_HUM = reg("mothership_hum");
+    public static final RegistryObject<SoundEvent> MOTHERSHIP_BEAM = reg("mothership_beam");
+    public static final RegistryObject<SoundEvent> CRUISE_BOOST = reg("cruise_boost");
+    public static final RegistryObject<SoundEvent> MIRV_LAUNCH = reg("mirv_launch");
+    public static final RegistryObject<SoundEvent> MIRV_SPLIT = reg("mirv_split");
 
     private static RegistryObject<SoundEvent> reg(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(SkyForce.MOD_ID, id)));

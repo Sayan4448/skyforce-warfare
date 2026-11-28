@@ -258,12 +258,15 @@ public final class AirstrikeCinematic {
         }
     }
 
-    private static int nukeRadius() {
+    /** Nuke radius times SkyConfig.EXPLOSION_SCALE (V5), as the bomb really blows. */
+    private static double nukeRadius() {
+        int radius;
         try {
-            return SkyConfig.NUKE_RADIUS.get();
+            radius = SkyConfig.NUKE_RADIUS.get();
         } catch (IllegalStateException notLoaded) {
-            return 40;
+            radius = 40;
         }
+        return SkyConfig.scaled((double) radius);
     }
 
     private AirstrikeCinematic() {}

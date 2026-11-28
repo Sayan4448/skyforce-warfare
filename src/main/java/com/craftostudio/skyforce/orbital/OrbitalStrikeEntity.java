@@ -51,7 +51,8 @@ public class OrbitalStrikeEntity extends Entity {
     public static final double VISUAL_RANGE = 512.0;
     /** Server ticks between two visual messages (clients pace their local clock on it, orbital.client.OrbitalVisual). */
     public static final int VISUAL_SYNC_TICKS = 10;
-    private static final int MIN_RADIUS = 4, MAX_RADIUS = 64;
+    /** V5: up to 128 so SkyConfig.EXPLOSION_SCALE can grow the dome past the config's 64 (clients clamp the same). */
+    public static final int MIN_RADIUS = 4, MAX_RADIUS = 128;
 
     /** Ticks since spawn (server). */
     private int age;
@@ -90,7 +91,7 @@ public class OrbitalStrikeEntity extends Entity {
         OrbitalStrikeEntity strike = new OrbitalStrikeEntity(SkyEntities.ORBITAL_STRIKE.get(), level);
         strike.setPos(pos.x, pos.y, pos.z);
         strike.power = OrbitalTimeline.clampLevel(power);
-        strike.setRadius(OrbitalTimeline.radiusFor(strike.power, SkyConfig.ORBITAL_RADIUS.get()));
+        strike.setRadius(SkyConfig.scaled(OrbitalTimeline.radiusFor(strike.power, SkyConfig.ORBITAL_RADIUS.get()))); // V5: explosionScale
         if (owner != null) {
             strike.ownerId = owner.getUUID();
             if (cinematic && owner instanceof Player) strike.cinematicFor = owner.getUUID();

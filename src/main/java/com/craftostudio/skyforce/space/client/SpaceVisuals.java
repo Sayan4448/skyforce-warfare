@@ -57,6 +57,9 @@ public final class SpaceVisuals {
     /** Called by {@link SpaceVisualMessage#receive} on the client. */
     public static void receive(SpaceVisualMessage message) {
         Handler handler = HANDLERS[message.kind()];
+        if (message.has(SpaceVisualMessage.FLAG_CINEMATIC)) {
+            com.craftostudio.skyforce.SkyForce.LOGGER.info("Space cinematic requested: kind {} age {}", message.kind(), message.age());
+        }
         if (handler != null) handler.receive(message);
     }
 

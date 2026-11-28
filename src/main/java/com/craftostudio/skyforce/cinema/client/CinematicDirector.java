@@ -82,10 +82,15 @@ public final class CinematicDirector {
     public static boolean play(Cinematic cinematic) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        if (playing != null || p == null || mc.level == null) return false;
-        if (!p.isAlive() || p.isSpectator() || p.isPassenger() || p.isFallFlying() || p.isSleeping()) return false;
-        if (!(p.onGround() || p.isInWater() || p.onClimbable())) return false;
-        if (mc.getCameraEntity() != p) return false; // missile camera, spectating...
+        String refused = playing != null ? "another cinematic" : p == null || mc.level == null ? "no player"
+                : !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isFallFlying() || p.isSleeping() ? "player state"
+                // creative flight (mayfly) cannot be kicked by the anti-fly check while the camera is away
+                : !(p.onGround() || p.isInWater() || p.onClimbable() || p.getAbilities().mayfly) ? "not on the ground"
+                : mc.getCameraEntity() != p ? "camera elsewhere" : null; // missile camera, spectating...
+        if (refused != null) {
+            com.craftostudio.skyforce.SkyForce.LOGGER.info("Cinematic not started: {}", refused);
+            return false;
+        }
         playing = cinematic;
         level = mc.level;
         camera = new CameraMarker(mc.level);

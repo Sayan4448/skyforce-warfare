@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -33,7 +34,14 @@ import java.util.List;
 final class NukeBehavior extends BombBehavior {
     private static final int WAVE_TICKS = 30;
     private static final int RADIATION_START = 40, RADIATION_TICKS = 1200;
-    private static final int SCORCH_TRIES = 300, SCORCH_PER_TICK = 30;
+    private static final int SCORCH_TRIES = 1500, SCORCH_PER_TICK = 60;
+    /** Sayan V7: crater 3x wider than the kill radius but only ~6 blocks deep, floor turned to irradiated ground. */
+    private static final float WIDE = 3.0f;
+    private static final double DEPTH = 6.0;
+    /** Irradiated floor: scorched stone, green trinitite glass (as at real test sites), magma, glowing patches. */
+    private static final BlockState[] ATOMIC = {Blocks.BLACKSTONE.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
+            Blocks.BLACKSTONE.defaultBlockState(), Blocks.COAL_BLOCK.defaultBlockState(), Blocks.LIME_STAINED_GLASS.defaultBlockState(),
+            Blocks.LIME_STAINED_GLASS.defaultBlockState(), Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.VERDANT_FROGLIGHT.defaultBlockState()};
 
     private final Wave wave = new Wave();
     @Nullable private Crater crater;
@@ -76,8 +84,8 @@ final class NukeBehavior extends BombBehavior {
             float front = front(age + 1);
             wave.step(level, fx, blast, c, front, (e, d) -> shock(level, owner, c, r, e, d));
         }
-        if (crater == null) crater = new Crater(centerPos(), r, 1.0).nuclear();
-        crater.step(level, fx, owner, Math.min(r + 1.0f, front(age + 1)), breaks());
+        if (crater == null) crater = new Crater(centerPos(), WIDE * r, WIDE * r / DEPTH).nuclear();
+        crater.step(level, fx, owner, Math.min(WIDE * r + 1.0f, front(age + 1) * (WIDE / 1.8f)), breaks());
         if (crater.done() && scorched < SCORCH_TRIES && breaks()) scorch(level, owner, c, r);
         if (radiation() && age >= RADIATION_START && age < RADIATION_START + RADIATION_TICKS && age % 20 == 0) {
             radiate(level, blast, owner, c, r, age);
@@ -94,26 +102,36 @@ final class NukeBehavior extends BombBehavior {
         BombRules.push(e, away(c, e).scale(strength).add(0.0, 0.4 * strength, 0.0));
     }
 
-    /** Sets the rim (R .. 1.35 R) on fire here and there, a few tries per tick. */
+    /** Irradiated crater floor (random surface blocks -> {@link #ATOMIC}) and fires on the rim, a few tries per tick. */
     private void scorch(ServerLevel level, ServerPlayer owner, Vec3 c, float r) {
         RandomSource random = level.getRandom();
         FakePlayer fake = BombRules.fake(level, owner);
+        float wide = WIDE * r;
         for (int i = 0; i < SCORCH_PER_TICK && scorched < SCORCH_TRIES && BlockBudget.take(4); i++, scorched++) {
-            double a = random.nextDouble() * Math.PI * 2.0, dist = r * (1.0 + 0.35 * random.nextDouble());
+            double a = random.nextDouble() * Math.PI * 2.0, dist = wide * 1.15 * Math.sqrt(random.nextDouble());
             int x = Mth.floor(c.x + Math.cos(a) * dist), z = Mth.floor(c.z + Math.sin(a) * dist);
             if (!level.hasChunk(x >> 4, z >> 4)) continue; // getHeight would load it
-            BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-            if (Math.abs(pos.getY() - c.y) > r) continue;
+            BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+            if (Math.abs(top.getY() - c.y) > wide) continue;
+            boolean floor = dist < wide;
+            BlockPos pos = floor ? top.below() : top;
             BlockState state = level.getBlockState(pos);
-            if (!state.isAir() || !BaseFireBlock.canBePlacedAt(level, pos, Direction.UP)) continue;
+            BlockState to;
+            if (floor) {
+                if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty() || state.getDestroySpeed(level, pos) < 0) continue;
+                to = ATOMIC[random.nextInt(ATOMIC.length)];
+            } else {
+                if (!state.isAir() || !BaseFireBlock.canBePlacedAt(level, pos, Direction.UP)) continue;
+                to = BaseFireBlock.getState(level, pos);
+            }
             if (!BombRules.mayEdit(level, pos, state, owner, fake)) continue;
-            level.setBlock(pos, BaseFireBlock.getState(level, pos), BombRules.RIM_FLAGS);
+            level.setBlock(pos, to, BombRules.RIM_FLAGS);
         }
     }
 
     /** Radiation pulse: poison in the zone, wither near ground zero (living creatures the owner may harm). */
     private void radiate(ServerLevel level, Explosion blast, ServerPlayer owner, Vec3 c, float r, int age) {
-        List<Entity> targets = BombRules.targets(level, fx, blast, c, 1.25 * r, e -> e instanceof LivingEntity);
+        List<Entity> targets = BombRules.targets(level, fx, blast, c, 1.1 * WIDE * r, e -> e instanceof LivingEntity);
         for (Entity e : targets) {
             if (!(e instanceof LivingEntity living) || !BombRules.mayAffect(owner, e)) continue;
             living.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), owner);
@@ -140,7 +158,7 @@ final class NukeBehavior extends BombBehavior {
     void load(CompoundTag tag) {
         scorched = tag.getInt("Scorched");
         if (tag.contains("Crater")) {
-            crater = new Crater(centerPos(), radius(), 1.0).nuclear();
+            crater = new Crater(centerPos(), WIDE * radius(), WIDE * radius() / DEPTH).nuclear();
             crater.load(tag, "Crater");
         }
     }

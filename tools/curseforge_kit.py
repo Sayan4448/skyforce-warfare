@@ -16,6 +16,8 @@ GALLERY = [  # (capture, caption)
     ('x20n_10_cine_14', 'Bombe nucleaire (cinematique)'),
     ('x20o_10_cine_06', 'Frappe orbitale (cinematique)'),
     ('x20fb_11_tesla_a_04', 'Bombe Tesla'),
+    ('x20i_00_wall', 'Tous les objets du mod'),
+    ('x20pg_10_frelon_34front', 'Le Frelon de pres'),
 ]
 FONT = 'C:/Windows/Fonts/arialbd.ttf'
 

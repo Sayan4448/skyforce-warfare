@@ -149,6 +149,14 @@ final class BombRules {
         return !state.isAir() && state.getDestroySpeed(level, pos) >= 0;
     }
 
+    /** Explosion resistance from which a block withstands every bomb but the nuke, as it withstands vanilla blasts. */
+    static final float BLAST_PROOF = 1200.0f;
+
+    /** Obsidian, crying obsidian, netherite, ancient debris, reinforced deepslate, anvils...: no crater removes it. */
+    static boolean blastProof(BlockState state) {
+        return state.getBlock().getExplosionResistance() >= BLAST_PROOF;
+    }
+
     /** Removes a block without drops (containers emptied first: no item dupes). */
     static void remove(ServerLevel level, BlockPos pos, BlockState state, int flags) {
         if (state.hasBlockEntity()) Clearable.tryClear(level.getBlockEntity(pos));

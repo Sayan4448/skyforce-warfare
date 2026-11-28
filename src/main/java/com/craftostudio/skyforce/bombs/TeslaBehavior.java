@@ -13,6 +13,8 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -22,8 +24,9 @@ import java.util.List;
 
 /**
  * Tesla bomb: an electric storm over the area for 5 s. Lightning strikes every 4 to 8 ticks, half of them on a creature
- * the owner may harm. Bolts are vanilla visual-only lightning (no vanilla damage, fire or mob conversion); the damage,
- * the burn and the odd fire block are applied here with the bomb rules.
+ * the owner may harm. Bolts are vanilla visual-only lightning (no vanilla damage, fire or mob conversion), kept off
+ * lightning rods and copper ({@link #boltSpot}); the damage, the burn and the odd fire block are applied here with the
+ * bomb rules.
  */
 final class TeslaBehavior extends BombBehavior {
     static final int STORM_START = 8, STORM_END = 108;
@@ -62,9 +65,10 @@ final class TeslaBehavior extends BombBehavior {
             if (Math.abs(y - c.y) > r) y = c.y;
             point = new Vec3(x + 0.5, y, z + 0.5);
         }
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        Vec3 spot = boltSpot(level, point);
+        LightningBolt bolt = spot == null ? null : EntityType.LIGHTNING_BOLT.create(level);
         if (bolt != null) {
-            bolt.moveTo(point.x, point.y, point.z);
+            bolt.moveTo(spot.x, spot.y, spot.z);
             bolt.setVisualOnly(true);
             bolt.setCause(owner);
             level.addFreshEntity(bolt);
@@ -82,6 +86,26 @@ final class TeslaBehavior extends BombBehavior {
                 }
             }
         }
+    }
+
+    /**
+     * Where a bolt may land without touching the world. Vanilla lightning, even visual-only, still powers the
+     * lightning rod it strikes and resets the oxidation of the copper it hits (LightningBolt.tick calls
+     * powerLightningRod and clearCopperOnLightningStrike without a visualOnly check), with no claim or config check.
+     * So the bolt is raised just above such a block (the strike block is the one under the bolt's feet); null when no
+     * clear spot is found within a few blocks (the strike's damage still applies, without the bolt).
+     */
+    @Nullable
+    private static Vec3 boltSpot(ServerLevel level, Vec3 point) {
+        Vec3 p = point;
+        for (int k = 0; k < 4; k++) {
+            BlockPos strike = BlockPos.containing(p.x, p.y - 1.0E-6, p.z); // = LightningBolt.getStrikePosition()
+            if (!level.isLoaded(strike)) return null;
+            BlockState state = level.getBlockState(strike);
+            if (!state.is(Blocks.LIGHTNING_ROD) && !(state.getBlock() instanceof WeatheringCopper)) return p;
+            p = new Vec3(p.x, strike.getY() + 1.001, p.z);
+        }
+        return null;
     }
 
     @Override

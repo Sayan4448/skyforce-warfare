@@ -98,7 +98,7 @@ final class SeismicBehavior extends BombBehavior {
         BlockPos.MutableBlockPos pos = top.mutable();
         for (int k = 0; k < depth; k++, pos.move(0, -1, 0)) {
             BlockState state = level.getBlockState(pos);
-            if (!BombRules.breakable(level, pos, state) || !BombRules.mayEdit(level, pos, state, owner, fake)) return;
+            if (!BombRules.breakable(level, pos, state) || BombRules.blastProof(state) || !BombRules.mayEdit(level, pos, state, owner, fake)) return;
             BlockBudget.spend(4);
             if (k == 0 && rubble < MAX_RUBBLE && !state.hasBlockEntity() && state.getFluidState().isEmpty() && random.nextFloat() < 0.35f) {
                 FallingBlockEntity block = FallingBlockEntity.fall(level, pos.immutable(), state);

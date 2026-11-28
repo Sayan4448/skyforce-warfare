@@ -259,18 +259,20 @@ public final class WeaponHud {
             rows.add(new Row(marked(WeaponGroup.BOMBS, secondaries), WHITE, cooldown));
             return;
         }
-        int choice = BombClientState.effectiveChoice();
-        MutableComponent label = marked(WeaponGroup.BOMBS, secondaries).append(": ");
-        if (choice < 0) {
-            label.append(text("hud.skyforce.bomb.empty", "empty"));
+        // only the selected type drops (never the next one in stock): show it even when it is empty
+        int choice = BombClientState.choice();
+        boolean inStock = BombClientState.available(choice);
+        MutableComponent label = marked(WeaponGroup.BOMBS, secondaries).append(": ").append(BombChoice.name(choice));
+        if (inStock) {
+            int count = BombClientState.count(choice);
+            label.append(count == BombChoice.UNLIMITED ? " ∞" : " ×" + count);
+            rows.add(new Row(label, BombChoice.color(choice), cooldown));
+        } else {
+            label.append(" ").append(text("hud.skyforce.bomb.empty", "empty"));
             rows.add(new Row(label, GRAY, cooldown));
-            return;
         }
-        int count = BombClientState.count(choice);
-        label.append(BombChoice.name(choice)).append(count == BombChoice.UNLIMITED ? " ∞" : " ×" + count);
-        rows.add(new Row(label, BombChoice.color(choice), cooldown));
         int types = BombClientState.availableTypes();
-        if (WeaponInput.selected == WeaponGroup.BOMBS && types >= 2) {
+        if (WeaponInput.selected == WeaponGroup.BOMBS && (types >= 2 || types >= 1 && !inStock)) {
             rows.add(new Row(text("hud.skyforce.bomb.next", "%s / wheel: next bomb (%s types)",
                     SkyKeys.NEXT_BOMB.getTranslatedKeyMessage(), types), GRAY, -1));
         }

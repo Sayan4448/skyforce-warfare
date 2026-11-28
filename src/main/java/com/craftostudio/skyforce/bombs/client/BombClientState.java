@@ -12,13 +12,29 @@ import java.util.Arrays;
  * EMP'd vehicles ({@code EmpMessage}) and bomb visuals ({@code BombVisualMessage}). Main thread only.
  */
 public final class BombClientState {
+    /** Give up waiting for the server to see our last pick after this long (lost answer): adopt its choice. */
+    private static final long ACK_TIMEOUT_MS = 2000L;
+
     private static int vehicleId = -1;
     private static int choice = BombChoice.NORMAL;
     private static final int[] COUNTS = new int[BombChoice.COUNT];
+    /** Sequence number of our last selection message, and whether the server has not answered it yet. */
+    private static int sentSeq;
+    private static boolean awaiting;
+    private static long awaitingSince;
 
-    public static void onStock(int vehicle, int selected, int[] counts) {
+    /**
+     * Stock and choice from the server. While a selection we sent is not acknowledged ({@code ack} is the sequence
+     * number of the last selection the server handled), our own pick stays: an older answer must not flip the HUD back.
+     */
+    public static void onStock(int vehicle, int selected, int ack, int[] counts) {
+        boolean keepOwn = awaiting && vehicle == vehicleId && ack != sentSeq
+                && System.currentTimeMillis() - awaitingSince < ACK_TIMEOUT_MS;
         vehicleId = vehicle;
-        choice = BombChoice.valid(selected) ? selected : BombChoice.NORMAL;
+        if (!keepOwn) {
+            choice = BombChoice.valid(selected) ? selected : BombChoice.NORMAL;
+            awaiting = false;
+        }
         Arrays.fill(COUNTS, 0);
         System.arraycopy(counts, 0, COUNTS, 0, Math.min(counts.length, COUNTS.length));
     }
@@ -59,28 +75,24 @@ public final class BombClientState {
         return n;
     }
 
-    /** The choice that will really drop: the selected one, or the next one in stock (like the server). */
-    public static int effectiveChoice() {
-        for (int k = 0; k < BombChoice.COUNT; k++) {
-            int c = (choice + k) % BombChoice.COUNT;
-            if (available(c)) return c;
-        }
-        return -1;
-    }
-
-    /** The next choice in stock from the current one, {@code step} = +1 / -1; the current one when nothing else. */
+    /**
+     * The next choice in stock from the selected one, {@code step} = +1 / -1; the selected one when nothing else. Only
+     * the selected type drops (an empty one drops nothing, like the server), so this is the only way to change type.
+     */
     static int next(int step) {
-        int from = effectiveChoice() < 0 ? choice : effectiveChoice();
         for (int k = 1; k <= BombChoice.COUNT; k++) {
-            int c = Math.floorMod(from + step * k, BombChoice.COUNT);
+            int c = Math.floorMod(choice + step * k, BombChoice.COUNT);
             if (available(c)) return c;
         }
-        return from;
+        return choice;
     }
 
-    /** Optimistic local update (the server confirms with a stock message). */
-    static void select(int c) {
+    /** Optimistic local update; returns the sequence number to send with it (the server's answer echoes it). */
+    static int select(int c) {
         if (BombChoice.valid(c)) choice = c;
+        awaiting = true;
+        awaitingSince = System.currentTimeMillis();
+        return ++sentSeq;
     }
 
     static int vehicleId() {
@@ -91,6 +103,7 @@ public final class BombClientState {
     static void clear() {
         vehicleId = -1;
         choice = BombChoice.NORMAL;
+        awaiting = false;
         Arrays.fill(COUNTS, 0);
         EmpEffect.clientClear();
     }

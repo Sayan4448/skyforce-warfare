@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class BunkerBusterBehavior extends BombBehavior {
     private static final int DELAY_AFTER_DRILL = 4;
-    private static final float BLAST_RESISTANCE_STOP = 1200.0f;
+    private static final float BLAST_RESISTANCE_STOP = BombRules.BLAST_PROOF; // its deep crater keeps that layer too
 
     private final int maxDepth;
     private final Vec3 dir;

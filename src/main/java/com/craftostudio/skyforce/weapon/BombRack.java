@@ -30,7 +30,8 @@ import java.util.Map;
  * V4: the plain rack drops the bomb TYPE chosen by its gunner among the bombs of the vehicle inventory: the normal
  * {@code skyforce:bomb} or one of the 12 special bombs ({@link BombChoice}; N or the mouse wheel cycles, see
  * bombs.client.BombInput). The server keeps the choice on the vehicle and tells the gunner his stock
- * ({@link BombStock}); an empty choice falls through to the next type in stock. Subclasses (cluster bombs, orbital
+ * ({@link BombStock}); only the chosen type ever drops: an empty choice drops nothing (the gunner switches type
+ * himself), so holding C never moves on to another type, a nuke least of all. Subclasses (cluster bombs, orbital
  * beacon) keep their fixed ammo. No drop while the vehicle is EMP'd.
  */
 public class BombRack extends SkyWeapon {
@@ -126,9 +127,12 @@ public class BombRack extends SkyWeapon {
         }
         if (!(getEntity() instanceof InventoryVehicleEntity vehicle) || !canRelease(gunner)) return;
         boolean creative = vehicle.isPilotCreative();
-        int choice = BombChoice.resolve(BombChoice.stored(vehicle), BombChoice.count(vehicle), creative);
+        int wanted = BombChoice.stored(vehicle);
+        int choice = BombChoice.resolve(wanted, BombChoice.count(vehicle), creative);
         if (choice < 0) {
-            gunner.displayClientMessage(Component.translatable("immersive_aircraft.out_of_ammo"), true);
+            gunner.displayClientMessage(Component.translatableWithFallback("message.skyforce.bomb.empty",
+                    "%s: none left, pick another bomb", BombChoice.name(wanted)).withStyle(ChatFormatting.RED), true);
+            BombStock.send(vehicle, gunner, false); // HUD in step with the real stock
             return;
         }
         if (!serverReady()) return;

@@ -62,9 +62,9 @@ public final class BombInput {
         Entity vehicle = mc.player == null ? null : mc.player.getVehicle();
         if (vehicle == null || !BombClientState.known(vehicle.getId())) return;
         int next = BombClientState.next(step);
-        if (next == BombClientState.choice() && BombClientState.effectiveChoice() == next) return;
-        BombClientState.select(next);
-        NetworkHandler.sendToServer(new SelectBombMessage(vehicle.getId(), next));
+        if (next == BombClientState.choice()) return; // nothing else in stock
+        // sent at once, not batched: a C press right after this then reaches the server after the selection
+        NetworkHandler.sendToServer(new SelectBombMessage(vehicle.getId(), next, BombClientState.select(next)));
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f));
     }
 

@@ -76,7 +76,7 @@ final class NukeBehavior extends BombBehavior {
             float front = front(age + 1);
             wave.step(level, fx, blast, c, front, (e, d) -> shock(level, owner, c, r, e, d));
         }
-        if (crater == null) crater = new Crater(centerPos(), r, 1.0);
+        if (crater == null) crater = new Crater(centerPos(), r, 1.0).nuclear();
         crater.step(level, fx, owner, Math.min(r + 1.0f, front(age + 1)), breaks());
         if (crater.done() && scorched < SCORCH_TRIES && breaks()) scorch(level, owner, c, r);
         if (radiation() && age >= RADIATION_START && age < RADIATION_START + RADIATION_TICKS && age % 20 == 0) {
@@ -140,7 +140,7 @@ final class NukeBehavior extends BombBehavior {
     void load(CompoundTag tag) {
         scorched = tag.getInt("Scorched");
         if (tag.contains("Crater")) {
-            crater = new Crater(centerPos(), radius(), 1.0);
+            crater = new Crater(centerPos(), radius(), 1.0).nuclear();
             crater.load(tag, "Crater");
         }
     }

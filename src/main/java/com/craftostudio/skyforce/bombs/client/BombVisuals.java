@@ -26,6 +26,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.Iterator;
@@ -261,7 +262,25 @@ public final class BombVisuals {
             if (t < 0.0f || t > v.duration) continue;
             draw(v, t, v.phase(now, pt), now);
         }
-        DRAW.flush(mc.renderBuffers().bufferSource(), event.getPoseStack().last().pose());
+        DRAW.flush(mc.renderBuffers().bufferSource(), event.getPoseStack().last().pose(), farPlane(event.getProjectionMatrix(), mc));
+    }
+
+    /**
+     * Far plane of this frame's projection, read from the matrix (a mod may change it), else vanilla's
+     * {@code getDepthFar()} (4 × the render distance in blocks). The matrix is P·M: the JOML perspective P
+     * (m22 = A = (f + n) / (n - f), m32 = B = 2fn / (n - f), m23 = -1, so f = B / (A + 1)) times the view bobbing M
+     * (affine), which gives m22 = A·r, m23 = -r, m32 = A·t + B, m33 = -t (r, t: M's z-z term and z translation).
+     */
+    private static float farPlane(Matrix4f projection, Minecraft mc) {
+        float r = -projection.m23();
+        if (r > 0.5f) {
+            float a = projection.m22() / r;
+            float b = projection.m32() + a * projection.m33();
+            float denom = a + 1.0f;
+            float far = Math.abs(denom) > 1.0e-9f ? b / denom : Float.NaN;
+            if (far > 16.0f && far < 1.0e7f) return far;
+        }
+        return mc.gameRenderer.getDepthFar();
     }
 
     private static float ss(float e0, float e1, float x) {

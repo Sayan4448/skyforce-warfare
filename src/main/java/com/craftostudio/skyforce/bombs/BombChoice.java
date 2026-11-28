@@ -83,17 +83,13 @@ public final class BombChoice {
     }
 
     /**
-     * The choice to release: {@code wanted} when it has stores, else the next one with stores (cycling forward), or -1
-     * when the vehicle holds none. A creative pilot always gets {@code wanted}.
+     * The choice to release: {@code wanted} when it has stores (always for a creative pilot), else -1. Never another
+     * type: an empty choice must not turn into the next type in stock (C held down would drop a nuke 0.5 s after the
+     * last normal bomb). The gunner switches type himself (N / mouse wheel).
      */
     public static int resolve(int wanted, int[] counts, boolean creative) {
         if (!valid(wanted)) wanted = NORMAL;
-        if (creative) return wanted;
-        for (int k = 0; k < COUNT; k++) {
-            int c = (wanted + k) % COUNT;
-            if (counts[c] > 0) return c;
-        }
-        return -1;
+        return creative || wanted < counts.length && counts[wanted] > 0 ? wanted : -1;
     }
 
     /** Server: takes one store of this choice from the inventory; false when there is none. */

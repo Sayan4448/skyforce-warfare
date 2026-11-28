@@ -67,8 +67,22 @@ final class BombDraw {
         late.add(type);
     }
 
-    /** Draws everything collected this frame, then forgets it. */
-    void flush(MultiBufferSource.BufferSource buffers, Matrix4f pose) {
+    /** Corners pulled in to the far limit must stay at least this far from the camera, or the quad is not scaled whole. */
+    private static final float MIN_PULLED_DISTANCE = 16.0f;
+
+    /**
+     * Draws everything collected this frame, then forgets it.
+     * <p>
+     * {@code far} is the far plane of the projection (vanilla: 4 × the render distance in blocks, so 512 blocks at
+     * 8 chunks), nearer than a nuke is seen from. Quads reaching past 90 % of it are scaled toward the camera: a
+     * scaling centred on the eye keeps every vertex on its screen pixel, so the shape, size and texture on screen are
+     * unchanged, only the depth moves. They stay past all terrain (drawn out to 1 render distance), so occlusion holds.
+     * A whole quad is scaled (keeps the texture's perspective); a huge one that would come too close only has its far
+     * corners pulled in.
+     */
+    void flush(MultiBufferSource.BufferSource buffers, Matrix4f pose, float far) {
+        float limit = far > 1.0f ? far * 0.9f : Float.MAX_VALUE;
+        float limit2 = limit == Float.MAX_VALUE ? Float.MAX_VALUE : limit * limit;
         List<RenderType> smokeFirst = new ArrayList<>();
         for (Map.Entry<RenderType, QuadList> e : lists.entrySet()) {
             if (e.getValue().sorted && e.getValue().quads > 0 && !late.contains(e.getKey())) smokeFirst.add(e.getKey());
@@ -90,12 +104,31 @@ final class BombDraw {
                 Arrays.sort(order, (a, b) -> Float.compare(depth[b], depth[a]));
                 k = shade;
             }
+            float[] d = list.data;
             for (int q : order) {
                 int base = q * STRIDE;
+                // far plane: one scale for the whole quad when it reaches past the limit
+                float max2 = 0.0f, min2 = Float.MAX_VALUE;
                 for (int v = 0; v < 4; v++) {
                     int o = base + v * 9;
-                    float[] d = list.data;
-                    vc.vertex(pose, d[o], d[o + 1], d[o + 2]).color(d[o + 3] * k, d[o + 4] * k, d[o + 5] * k, d[o + 6])
+                    float l2 = d[o] * d[o] + d[o + 1] * d[o + 1] + d[o + 2] * d[o + 2];
+                    max2 = Math.max(max2, l2);
+                    min2 = Math.min(min2, l2);
+                }
+                float scale = 1.0f;
+                boolean perCorner = false;
+                if (max2 > limit2) {
+                    scale = limit / Mth.sqrt(max2);
+                    perCorner = Mth.sqrt(min2) * scale < MIN_PULLED_DISTANCE;
+                }
+                for (int v = 0; v < 4; v++) {
+                    int o = base + v * 9;
+                    float s = scale;
+                    if (perCorner) {
+                        float l2 = d[o] * d[o] + d[o + 1] * d[o + 1] + d[o + 2] * d[o + 2];
+                        s = l2 > limit2 ? limit / Mth.sqrt(l2) : 1.0f;
+                    }
+                    vc.vertex(pose, d[o] * s, d[o + 1] * s, d[o + 2] * s).color(d[o + 3] * k, d[o + 4] * k, d[o + 5] * k, d[o + 6])
                             .uv(d[o + 7], d[o + 8]).endVertex();
                 }
             }

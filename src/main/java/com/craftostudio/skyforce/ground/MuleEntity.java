@@ -52,6 +52,12 @@ public class MuleEntity extends GroundVehicleEntity {
         return GroundScale.JEEP * 2.0;
     }
 
+    // open jeep: just above the occupants' heads
+    @Override
+    public double cameraPivotHeight() {
+        return getBbHeight() + 1.0;
+    }
+
     @Override
     public void tick() {
         super.tick();

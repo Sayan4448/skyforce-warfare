@@ -107,6 +107,8 @@ public class TvMissileEntity extends MissileEntity {
     private int lastSeq, ack, steps, lastInputTick;
     private double tokens = MAX_TOKENS;
     private long tokenTick;
+    /** The pilot asked to detonate: done at the first step once armed (never dropped by the rate limit). */
+    private boolean detonateRequested;
 
     /** Client: this copy is the local player's camera, moved by its prediction (weapon.client.TvMissileControl). */
     public boolean clientPiloted;
@@ -191,6 +193,7 @@ public class TvMissileEntity extends MissileEntity {
             return;
         }
         if (!released() && lostPilot()) release();
+        if (armedDetonation()) return; // even on a tick without any step (rate limit, lag)
 
         int ran = 0;
         while (!inputs.isEmpty() && ran < MAX_STEPS_PER_TICK) {
@@ -241,10 +244,8 @@ public class TvMissileEntity extends MissileEntity {
     private boolean step(int flags) {
         if ((flags & RELEASE) != 0) release();
         if (released()) flags = 0;
-        if ((flags & DETONATE) != 0 && steps >= ARM_STEPS) {
-            detonate(position().add(0.0, getBbHeight() * 0.5, 0.0));
-            return false;
-        }
+        if ((flags & DETONATE) != 0) detonateRequested = true;
+        if (armedDetonation()) return false;
         steer.apply(flags & STEER_MASK);
         Vec3 v = steer.velocity();
         setDeltaMovement(v);
@@ -257,6 +258,13 @@ public class TvMissileEntity extends MissileEntity {
         setPos(getX() + v.x, getY() + v.y, getZ() + v.z);
         setYRot(steer.yaw);
         setXRot(steer.pitch);
+        return true;
+    }
+
+    /** Server: detonates now if the pilot asked for it and the missile is armed (a request made earlier waits for that). */
+    private boolean armedDetonation() {
+        if (!detonateRequested || released() || steps < ARM_STEPS) return false;
+        detonate(position().add(0.0, getBbHeight() * 0.5, 0.0));
         return true;
     }
 
@@ -276,11 +284,21 @@ public class TvMissileEntity extends MissileEntity {
      * Server: one input message from a client. Only this missile's pilot, while he flies it; sequence numbers must
      * increase; a token bucket allows one step per tick on average (bursts of {@link #MAX_TOKENS} after a lag spike),
      * so a client cannot fly the missile faster than the server would.
+     * <p>
+     * RELEASE and DETONATE need no flight step: they are honoured before the rate limit and the input queue, so a
+     * dropped message cannot lose them (the client also repeats them until the missile is gone). There is no upper
+     * bound on the sequence jump: after a long server stall, the backlog beyond the token burst is dropped and the next
+     * messages are still accepted (V3 report: a fixed +64 window cut the pilot off for good).
      */
     public void acceptControl(ServerPlayer sender, int seq, int flags) {
         if (isRemoved() || released() || pilotId == null || !pilotId.equals(sender.getUUID())) return;
         if (!sender.isAlive() || sender.level() != level()) return;
-        if (seq <= lastSeq || seq > lastSeq + 64) return; // replayed or absurd
+        if (seq <= lastSeq) return; // replayed or out of order
+        if ((flags & RELEASE) != 0) {
+            release();
+            return;
+        }
+        if ((flags & DETONATE) != 0) detonateRequested = true; // acted on in tick(), once armed
         long now = level().getGameTime();
         tokens = Math.min(MAX_TOKENS, tokens + Math.max(0L, now - tokenTick));
         tokenTick = now;

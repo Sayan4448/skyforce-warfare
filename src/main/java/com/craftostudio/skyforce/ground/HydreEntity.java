@@ -399,24 +399,33 @@ public class HydreEntity extends TurretVehicleEntity {
         }
         Vec3 to = Targeting.center(e).subtract(eye);
         double dist = to.length();
-        if (dist < 1.0e-3 || dist > Targeting.LOCK_RANGE * rangeFactor) {
+        if (dist < 1.0e-3 || dist > Targeting.lockRange(e, viewChunks()) * rangeFactor) {
             return false;
         }
         return aim.dot(to) / dist >= Math.cos(Math.toRadians(coneDegrees)) && Targeting.hasLineOfSight(this, e);
+    }
+
+    /**
+     * Server view distance (chunks): the gunner's client only knows entities within it, so the radar locks no farther
+     * than he can see the bracket ({@link Targeting#lockRange}).
+     */
+    private int viewChunks() {
+        return level() instanceof ServerLevel server ? server.getServer().getPlayerList().getViewDistance() : 32;
     }
 
     private record Candidate(Entity entity, double score) {}
 
     /** Lockable targets in the cone and in sight, best first: smallest angle, closer is better. */
     private List<Entity> targetsInCone(Player gunner, Vec3 eye, Vec3 aim) {
-        double reach = Targeting.LOCK_RANGE, spread = reach * Math.tan(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
+        int view = viewChunks();
+        double reach = Targeting.searchRange(view), spread = reach * Math.tan(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
         AABB box = new AABB(eye, eye.add(aim.scale(reach))).inflate(spread);
         double minCos = Math.cos(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
         List<Candidate> candidates = new ArrayList<>();
         for (Entity e : level().getEntities(this, box, e -> isLockable(e, gunner))) {
             Vec3 to = Targeting.center(e).subtract(eye);
             double dist = to.length();
-            if (dist < 1.0e-3 || dist > reach) {
+            if (dist < 1.0e-3 || dist > Targeting.lockRange(e, view)) {
                 continue;
             }
             double cos = aim.dot(to) / dist;

@@ -128,6 +128,12 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
         return GroundScale.TANK * 4.0;
     }
 
+    // about a block above the turret roof and the gunner's head
+    @Override
+    public double cameraPivotHeight() {
+        return getBbHeight() + 2.0;
+    }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();

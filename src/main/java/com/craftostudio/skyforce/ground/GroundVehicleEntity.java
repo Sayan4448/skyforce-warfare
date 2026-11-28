@@ -76,6 +76,14 @@ public abstract class GroundVehicleEntity extends EngineVehicle {
         return 0.8f;
     }
 
+    /**
+     * Third person: height above the vehicle origin of the point the camera orbits (client, ground.client.GroundCamera).
+     * Above the hull and the crew, so looking up never pulls the camera into the hull or the ground under it.
+     */
+    public double cameraPivotHeight() {
+        return getBbHeight() + 1.5;
+    }
+
     @Override
     public boolean isPushedByFluid() {
         return false;

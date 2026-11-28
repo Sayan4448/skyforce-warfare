@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " P ",
+    "SBS",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:packed_ice"
+    },
+    "S": {
+      "item": "minecraft:snow_block"
+    },
+    "B": {
+      "item": "skyforce:bomb"
+    }
+  },
+  "result": {
+    "item": "skyforce:cryo_bomb"
+  }
+}

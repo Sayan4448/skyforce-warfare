@@ -38,7 +38,20 @@
       "skyforce:artillery_shell",
       "skyforce:frelon",
       "skyforce:missile_remote",
-      "skyforce:strike_remote"
+      "skyforce:strike_remote",
+      "skyforce:nuke_bomb",
+      "skyforce:napalm_bomb",
+      "skyforce:thermobaric_bomb",
+      "skyforce:bunker_buster",
+      "skyforce:titan_bomb",
+      "skyforce:emp_bomb",
+      "skyforce:singularity_bomb",
+      "skyforce:cryo_bomb",
+      "skyforce:tesla_bomb",
+      "skyforce:seismic_bomb",
+      "skyforce:smoke_bomb",
+      "skyforce:shrapnel_bomb",
+      "skyforce:airstrike_remote"
     ]
   },
   "criteria": {

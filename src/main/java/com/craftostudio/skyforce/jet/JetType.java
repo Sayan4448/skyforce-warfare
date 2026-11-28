@@ -8,10 +8,14 @@ import java.util.List;
  * Per-jet tuning that the shared {@link JetEntity} code reads. Base flight stats (engine speed, friction, turn rates,
  * durability, fuel...) live in data/skyforce/aircraft/&lt;id&gt;.json; this holds what IA's JSON cannot express.
  * Speeds in blocks per tick (1 b/t = 72 km/h), heights in blocks, angles in degrees.
- * The builder defaults are the Faucon's V1 constants, so {@code builder("faucon").build()} is the V1 Faucon.
+ * V3: every length is at model scale {@link #SCALE} (the V1/V2 models were scaled up by 1.5 so the pilot fits inside).
+ * The builder defaults are the Faucon's V3 values, so {@code builder("faucon").build()} is the Faucon.
  * Common code: no client classes.
  */
 public final class JetType {
+    /** V3 model scale of the jets (V3-CONTRACT §0): every V1/V2 coordinate times this. */
+    public static final double SCALE = 1.5;
+
     /** Entity, model ({@code assets/skyforce/objects/<id>.bbmodel}) and JSON id. */
     public final String id;
 
@@ -27,13 +31,34 @@ public final class JetType {
     public final float gearDrag;
     /** Nose drop per tick at zero speed when stalled. */
     public final float stallPitchDown;
-    /** How fast the visual bank follows the turn rate (0..1 per tick). Higher = snappier roll. */
+    /** How fast the bank seen by others (derived from the turn rate) follows it (0..1 per tick). Higher = snappier. */
     public final float bankSmoothing;
     /** Mouse arcade: input per degree of error between the view and the nose. */
     public final float arcadeYawGain;
     public final float arcadePitchGain;
+    /** Engine spool time constant in ticks (IA's default is 20): the power follows the throttle this fast. */
+    public final float spoolTicks;
 
-    // Landing gear automation (hysteresis)
+    // Take-off and landing (V3)
+    /** Rotation speed: from here, at full throttle (or with S held) the nose lifts on its own and the jet takes off. */
+    public final float rotateSpeed;
+    /** Nose-up attitude the rotation aims for, in degrees. */
+    public final float rotatePitch;
+    /** Extra forward acceleration per tick on the runway at full throttle (times power²): a short, firm take-off roll. */
+    public final float groundBoost;
+    /** Wheel brakes per tick when rolling with the throttle at idle and no taxi key: the jet stops after touchdown. */
+    public final float groundBrake;
+
+    // Keyboard flight controller (V3): Q/D bank toward a target, released = wings level; the bank turns the nose
+    /** Fraction of the remaining bank error closed per tick. */
+    public final float rollResponse;
+    /** Maximum roll rate in degrees per tick. */
+    public final float rollRate;
+    /** Fraction of the pitch-rate error closed per tick while the rate builds up, and while it settles back. */
+    public final float pitchResponse;
+    public final float pitchRelease;
+
+    // Landing gear automation (hysteresis), heights above the ground
     public final double gearUpHeight;
     public final double gearUpSpeed;
     public final double gearDownHeight;
@@ -74,6 +99,15 @@ public final class JetType {
         bankSmoothing = b.bankSmoothing;
         arcadeYawGain = b.arcadeYawGain;
         arcadePitchGain = b.arcadePitchGain;
+        spoolTicks = b.spoolTicks;
+        rotateSpeed = b.rotateSpeed;
+        rotatePitch = b.rotatePitch;
+        groundBoost = b.groundBoost;
+        groundBrake = b.groundBrake;
+        rollResponse = b.rollResponse;
+        rollRate = b.rollRate;
+        pitchResponse = b.pitchResponse;
+        pitchRelease = b.pitchRelease;
         gearUpHeight = b.gearUpHeight;
         gearUpSpeed = b.gearUpSpeed;
         gearDownHeight = b.gearDownHeight;
@@ -103,30 +137,44 @@ public final class JetType {
         for (Vec3 n : nozzles) {
             sum += n.y;
         }
-        return nozzles.isEmpty() ? 1.0f : (float) (sum / nozzles.size());
+        return nozzles.isEmpty() ? (float) SCALE : (float) (sum / nozzles.size());
     }
 
     public static Builder builder(String id) {
         return new Builder(id);
     }
 
-    /** Defaults = Faucon V1. */
+    /** A V1/V2 model-space point at the V3 scale. */
+    public static Vec3 scaled(double x, double y, double z) {
+        return new Vec3(x * SCALE, y * SCALE, z * SCALE);
+    }
+
+    /** Defaults = Faucon V3. Lengths already at {@link #SCALE}. */
     public static final class Builder {
         private final String id;
-        private float stallSpeed = 1.05f;
+        private float stallSpeed = 0.9f;
         private float afterburnerThrust = 0.016f;
         private float afterburnerFuelFactor = 3.0f;
         private float maxSpeed = 7.0f;
         private float gearDrag = 0.0015f;
-        private float stallPitchDown = 2.5f;
+        private float stallPitchDown = 1.5f;
         private float bankSmoothing = 0.2f;
         private float arcadeYawGain = 1.0f / 30.0f;   // step-tested on the Faucon: no overshoot
         private float arcadePitchGain = 1.0f / 35.0f;
-        private double gearUpHeight = 4.5;
-        private double gearUpSpeed = 1.1;
-        private double gearDownHeight = 4.0;
-        private double gearDownSpeed = 0.95;
-        private List<Vec3> nozzles = List.of(new Vec3(0.0, 1.0, -3.7));
+        private float spoolTicks = 8.0f;
+        private float rotateSpeed = 0.85f;
+        private float rotatePitch = 9.0f;
+        private float groundBoost = 0.016f;
+        private float groundBrake = 0.985f;
+        private float rollResponse = 0.16f;
+        private float rollRate = 5.0f;
+        private float pitchResponse = 0.22f;
+        private float pitchRelease = 0.35f;
+        private double gearUpHeight = 4.5 * SCALE;
+        private double gearUpSpeed = 1.0;
+        private double gearDownHeight = 4.0 * SCALE;
+        private double gearDownSpeed = 0.9;
+        private List<Vec3> nozzles = List.of(scaled(0.0, 1.0, -3.7));
         private boolean hasRudder = true;
         private float elevatorPitchDeg = 20.0f;
         private float elevatorRollDeg = 10.0f;
@@ -134,9 +182,9 @@ public final class JetType {
         private float soundPitch = 1.0f;
         private float soundVolume = 1.0f;
         private float afterburnerVolume = 4.0f;
-        private double zoom = 8.0;
-        private float shadowRadius = 2.0f;
-        private float flameModelLength = 26.6f / 16.0f;
+        private double zoom = 8.0 * SCALE;
+        private float shadowRadius = (float) (2.0 * SCALE);
+        private float flameModelLength = (float) (26.6 / 16.0 * SCALE);
         private boolean multiFlame = false;
         private boolean stealthy = false;
 
@@ -153,6 +201,13 @@ public final class JetType {
         public Builder stallPitchDown(float v) { stallPitchDown = v; return this; }
         public Builder bankSmoothing(float v) { bankSmoothing = v; return this; }
         public Builder arcadeGains(float yaw, float pitch) { arcadeYawGain = yaw; arcadePitchGain = pitch; return this; }
+        public Builder spoolTicks(float v) { spoolTicks = v; return this; }
+        public Builder takeOff(float rotateSpeed, float rotatePitch, float groundBoost) {
+            this.rotateSpeed = rotateSpeed; this.rotatePitch = rotatePitch; this.groundBoost = groundBoost; return this;
+        }
+        public Builder groundBrake(float v) { groundBrake = v; return this; }
+        public Builder roll(float response, float maxRate) { rollResponse = response; rollRate = maxRate; return this; }
+        public Builder pitch(float response, float release) { pitchResponse = response; pitchRelease = release; return this; }
         public Builder gearUp(double height, double speed) { gearUpHeight = height; gearUpSpeed = speed; return this; }
         public Builder gearDown(double height, double speed) { gearDownHeight = height; gearDownSpeed = speed; return this; }
         public Builder nozzles(Vec3... v) { nozzles = List.of(v); return this; }

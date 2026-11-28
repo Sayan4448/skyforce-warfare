@@ -2,11 +2,14 @@ package com.craftostudio.skyforce.jet;
 
 import com.craftostudio.skyforce.jet.client.JetEffects;
 import com.craftostudio.skyforce.registry.SkySounds;
+import immersive_aircraft.cobalt.network.NetworkHandler;
+import immersive_aircraft.config.Config;
 import immersive_aircraft.entity.AircraftEntity;
 import immersive_aircraft.entity.AirplaneEntity;
 import immersive_aircraft.entity.misc.TrailDescriptor;
 import immersive_aircraft.entity.weapon.Weapon;
 import immersive_aircraft.item.upgrade.VehicleStat;
+import immersive_aircraft.network.c2s.CollisionMessage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -29,8 +33,9 @@ import org.joml.Vector4f;
 import java.util.List;
 
 /**
- * Shared base of every skyforce jet (Faucon, Gerfaut, Marteau, Corbeau): flight model, mouse arcade / keyboard
- * controls, optional afterburner, automatic gear, bank-to-turn, control surfaces, nozzle effects.
+ * Shared base of every skyforce jet (Faucon, Gerfaut, Marteau, Corbeau): flight model, keyboard flight controller
+ * (default) and optional mouse arcade mode, short assisted take-off, forgiving collision damage, optional afterburner,
+ * automatic gear, bank, control surfaces, nozzle effects.
  * Per-jet tuning comes from {@link #getJetType()} plus the jet's data/skyforce/aircraft/&lt;id&gt;.json.
  * Speeds are in blocks per tick (b/t): 1 b/t = 20 m/s = 72 km/h.
  * Flight is simulated on the pilot's client (IA design); the afterburner flag is the only extra synced state.
@@ -38,10 +43,34 @@ import java.util.List;
  */
 public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     private static final EntityDataAccessor<Boolean> AFTERBURNER = SynchedEntityData.defineId(JetEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final float DEG = Mth.DEG_TO_RAD;
 
-    // Ground probe straight down: the gear logic needs a few blocks, the pilot's HUD reads up to HUD_PROBE
-    private static final double GEAR_PROBE = 8.0;
+    // Ground probe straight down: the gear logic needs a few blocks over its retract height, the pilot's HUD up to HUD_PROBE
+    private static final double GEAR_PROBE = 12.0;
     public static final double HUD_PROBE = 256.0;
+    private static final double STALL_WARNING_HEIGHT = 2.5 * JetType.SCALE;
+
+    // Keyboard flight controller
+    /** Keyboard pitch rate = JSON pitchSpeed times this (the full IA rate made one key tap worth ~10°). */
+    private static final float KEYBOARD_PITCH_SCALE = 0.7f;
+    /** No loops in keyboard mode: the attitude stays readable and the chase camera never flips. */
+    private static final float PITCH_LIMIT = 80.0f;
+    /** Nose-up rate during the take-off rotation, degrees per tick. */
+    private static final float ROTATE_RATE = 2.0f;
+    /** Ticks after lift-off during which the rotation continues up to rotatePitch when no pitch key is held. */
+    private static final int ROTATION_HOLD_TICKS = 10;
+
+    // Collision damage (V3-CONTRACT §3): landings, taxiing and small bumps cost nothing; above a threshold IA's damage
+    // is scaled by COLLISION_FACTOR, growing with the square of the impact speed so a real crash stays dangerous.
+    /** Sink speed the gear absorbs (b/t): a gear-down touchdown slower than this is free. */
+    private static final double LANDING_SAFE_SINK = 0.6;
+    /** Impacts below this speed (walls, ceilings, belly contact) are ignored. */
+    private static final double BUMP_THRESHOLD = 0.35;
+    private static final float COLLISION_FACTOR = 0.25f;
+    /** Impact speed (b/t) where the damage starts doubling: 3 b/t into a wall still destroys a Faucon. */
+    private static final double CRASH_KNEE = 1.2;
+    /** Wheels roll over one-block bumps (IA's default is 0.55): natural terrain no longer stops a take-off roll. */
+    private static final float TAXI_STEP = 1.05f;
 
     // Visual state, computed on clients each tick (renderer and HUD read it)
     public float gear = 1.0f, prevGear = 1.0f;          // 1 = down
@@ -55,8 +84,18 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     private boolean wasAfterburner;
     private float bankYaw = Float.NaN;                  // yaw at the previous setZRot call
 
+    // Keyboard flight controller state (controlling side only)
+    private float rollInput;                            // raw keys: +1 = left (Q), as IA's x
+    private float pitchInput;                           // raw keys: +1 = nose down (Z/W), -1 = nose up (S)
+    private float pitchRate;                            // degrees per tick, + = nose down
+    private boolean flightController;                   // last updateController: the controller owned rotation and bank
+    private boolean pushHeldSinceGround;                // Z held through the take-off: ignored in the air until released
+    private int rotationTicks;                          // the take-off rotation goes on just after lift-off
+    private boolean ownCollisionDamage;                 // inside move(): hides IA's built-in collision damage
+
     protected JetEntity(EntityType<? extends AircraftEntity> type, Level level) {
         super(type, level, true);
+        setMaxUpStep(TAXI_STEP);
     }
 
     /**
@@ -83,6 +122,11 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     @Override
     protected float getInputInterpolationSteps() {
         return 4.0f;  // called from the super constructor: constant only
+    }
+
+    @Override
+    protected float getEngineReactionSpeed() {
+        return getJetType().spoolTicks;  // jets spool up in ~0.4 s instead of IA's 1 s
     }
 
     @Override
@@ -146,11 +190,36 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
 
     @Override
     protected void updateController() {
-        super.updateController();
+        float yaw = getYRot();
+        float pitch = getXRot();
+        super.updateController();  // AirplaneEntity: throttle and thrust (+ IA's direct yaw/pitch, undone below in the air)
         if (!isVehicle()) {
+            flightController = false;
             return;
         }
         JetType t = getJetType();
+
+        // Z (AZERTY forward) held on the runway is "go forward", not "dive": it never blocks the take-off, and it only
+        // pitches the nose down in the air once it has been released and pressed again.
+        if (pitchInput <= 0.0f) {
+            pushHeldSinceGround = false;
+        } else if (onGround()) {
+            pushHeldSinceGround = true;
+        }
+
+        flightController = !onGround() && !isLocalArcade();
+        if (flightController) {
+            // Only the smoothing tail of the last ground inputs reached IA's mapping (setInputs zeroes them in the air)
+            setYRot(yaw);
+            setXRot(pitch);
+            flyKeyboard(t);
+        } else {
+            pitchRate = 0.0f;
+        }
+
+        if (onGround()) {
+            groundRoll(t);
+        }
 
         if (isAfterburnerActive()) {
             float power = getEnginePower();
@@ -166,31 +235,101 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         }
     }
 
-    /** Called by AircraftEntity.tick with the input-based roll: bank from the real yaw rate instead, so remote clients see it too. */
+    /**
+     * Keyboard flight (V3): Q/D bank toward a target bank and the wings level out again when released; the bank turns
+     * the nose (coordinated turn, full bank = the JSON yaw speed); Z/S command a pitch rate that builds up and settles
+     * smoothly; with no key the jet holds its attitude.
+     */
+    private void flyKeyboard(JetType t) {
+        float maxBank = Mth.clamp(getProperties().get(VehicleStat.ROLL_FACTOR), 10.0f, 85.0f);
+        float targetBank = -rollInput * maxBank * (1.0f - inWaterLevel);  // IA roll convention: negative = left wing down
+        roll += Mth.clamp((targetBank - roll) * t.rollResponse, -t.rollRate, t.rollRate);
+        setYRot(getYRot() + getProperties().get(VehicleStat.YAW_SPEED) * Mth.sin(roll * DEG) / Mth.sin(maxBank * DEG));
+
+        float pitchIn = pushHeldSinceGround ? 0.0f : pitchInput;
+        float targetRate = pitchIn * getProperties().get(VehicleStat.PITCH_SPEED) * KEYBOARD_PITCH_SCALE;
+        pitchRate += (targetRate - pitchRate) * (Math.abs(targetRate) > Math.abs(pitchRate) ? t.pitchResponse : t.pitchRelease);
+        float pitch = getXRot() + pitchRate;
+        if (rotationTicks > 0) {
+            rotationTicks--;
+            if (pitchIn == 0.0f) {
+                pitch = Math.max(pitch - ROTATE_RATE, -t.rotatePitch);  // finish the rotation: climb out at rotatePitch
+            }
+        } else if (pitchIn == 0.0f) {
+            pitch *= 1.0f - getProperties().getAdditive(VehicleStat.STABILIZER);  // gyroscope upgrade still levels the nose
+        }
+        setXRot(Mth.clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT));
+    }
+
+    /**
+     * Runway helpers (V3): firm acceleration at full throttle, automatic rotation at {@link JetType#rotateSpeed}
+     * (at full throttle whatever the keys, or with S held at any throttle), wheels that stay on the ground otherwise
+     * (no ballooning after touchdown, no hop before the rotation speed), and wheel brakes at idle.
+     */
+    private void groundRoll(JetType t) {
+        boolean fullThrottle = getEngineTarget() >= 0.999f;
+        if (fullThrottle) {
+            float power = getEnginePower();
+            setDeltaMovement(getDeltaMovement().add(toVec3d(getForwardDirection().mul(power * power * t.groundBoost))));
+        } else if (getEngineTarget() < 0.05f && pitchInput == 0.0f) {
+            setDeltaMovement(getDeltaMovement().multiply(t.groundBrake, 1.0, t.groundBrake));
+        }
+
+        double speed = getDeltaMovement().length();
+        boolean rotate = speed >= t.rotateSpeed && (fullThrottle || pitchInput < 0.0f);
+        if (rotate) {
+            setXRot(Math.max(getXRot() - ROTATE_RATE, -t.rotatePitch));  // nose up: the jet lifts off within ~3 ticks
+            rotationTicks = ROTATION_HOLD_TICKS;
+        } else {
+            rotationTicks = 0;
+            if (getDeltaMovement().y > 0.0) {
+                setDeltaMovement(getDeltaMovement().multiply(1.0, 0.0, 1.0));
+            }
+        }
+    }
+
+    /**
+     * Called by AircraftEntity.tick (before the physics) with the input-based roll. The keyboard controller sets the
+     * bank itself; everywhere else (server, other players, arcade, ground) the bank comes from the real yaw rate, the
+     * inverse of the controller's coordinated turn, so everybody sees the pilot's bank.
+     */
     @Override
     public void setZRot(float rot) {
         // Own yaw sample: Level.tickNonPassenger has just set yRotO = yRot, so yRotO gives no rate here.
         // This is the yaw change since the previous tick's call, the same on every side.
         float yawRate = Float.isNaN(bankYaw) ? 0.0f : Mth.wrapDegrees(getYRot() - bankYaw);
         bankYaw = getYRot();
+        if (flightController && isControlledByLocalInstance()) {
+            return;  // keep the controller's bank (updateController sets it this tick)
+        }
         if (onGround()) {
-            super.setZRot(rot);  // wings level out on the runway
+            super.setZRot(rot);  // IA: roll * 0.9, wings level out on the runway
             return;
         }
         float yawSpeed = Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED));
-        float target = Mth.clamp(yawRate / yawSpeed, -1.2f, 1.2f) * getProperties().get(VehicleStat.ROLL_FACTOR) * (1.0f - inWaterLevel);
+        float maxBank = Mth.clamp(getProperties().get(VehicleStat.ROLL_FACTOR), 10.0f, 85.0f);
+        float ratio = Mth.clamp(yawRate / yawSpeed, -1.0f, 1.0f) * Mth.sin(maxBank * DEG);
+        float target = (float) Math.toDegrees(Math.asin(ratio)) * (1.0f - inWaterLevel);
         super.setZRot(Mth.lerp(getJetType().bankSmoothing, roll, target));
     }
 
-    // --- Mouse arcade controls (guide §9.2) --------------------------------------------------
+    // --- Controls and camera (guide §9.2) -------------------------------------------------------
 
-    /** This client pilots the jet in mouse mode. ControlMode is client state, so the server and other clients never match. */
+    /** This client's player pilots the jet. */
+    public boolean isLocalPilot() {
+        return level().isClientSide && getControllingPassenger() instanceof Player p && p.isLocalPlayer();
+    }
+
+    /** This client pilots the jet in the optional mouse mode (V). ControlMode is client state: never true elsewhere. */
     public boolean isLocalArcade() {
-        return level().isClientSide && ControlMode.mouseAim && getControllingPassenger() instanceof Player p && p.isLocalPlayer();
+        return ControlMode.mouseAim && isLocalPilot();
     }
 
     @Override
     public void setInputs(float x, float y, float z) {
+        // Raw keys for the keyboard controller and the runway helpers (only the local pilot passes non-zero values)
+        rollInput = x;
+        pitchInput = z;
         if (isLocalArcade() && getControllingPassenger() instanceof Player pilot) {
             JetType t = getJetType();
             // Steer toward the pilot's view. A pressed key still wins on its axis (W/S taxi, A/D turn in place).
@@ -199,21 +338,98 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
                 float steer = onGround() ? (float) Mth.clamp(getDeltaMovement().length() / 0.3, 0.0, 1.0) : 1.0f;
                 x = Mth.clamp(-yawError * t.arcadeYawGain, -1.0f, 1.0f) * steer;  // x = +1 turns left (yaw decreases)
             }
+            if (z > 0.0f && pushHeldSinceGround && !onGround()) {
+                z = 0.0f;  // Z still held from the take-off roll: the view steers, as in keyboard mode
+            }
             if (z == 0.0f && !onGround()) {
                 float pitchError = Mth.wrapDegrees(pilot.getXRot() - getXRot());
                 z = Mth.clamp(pitchError * t.arcadePitchGain, -1.0f, 1.0f);  // z = +1 pitches the nose down
             }
+        } else if (!onGround()) {
+            // Keyboard: the flight controller turns the jet in the air; IA's direct yaw/pitch mapping gets nothing.
+            // On the ground IA keeps the keys: nose-wheel steering (Q/D) and taxi push (Z/S).
+            x = 0.0f;
+            z = 0.0f;
         }
         super.setInputs(x, y, z);  // y (throttle on Space/Shift) untouched
     }
 
     @Override
     public void copyEntityData(Entity entity) {
-        if (isLocalArcade() && entity == getControllingPassenger()) {
-            entity.setYBodyRot(getYRot());  // free look in arcade: no ±105° clamp
+        if (entity == getControllingPassenger() && isLocalPilot()) {
+            entity.setYBodyRot(getYRot());  // free look: no ±105° clamp for the local pilot
         } else {
             super.copyEntityData(entity);
         }
+    }
+
+    /**
+     * Keyboard mode chase camera: the local pilot's view turns and pitches with the jet (IA's adaptPlayerRotation is
+     * off, so there is no camera roll), and the mouse looks around freely on top of it. Runs during the passenger's
+     * tick, after the jet's: yRotO/xRotO are this tick's start values, and the player's own old rotation was saved just
+     * before, so the view interpolates smoothly.
+     */
+    @Override
+    public void positionRider(Entity passenger, Entity.MoveFunction positionUpdater) {
+        super.positionRider(passenger, positionUpdater);
+        if (!ControlMode.mouseAim && hasPassenger(passenger) && passenger == getControllingPassenger() && isLocalPilot()) {
+            float yaw = Mth.wrapDegrees(getYRot() - yRotO);
+            passenger.setYRot(passenger.getYRot() + yaw);
+            passenger.setYHeadRot(passenger.getYHeadRot() + yaw);
+            passenger.setXRot(Mth.clamp(passenger.getXRot() + Mth.wrapDegrees(getXRot() - xRotO), -90.0f, 90.0f));
+        }
+    }
+
+    // --- Collision damage (V3) ---------------------------------------------------------------
+
+    @Override
+    public void move(MoverType type, Vec3 movement) {
+        Vec3 before = position();
+        ownCollisionDamage = true;
+        try {
+            super.move(type, movement);
+        } finally {
+            ownCollisionDamage = false;
+        }
+        if (level().isClientSide && isControlledByLocalInstance() && (verticalCollision || horizontalCollision)) {
+            collisionDamage(movement, position().subtract(before));
+        }
+    }
+
+    /** While our move() runs, IA's built-in collision check sees a fresh hit and skips its own damage message. */
+    @Override
+    public int getDamageWobbleTicks() {
+        return ownCollisionDamage ? 10 : super.getDamageWobbleTicks();
+    }
+
+    /**
+     * Pilot's client, after a blocked move: IA's CollisionMessage with our own amount.
+     * - sink: downward speed the ground stopped (a step-up while taxiing is not an impact, IA counted it as one);
+     * - side/ceiling: the part of the move a wall or roof stopped.
+     * Gear down absorbs a sink below {@link #LANDING_SAFE_SINK}; anything under {@link #BUMP_THRESHOLD} is free.
+     */
+    private void collisionDamage(Vec3 movement, Vec3 actual) {
+        Config config = Config.getInstance();
+        Vec3 blocked = movement.subtract(actual);
+        if (!config.collisionDamage || blocked.length() > movement.length() + maxUpStep() + 0.05) {
+            return;  // a teleport or a server correction, not an impact
+        }
+        double sink = verticalCollisionBelow ? Math.max(0.0, -movement.y) : 0.0;
+        double ceiling = verticalCollision && movement.y > 0.0 ? Math.max(0.0, movement.y - Math.max(0.0, actual.y)) : 0.0;
+        double side = horizontalCollision ? Math.sqrt(blocked.x * blocked.x + blocked.z * blocked.z) : 0.0;
+        double hard = Math.sqrt(side * side + ceiling * ceiling);
+        double safeSink = gear > 0.5f ? LANDING_SAFE_SINK : BUMP_THRESHOLD;
+        double excess = Math.hypot(Math.max(0.0, hard - BUMP_THRESHOLD), Math.max(0.0, sink - safeSink));
+        if (excess <= 0.0) {
+            return;
+        }
+        float repeat = 1.0f - (super.getDamageWobbleTicks() + 1) / 10.0f;  // IA: a hit in the last 10 ticks softens this one
+        if (repeat <= 0.0001f) {
+            return;
+        }
+        double impact = Math.hypot(hard, sink) / CRASH_KNEE;
+        float damage = (float) (excess * (1.0 + impact * impact)) * config.collisionDamageMultiplier * COLLISION_FACTOR * repeat * repeat;
+        NetworkHandler.sendToServer(new CollisionMessage(damage));
     }
 
     // --- Tick and visuals --------------------------------------------------------------------
@@ -222,7 +438,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     public void tick() {
         boolean client = level().isClientSide;
         if (client) {
-            adaptPlayerRotation = !isLocalArcade();  // arcade: the camera does not turn or roll with the jet
+            adaptPlayerRotation = !isLocalPilot();  // the pilot's camera never rolls; keyboard mode follows the nose itself
         }
 
         super.tick();
@@ -268,16 +484,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         prevCanopy = canopy;
         canopy = isVehicle() ? Math.max(0.0f, canopy - 0.05f) : Math.min(1.0f, canopy + 0.03f);
 
-        // Control surfaces: the pilot sees his inputs, everybody else sees the actual rotation rates.
-        float pitchCmd; // + = nose down
-        float yawCmd;   // + = left
-        if (isControlledByLocalInstance()) {
-            pitchCmd = pressingInterpolatedZ.getSmooth();
-            yawCmd = pressingInterpolatedX.getSmooth();
-        } else {
-            pitchCmd = Mth.clamp(Mth.wrapDegrees(getXRot() - xRotO) / Math.max(0.1f, getProperties().get(VehicleStat.PITCH_SPEED)), -1.0f, 1.0f);
-            yawCmd = Mth.clamp(-Mth.wrapDegrees(getYRot() - yRotO) / Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED)), -1.0f, 1.0f);
-        }
+        // Control surfaces from the actual rotation rates: the same on the pilot's client and everywhere else.
+        float pitchCmd = Mth.clamp(Mth.wrapDegrees(getXRot() - xRotO) / Math.max(0.1f, getProperties().get(VehicleStat.PITCH_SPEED)), -1.0f, 1.0f); // + = nose down
+        float yawCmd = Mth.clamp(-Mth.wrapDegrees(getYRot() - yRotO) / Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED)), -1.0f, 1.0f); // + = left
         float rollCmd = Mth.clamp((roll - prevRoll) / 4.0f, -1.0f, 1.0f);  // + = rolling right
 
         // Elevators (elevons on a flying wing): pitch plus differential roll, like tailerons.
@@ -305,7 +514,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
 
     /** Client-side stall warning for the HUD. */
     public boolean isStalling() {
-        return !onGround() && heightAboveGround > 2.5 && visualSpeed < getJetType().stallSpeed * 1.05;
+        return !onGround() && heightAboveGround > STALL_WARNING_HEIGHT && visualSpeed < getJetType().stallSpeed * 1.05;
     }
 
     private void emitNozzleParticles() {

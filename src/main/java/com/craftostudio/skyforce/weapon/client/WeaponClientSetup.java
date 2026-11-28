@@ -6,6 +6,7 @@ import com.craftostudio.skyforce.registry.SkyItems;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import immersive_aircraft.WeaponRendererRegistry;
+import immersive_aircraft.client.render.entity.renderer.bullet.BulletEntityRenderer;
 import immersive_aircraft.client.render.entity.weaponRenderer.SimpleWeaponRenderer;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.weapon.Weapon;
@@ -30,8 +31,9 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class WeaponClientSetup {
     public static final String CATEGORY = "key.categories.skyforce";
+    // Z: free in vanilla and IA (X is vanilla's creative "load hotbar" activator). Shown as W on AZERTY.
     public static final KeyMapping NEXT_WEAPON = new KeyMapping("key.skyforce.next_weapon", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
     public static final KeyMapping FLARES = new KeyMapping("key.skyforce.flares", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
 
@@ -57,6 +59,7 @@ public final class WeaponClientSetup {
         event.registerEntityRenderer(SkyEntities.BOMB.get(), ctx -> new BBProjectileRenderer<>(ctx,
                 new ResourceLocation(SkyForce.MOD_ID, "bomb_projectile"), (e, pt) -> e.flight.get(pt), 0.0f));
         event.registerEntityRenderer(SkyEntities.FLARE.get(), NoopRenderer::new); // particles only
+        event.registerEntityRenderer(SkyEntities.JET_BULLET.get(), BulletEntityRenderer::new); // IA's tracer sprite
     }
 
     @SubscribeEvent
@@ -81,7 +84,7 @@ public final class WeaponClientSetup {
 
         @Override
         public <T extends VehicleEntity> void render(T entity, Weapon weapon, PoseStack matrixStack, MultiBufferSource buffers, int light, float time) {
-            if (BBModelLoader.MODELS.containsKey(id)) super.render(entity, weapon, matrixStack, buffers, light, time);
+            if (BBModelLoader.MODELS.get(id) != null) super.render(entity, weapon, matrixStack, buffers, light, time);
         }
     }
 

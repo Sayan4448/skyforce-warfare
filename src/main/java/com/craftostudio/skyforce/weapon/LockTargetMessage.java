@@ -34,10 +34,10 @@ public class LockTargetMessage extends Message {
             return;
         }
         Entity target = vehicle.level().getEntity(targetId);
-        if (target == null || !Targeting.isTargetable(vehicle, target)) return;
-        // Loose re-check of the client's cone (server rotation lags behind the pilot).
+        if (target == null || !Targeting.isTargetable(vehicle, target, player)) return;
+        // Loose re-check of the client's cone (server rotation lags behind the pilot), then line of sight.
         double angle = Targeting.angleTo(vehicle, target, Targeting.LOCK_RANGE * 1.25);
-        if (Double.isNaN(angle) || angle > 35.0) return;
+        if (Double.isNaN(angle) || angle > 35.0 || !Targeting.hasLineOfSight(vehicle, target)) return;
         Targeting.setLock(vehicle, player, targetId);
     }
 }

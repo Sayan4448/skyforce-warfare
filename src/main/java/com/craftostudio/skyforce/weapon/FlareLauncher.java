@@ -4,10 +4,12 @@ import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -48,9 +50,9 @@ public class FlareLauncher extends SkyWeapon {
     }
 
     @Override
-    public void fire(Vector3f direction) {
+    public void serverFire(ServerPlayer gunner, @Nullable Vector3f direction) {
         if (!serverReady() || !spentAmmo(AMMO, 1)) return;
-        spawn(aimDirection(), 2 + getEntity().level().random.nextInt(3), false, getSound(), 1.5f);
+        spawn(gunner, aimDirection(), 2 + getEntity().level().random.nextInt(3), false, getSound(), 1.5f);
     }
 
     @Override
@@ -59,7 +61,6 @@ public class FlareLauncher extends SkyWeapon {
         if (flare == null) return null;
         RandomSource r = shooter.level().random;
         flare.setPos(position.x(), position.y(), position.z());
-        flare.setOwner(shooter);
         // Spread the salvo sideways and down from the aircraft, plus its speed (added by spawn()).
         Vector3f side = getEntity().getRightDirection();
         float s = (r.nextFloat() - 0.5f) * 0.7f;

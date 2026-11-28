@@ -109,19 +109,21 @@ public class TracerRenderer extends EntityRenderer<BulletEntity> {
         Matrix4f m = pose.last().pose();
         // one buffer for the whole tracer (glow, streak, core in that order): consecutive rounds stay in one batch
         VertexConsumer vc = buffers.getBuffer(TracerRenderTypes.TRACER);
-        float glow = (float) Math.max(GLOW_MIN, distance * GLOW_PER_BLOCK);
+        // every 3rd round is a bright tracer (V6): bigger glow, longer and wider streak
+        float hot = Math.floorMod(bullet.getId(), 3) == 0 ? 1.0f : 0.0f;
+        float glow = (float) Math.max(GLOW_MIN, distance * GLOW_PER_BLOCK) * (1.0f + 0.6f * hot);
         fan(vc, m, h, right, up, glow, true, 255, 170, 60, (int) (170 * fade), 255, 110, 20, 0);
 
         double speed = flight.length();
-        double length = Math.min(Math.min(MAX_STREAK, speed * STREAK_TICKS), headWorld.subtract(track.spawn).length());
+        double length = Math.min(Math.min(MAX_STREAK * (1.0 + 0.5 * hot), speed * STREAK_TICKS * (1.0 + 0.5 * hot)), headWorld.subtract(track.spawn).length());
         if (speed > 1.0e-3 && length > 0.05) {
             Vec3 axis = flight.scale(1.0 / speed);
             Vec3 side = axis.cross(view);
             double sideLength = side.length();
             if (sideLength > 0.05) { // not seen exactly along its path
-                side = side.scale(Math.max(STREAK_MIN, distance * STREAK_PER_BLOCK) / sideLength);
+                side = side.scale(Math.max(STREAK_MIN, distance * STREAK_PER_BLOCK) * (1.0 + 0.4 * hot) / sideLength);
                 Vec3 tail = h.subtract(axis.scale(length));
-                int a = (int) (230 * fade);
+                int a = (int) ((200 + 55 * hot) * fade);
                 vertex(vc, m, h.add(side), false, 255, 225, 140, a);
                 vertex(vc, m, h.subtract(side), false, 255, 225, 140, a);
                 vertex(vc, m, tail.subtract(side), false, 255, 130, 30, 0);

@@ -30,7 +30,8 @@ public final class SkyExplosions {
         float pitch = 0.9f + level.random.nextFloat() * 0.2f;
         if (level instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 1, 0, 0, 0, 0);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, x, y + 0.5, z, 24 + (int) (power * 6),
+            // V6: the client FX (fx.client.SkyFx) adds the smoke column, fireball and debris: vanilla smoke halved
+            server.sendParticles(ParticleTypes.LARGE_SMOKE, x, y + 0.5, z, 12 + (int) (power * 3),
                     power * 0.35, power * 0.25, power * 0.35, 0.04);
             server.sendParticles(ParticleTypes.FLAME, x, y + 0.3, z, 12 + (int) (power * 4),
                     power * 0.3, power * 0.2, power * 0.3, 0.06);

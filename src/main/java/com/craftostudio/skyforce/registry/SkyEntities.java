@@ -9,6 +9,7 @@ import com.craftostudio.skyforce.orbital.OrbitalStrikeEntity;
 import com.craftostudio.skyforce.weapon.BombEntity;
 import com.craftostudio.skyforce.weapon.FlareEntity;
 import com.craftostudio.skyforce.weapon.MissileEntity;
+import immersive_aircraft.entity.bullet.BulletEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -42,6 +43,10 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<FlareEntity>> FLARE = ENTITIES.register("flare", () -> EntityType.Builder
             .<FlareEntity>of(FlareEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(12).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":flare"));
+    // Jet gun tracer: IA's own BULLET syncs every 10 ticks, too jumpy for 3 b/t jets.
+    public static final RegistryObject<EntityType<BulletEntity>> JET_BULLET = ENTITIES.register("jet_bullet", () -> EntityType.Builder
+            .<BulletEntity>of(BulletEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(10).updateInterval(2).fireImmune()
+            .build(SkyForce.MOD_ID + ":jet_bullet"));
     public static final RegistryObject<EntityType<OrbitalStrikeEntity>> ORBITAL_STRIKE = ENTITIES.register("orbital_strike", () -> EntityType.Builder
             .<OrbitalStrikeEntity>of(OrbitalStrikeEntity::new, MobCategory.MISC).sized(1.0f, 1.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":orbital_strike"));

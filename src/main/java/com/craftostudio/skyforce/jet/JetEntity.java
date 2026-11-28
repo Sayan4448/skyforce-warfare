@@ -67,8 +67,14 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     /** Impacts below this speed (walls, ceilings, belly contact) are ignored. */
     private static final double BUMP_THRESHOLD = 0.35;
     private static final float COLLISION_FACTOR = 0.25f;
-    /** Impact speed (b/t) where the damage starts doubling: 3 b/t into a wall still destroys a Faucon. */
+    /** Impact speed (b/t) where the damage starts doubling. */
     private static final double CRASH_KNEE = 1.2;
+    /**
+     * Ceiling of that speed growth (reached at ~2.1 b/t): times COLLISION_FACTOR it is x1, so a crash never costs more
+     * than IA's raw amount and the doubled durability still at least halves it. 3 b/t into a wall: Faucon -57 %;
+     * 5 b/t (afterburner): Faucon destroyed.
+     */
+    private static final double CRASH_GROWTH_CAP = 4.0;
     /** Wheels roll over one-block bumps (IA's default is 0.55): natural terrain no longer stops a take-off roll. */
     private static final float TAXI_STEP = 1.05f;
 
@@ -252,8 +258,10 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         float pitch = getXRot() + pitchRate;
         if (rotationTicks > 0) {
             rotationTicks--;
-            if (pitchIn == 0.0f) {
-                pitch = Math.max(pitch - ROTATE_RATE, -t.rotatePitch);  // finish the rotation: climb out at rotatePitch
+            if (pitchIn == 0.0f && pitch > -t.rotatePitch) {
+                // finish the rotation: climb out at rotatePitch. A nose the pilot already raised higher (S held after
+                // lift-off) is left alone: clamping it back would snap the jet and the view down in one tick.
+                pitch = Math.max(pitch - ROTATE_RATE, -t.rotatePitch);
             }
         } else if (pitchIn == 0.0f) {
             pitch *= 1.0f - getProperties().getAdditive(VehicleStat.STABILIZER);  // gyroscope upgrade still levels the nose
@@ -405,7 +413,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     /**
      * Pilot's client, after a blocked move: IA's CollisionMessage with our own amount.
      * - sink: downward speed the ground stopped (a step-up while taxiing is not an impact, IA counted it as one);
-     * - side/ceiling: the part of the move a wall or roof stopped.
+     * - side/ceiling: the speed into the wall or roof, on the axes that actually collided. Not the leftover of the move
+     *   after contact: Entity.move clips the move at the obstacle, so that leftover depends on where the wall sat within
+     *   the tick (anywhere in (0, v]) and made the same crash cost anything from nothing to everything.
      * Gear down absorbs a sink below {@link #LANDING_SAFE_SINK}; anything under {@link #BUMP_THRESHOLD} is free.
      */
     private void collisionDamage(Vec3 movement, Vec3 actual) {
@@ -415,8 +425,12 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
             return;  // a teleport or a server correction, not an impact
         }
         double sink = verticalCollisionBelow ? Math.max(0.0, -movement.y) : 0.0;
-        double ceiling = verticalCollision && movement.y > 0.0 ? Math.max(0.0, movement.y - Math.max(0.0, actual.y)) : 0.0;
-        double side = horizontalCollision ? Math.sqrt(blocked.x * blocked.x + blocked.z * blocked.z) : 0.0;
+        // Same per-axis test as Entity.move's horizontalCollision. A step-up keeps x/z, so it stays free.
+        double bx = Mth.equal(movement.x, actual.x) ? 0.0 : movement.x;
+        double bz = Mth.equal(movement.z, actual.z) ? 0.0 : movement.z;
+        double side = horizontalCollision ? Math.hypot(bx, bz) : 0.0;
+        // Roof: the climb was cut short (a step-up rises past movement.y and is not one).
+        double ceiling = verticalCollision && movement.y > 0.0 && actual.y < movement.y - 1.0E-5 ? movement.y : 0.0;
         double hard = Math.sqrt(side * side + ceiling * ceiling);
         double safeSink = gear > 0.5f ? LANDING_SAFE_SINK : BUMP_THRESHOLD;
         double excess = Math.hypot(Math.max(0.0, hard - BUMP_THRESHOLD), Math.max(0.0, sink - safeSink));
@@ -428,7 +442,8 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
             return;
         }
         double impact = Math.hypot(hard, sink) / CRASH_KNEE;
-        float damage = (float) (excess * (1.0 + impact * impact)) * config.collisionDamageMultiplier * COLLISION_FACTOR * repeat * repeat;
+        double growth = Math.min(1.0 + impact * impact, CRASH_GROWTH_CAP);
+        float damage = (float) (excess * growth) * config.collisionDamageMultiplier * COLLISION_FACTOR * repeat * repeat;
         NetworkHandler.sendToServer(new CollisionMessage(damage));
     }
 

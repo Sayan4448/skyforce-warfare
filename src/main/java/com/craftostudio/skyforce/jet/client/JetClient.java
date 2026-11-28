@@ -10,7 +10,9 @@ import com.craftostudio.skyforce.jet.GerfautEntity;
 import com.craftostudio.skyforce.jet.JetEntity;
 import com.craftostudio.skyforce.jet.MarteauEntity;
 import com.craftostudio.skyforce.registry.SkyEntities;
+import com.mojang.blaze3d.platform.InputConstants;
 import immersive_aircraft.cobalt.network.NetworkHandler;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,6 +21,7 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Client registration (MOD bus) for the jets: one shared renderer per jet type and the flight HUD.
@@ -68,7 +71,7 @@ public final class JetClient {
 
             if (jet != null && jet.hasAfterburner()) {
                 // Held = afterburner. Set locally for instant feedback; the server re-syncs it to everyone.
-                boolean want = SkyKeys.AFTERBURNER.isDown() && mc.screen == null;
+                boolean want = afterburnerHeld(mc) && mc.screen == null;
                 if (want != jet.isAfterburnerOn()) {
                     jet.setAfterburner(want);
                     NetworkHandler.sendToServer(new AfterburnerMessage(want));
@@ -76,6 +79,29 @@ public final class JetClient {
             }
 
             JetEngineSound.tickAll(mc);
+        }
+
+        /**
+         * The afterburner key is held. {@code KeyMapping.isDown()} alone is not enough: SkyKeys use their own conflict
+         * context (not IN_GAME), so Forge's KeyModifier.NONE reports them inactive while any modifier key is down, and
+         * the default afterburner key is itself a modifier (left Ctrl); Shift (throttle down) would block a rebound key
+         * too. The physical key state covers that case; isDown() still covers synthetic presses (KeyMapping.setDown).
+         */
+        private static boolean afterburnerHeld(Minecraft mc) {
+            KeyMapping k = SkyKeys.AFTERBURNER;
+            if (k.isDown()) {
+                return true;
+            }
+            if (k.isUnbound() || !k.getKeyModifier().isActive(null)) {
+                return false;  // a key bound with a modifier (e.g. Shift + X) still needs that modifier
+            }
+            InputConstants.Key key = k.getKey();
+            long window = mc.getWindow().getWindow();
+            return switch (key.getType()) {
+                case KEYSYM -> InputConstants.isKeyDown(window, key.getValue());
+                case MOUSE -> GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+                default -> false;  // scancode bindings: isDown() above handles them whenever no modifier is held
+            };
         }
 
         private Events() {}

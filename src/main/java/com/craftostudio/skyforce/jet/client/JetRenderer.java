@@ -54,6 +54,8 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
     // Faces of the glass_* elements and of everything inside a glass_* group, for the loaded model instance
     private BBModel glassModel;
     private Set<BBFaceContainer> glassParts = Collections.emptySet();
+    /** One wrapper reused for every glass face: IA asks for a buffer per face and fills it at once, on the render thread. */
+    private final AlphaVertexConsumer glassConsumer = new AlphaVertexConsumer(GLASS_ALPHA);
 
     private final ModelPartRenderHandler<JetEntity> model = new ModelPartRenderHandler<JetEntity>()
             // Gear folds 90° about X when up: nose leg backward, main legs forward.
@@ -97,7 +99,7 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
             })
             // Canopy glass translucent (no culling: seen from the cockpit too), everything else as IA draws it.
             .vertexConsumerProvider((source, container, face) -> isGlass(container)
-                    ? new AlphaVertexConsumer(source.getBuffer(RenderType.entityTranslucent(face.texture.location)), GLASS_ALPHA)
+                    ? glassConsumer.wrap(source.getBuffer(RenderType.entityTranslucent(face.texture.location)))
                     : BBModelRenderer.DEFAULT_VERTEX_CONSUMER_PROVIDER.getBuffer(source, container, face));
 
     public JetRenderer(EntityRendererProvider.Context context, JetType type) {
@@ -191,14 +193,21 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
         return 4.0 * JetType.SCALE;  // wingtip trails and the flame extend past the bounding boxes
     }
 
-    /** Passes every vertex through, with its alpha scaled: glass drawn with the shared opaque-painted texture. */
+    /**
+     * Passes every vertex through, with its alpha scaled: glass drawn with the shared opaque-painted texture.
+     * Mutable delegate: {@link #wrap} points it at the buffer just fetched for the next face.
+     */
     private static final class AlphaVertexConsumer implements VertexConsumer {
-        private final VertexConsumer delegate;
+        private VertexConsumer delegate;
         private final float alpha;
 
-        AlphaVertexConsumer(VertexConsumer delegate, float alpha) {
-            this.delegate = delegate;
+        AlphaVertexConsumer(float alpha) {
             this.alpha = alpha;
+        }
+
+        AlphaVertexConsumer wrap(VertexConsumer target) {
+            this.delegate = target;
+            return this;
         }
 
         @Override

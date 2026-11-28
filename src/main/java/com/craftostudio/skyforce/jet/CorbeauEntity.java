@@ -5,28 +5,30 @@ import immersive_aircraft.entity.AircraftEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /**
- * "Corbeau" stealth flying-wing bomber. Level 2.4 b/t (173 km/h), no afterburner, no gun, cap 5 b/t, stall 0.92 b/t
- * (simulated take-off roll ~37 blocks). No rudder: the trailing-edge elevons do pitch and roll.
+ * "Corbeau" stealth flying-wing bomber. Level 2.4 b/t (173 km/h), no afterburner, no gun, cap 5 b/t, stall 0.88 b/t
+ * (V3 simulated take-off roll ~13 blocks, lift-off ~0.86 b/t). No rudder: the trailing-edge elevons do pitch and roll.
  * Stealthy: enemy radar / missile lock-on takes {@link Stealthy#LOCK_TIME_FACTOR} times longer (read by the weapon module).
  * Quiet engines. Base stats in data/skyforce/aircraft/corbeau.json.
  */
 public class CorbeauEntity extends JetEntity {
     public static final JetType TYPE = JetType.builder("corbeau")
-            .stallSpeed(0.92f)
+            .stallSpeed(0.88f)
             .noAfterburner()
             .maxSpeed(5.0f)
             .bankSmoothing(0.15f)         // big wing, lazy roll
-            .gearUp(4.5, 0.97)
-            .gearDown(4.0, 0.83)
-            .nozzles(new Vec3(0.8, 0.8, -2.4), new Vec3(-0.8, 0.8, -2.4))  // flat exhausts on the upper surface
+            .takeOff(0.82f, 8.0f, 0.02f)  // weak engines: more runway help
+            .roll(0.10f, 3.0f)
+            .pitch(0.16f, 0.3f)
+            .gearUp(4.5 * JetType.SCALE, 0.98)
+            .gearDown(4.0 * JetType.SCALE, 0.88)
+            .nozzles(JetType.scaled(0.8, 0.8, -2.4), JetType.scaled(-0.8, 0.8, -2.4))  // flat exhausts on the upper surface
             .noRudder()
             .elevators(16.0f, 16.0f)      // elevons: as much roll as pitch
             .sound(0.8f, 0.6f)            // low, muffled
-            .zoom(9.5)
-            .shadowRadius(3.0f)
+            .zoom(9.5 * JetType.SCALE)
+            .shadowRadius((float) (3.0 * JetType.SCALE))
             .stealthy()
             .build();
 

@@ -37,6 +37,7 @@ import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -59,8 +60,13 @@ public class OrbitalStrikeEntity extends Entity {
     @Nullable private UUID ownerId;
     private final SphereShellCursor breaker = new SphereShellCursor();
     private boolean breakDone;
-    /** Protection mods accepted the strike explosion (not saved: asked again after a reload). */
-    private boolean explosionAllowed;
+    /**
+     * The strike explosion, built once protection mods accepted it at beam landing; every damage pass reuses it for the
+     * Detonate hook. Not saved: asked again after a reload.
+     */
+    @Nullable private Explosion explosion;
+    /** Vetoed by a protection mod, or the owner was gone after the beam landed: no entity damage, no block work. Saved. */
+    private boolean disarmed;
 
     public OrbitalStrikeEntity(EntityType<? extends OrbitalStrikeEntity> type, Level level) {
         super(type, level);
@@ -131,14 +137,18 @@ public class OrbitalStrikeEntity extends Entity {
             sound(level, SoundEvents.GENERIC_EXPLODE, c, 8f, 0.5f);
         }
 
-        if (age >= OrbitalTimeline.BEAM_LAND && age < OrbitalTimeline.BEAM_END && (age - OrbitalTimeline.BEAM_LAND) % 5 == 0) {
-            damageBeam(level, c, owner);
+        // One gate for entities and blocks, decided when the beam lands, before any damage (null: nothing is hurt or broken).
+        Explosion blast = armedExplosion(level, owner);
+        if (blast != null) {
+            if (age < OrbitalTimeline.BEAM_END && (age - OrbitalTimeline.BEAM_LAND) % 5 == 0) {
+                damageBeam(level, blast, c, owner);
+            }
+            if (age >= OrbitalTimeline.BEAM_END && age <= OrbitalTimeline.DOME_END + 4) {
+                // +1: the front a client sees at the end of this tick
+                damageDome(level, blast, c, OrbitalTimeline.domeRadius(age + 1, radius) + 0.5f, owner);
+            }
+            breakBlocks(level, OrbitalTimeline.breakFront(age, radius), (int) Math.ceil(radius), owner);
         }
-        if (age >= OrbitalTimeline.BEAM_END && age <= OrbitalTimeline.DOME_END + 4) {
-            // +1: the front a client sees at the end of this tick
-            damageDome(level, c, OrbitalTimeline.domeRadius(age + 1, radius) + 0.5f, owner);
-        }
-        breakBlocks(level, OrbitalTimeline.breakFront(age, radius), (int) Math.ceil(radius), owner);
 
         age++;
         entityData.set(DATA_AGE, age);
@@ -157,6 +167,45 @@ public class OrbitalStrikeEntity extends Entity {
         return ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
     }
 
+    /**
+     * The strike explosion once it may act, else null. From beam landing on, the owner must be online and protection
+     * mods get one explosion-start veto for the whole strike (entities and blocks alike). Fails closed for good: a
+     * veto or a missing owner disarms the strike, like the block work always did.
+     */
+    @Nullable
+    private Explosion armedExplosion(ServerLevel level, @Nullable ServerPlayer owner) {
+        if (disarmed || age < OrbitalTimeline.BEAM_LAND) return null;
+        if (owner == null) return disarm();
+        if (explosion == null) {
+            Vec3 c = position();
+            // KEEP when the config disables block breaking, so mods that only guard terrain can still allow the damage.
+            Explosion.BlockInteraction blocks = SkyConfig.ORBITAL_BREAK_BLOCKS.get()
+                    ? Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP;
+            Explosion candidate = new Explosion(level, this, c.x, c.y, c.z, getRadius(), false, blocks);
+            if (ForgeEventFactory.onExplosionStart(level, candidate)) return disarm();
+            explosion = candidate;
+        }
+        return explosion;
+    }
+
+    @Nullable
+    private Explosion disarm() {
+        disarmed = true;
+        breakDone = true; // no crater, and the entity leaves once the visuals have faded
+        explosion = null;
+        return null;
+    }
+
+    /**
+     * Lets protection mods drop protected entities from {@code targets} (vanilla's Detonate hook, the list is edited in
+     * place); false when nothing is left. Skipped when empty: dome passes run every tick.
+     */
+    private static boolean detonate(ServerLevel level, Explosion blast, List<Entity> targets, double diameter) {
+        if (targets.isEmpty()) return false;
+        ForgeEventFactory.onExplosionDetonate(level, blast, targets, diameter);
+        return !targets.isEmpty();
+    }
+
     /** Damage source for {@code target}, or null to spare it (PvP rules, unknown owner). */
     @Nullable
     private DamageSource sourceFor(Entity target, @Nullable ServerPlayer owner) {
@@ -172,12 +221,15 @@ public class OrbitalStrikeEntity extends Entity {
     }
 
     /** Heavy periodic damage inside the vertical beam column, up to the sky (catches aircraft too). */
-    private void damageBeam(ServerLevel level, Vec3 c, @Nullable ServerPlayer owner) {
+    private void damageBeam(ServerLevel level, Explosion blast, Vec3 c, @Nullable ServerPlayer owner) {
         float r = OrbitalTimeline.BEAM_RADIUS;
         AABB box = new AABB(c.x - r, c.y - 4, c.z - r, c.x + r, c.y + OrbitalTimeline.BEAM_TOP, c.z + r);
-        for (Entity e : level.getEntities(this, box, OrbitalStrikeEntity::isTarget)) {
+        List<Entity> targets = level.getEntities(this, box, e -> {
             double dx = e.getX() - c.x, dz = e.getZ() - c.z, rr = r + e.getBbWidth() / 2;
-            if (dx * dx + dz * dz > rr * rr) continue;
+            return isTarget(e) && dx * dx + dz * dz <= rr * rr;
+        });
+        if (!detonate(level, blast, targets, 2 * r)) return;
+        for (Entity e : targets) {
             DamageSource source = sourceFor(e, owner);
             if (source == null) continue;
             boolean living = e instanceof LivingEntity;
@@ -188,9 +240,11 @@ public class OrbitalStrikeEntity extends Entity {
     }
 
     /** Kills everything touching the dome (IA vehicles break through their own hurt(), with drops per IA config). */
-    private void damageDome(ServerLevel level, Vec3 c, float r, @Nullable ServerPlayer owner) {
-        for (Entity e : level.getEntities(this, new AABB(c, c).inflate(r), OrbitalStrikeEntity::isTarget)) {
-            if (distSqToBox(c, e.getBoundingBox()) > r * r) continue;
+    private void damageDome(ServerLevel level, Explosion blast, Vec3 c, float r, @Nullable ServerPlayer owner) {
+        List<Entity> targets = level.getEntities(this, new AABB(c, c).inflate(r),
+                e -> isTarget(e) && distSqToBox(c, e.getBoundingBox()) <= r * r);
+        if (!detonate(level, blast, targets, 2 * r)) return;
+        for (Entity e : targets) {
             DamageSource source = sourceFor(e, owner);
             if (source != null) e.hurt(source, DOME_DAMAGE);
         }
@@ -212,14 +266,12 @@ public class OrbitalStrikeEntity extends Entity {
     /** Destroys blocks shell by shell from the centre, never past {@code front}, within the per-tick budget. */
     private void breakBlocks(ServerLevel level, float front, int shells, @Nullable ServerPlayer owner) {
         if (breakDone || front < 0) return;
-        // Fail closed: no online owner, no block damage. Protection mods get one veto for the whole strike (first block work).
+        // Fail closed: no online owner, no block damage. The strike-wide protection veto already ran in armedExplosion.
         Vec3 c = position();
-        if (!SkyConfig.ORBITAL_BREAK_BLOCKS.get() || owner == null || !explosionAllowed && ForgeEventFactory.onExplosionStart(level,
-                new Explosion(level, this, c.x, c.y, c.z, getRadius(), false, Explosion.BlockInteraction.DESTROY))) {
+        if (!SkyConfig.ORBITAL_BREAK_BLOCKS.get() || owner == null) {
             breakDone = true;
             return;
         }
-        explosionAllowed = true;
         int maxShell = Math.min(shells, (int) Math.ceil(front));
         BlockPos center = BlockPos.containing(c);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -282,6 +334,7 @@ public class OrbitalStrikeEntity extends Entity {
         breaker.shell = Math.max(0, tag.getInt("BreakShell"));
         breaker.column = Math.max(0, tag.getInt("BreakColumn"));
         breakDone = tag.getBoolean("BreakDone");
+        disarmed = tag.getBoolean("Disarmed");
     }
 
     @Override
@@ -292,5 +345,6 @@ public class OrbitalStrikeEntity extends Entity {
         tag.putInt("BreakShell", breaker.shell);
         tag.putInt("BreakColumn", breaker.column);
         tag.putBoolean("BreakDone", breakDone);
+        tag.putBoolean("Disarmed", disarmed);
     }
 }

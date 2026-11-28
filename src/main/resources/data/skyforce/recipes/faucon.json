@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " Y ",
+    "HJH",
+    "ALA"
+  ],
+  "key": {
+    "Y": {
+      "item": "immersive_aircraft:gyroscope"
+    },
+    "H": {
+      "item": "immersive_aircraft:hull"
+    },
+    "J": {
+      "item": "skyforce:jet_engine"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    },
+    "L": {
+      "item": "immersive_aircraft:improved_landing_gear"
+    }
+  },
+  "result": {
+    "item": "skyforce:faucon"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WHW",
+    "IEI",
+    "W W"
+  ],
+  "key": {
+    "W": {
+      "item": "skyforce:wheel"
+    },
+    "H": {
+      "item": "immersive_aircraft:hull"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "E": {
+      "item": "immersive_aircraft:engine"
+    }
+  },
+  "result": {
+    "item": "skyforce:mule"
+  }
+}

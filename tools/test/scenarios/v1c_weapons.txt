@@ -1,0 +1,79 @@
+# V1 weapons measurement: missile direction, lock + hit, flares, bombs (with traces)
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_jet
+cmd forceload add -16 0 16 900
+cmd tp @s 0 -60 9 0 0
+wait 40
+cmd ride @s mount @e[tag=jet,limit=1]
+wait 30
+persp 3
+look 0 0
+key jump down
+wait 15
+key jump up
+wait 70
+look 0 -12
+wait 60
+look 0 0
+wait 40
+pos
+trace faucon
+look 0 8
+wait 15
+trace faucon
+key use down
+wait 2
+key use up
+wait 4
+trace missile
+wait 10
+trace missile
+shot m_01_free_missile
+wait 10
+trace missile
+look 0 -6
+wait 30
+look 0 0
+wait 20
+cmd function sft:target_ahead
+wait 5
+pos
+look 0 12
+wait 12
+shot m_02_locking
+wait 16
+shot m_03_locked
+key use down
+wait 2
+key use up
+wait 4
+trace missile
+burst m_04_missile_hit 6 5
+wait 12
+trace missile
+look 0 -14
+wait 18
+trace missile
+look 0 0
+wait 30
+press key.skyforce.flares
+wait 4
+burst m_05_flares 3 4
+wait 20
+pos
+press key.skyforce.next_weapon
+wait 5
+look 0 4
+wait 10
+cmd function sft:target_bomb
+key use down
+wait 3
+key use up
+wait 4
+trace bomb
+burst m_06_bomb 6 6
+wait 20
+trace bomb
+pos
+quit

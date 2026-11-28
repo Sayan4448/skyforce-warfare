@@ -1,0 +1,46 @@
+# V1 retest orbital: camera on a glass platform 70 blocks away, impact on a stone hill
+wait 40
+cmd function sft:reset
+cmd difficulty normal
+cmd function sft:orbital_hill
+cmd tp @s 0 -20 -70 0 20.1
+cmd item replace entity @s weapon.mainhand with skyforce:orbital_remote
+wait 60
+hud off
+shot p_00_before
+hud on
+key use down
+wait 2
+key use up
+wait 3
+shot p_01_fired
+hud off
+look 0 4
+wait 12
+shot p_02_t20
+wait 20
+shot p_03_t40
+wait 17
+shot p_04_t57
+wait 8
+shot p_05_t65
+wait 15
+shot p_06_t80
+wait 25
+shot p_07_t105
+wait 10
+shot p_08_t115
+wait 15
+shot p_09_t130
+wait 20
+shot p_10_t150
+wait 80
+look 0 20.1
+wait 5
+shot p_11_crater
+cmd tp @s 0 -10 -36 0 45
+wait 20
+shot p_12_crater_top
+hud on
+wait 5
+quit

@@ -1,0 +1,65 @@
+# V1 retest jet: gear retract, trails, gun tracers, missile lock+hit, flares, bombs
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_jet
+cmd forceload add -16 500 16 720
+cmd function sft:spawn_targets_run
+cmd tp @s 0 -60 9 0 0
+wait 40
+cmd ride @s mount @e[tag=jet,limit=1]
+wait 30
+persp 3
+look 0 0
+key jump down
+wait 15
+key jump up
+wait 70
+pos
+look 0 -12
+wait 70
+pos
+shot k_01_climb_gear
+look 0 0
+key sprint down
+wait 20
+shot k_02_afterburner
+key sprint up
+wait 20
+pos
+look 0 2
+key attack down
+wait 6
+burst k_03_gun 3 2
+wait 4
+key attack up
+pos
+look 0 8
+wait 25
+pos
+shot k_04_locking
+wait 10
+shot k_05_lock
+key use down
+wait 4
+burst k_06_missile 6 4
+wait 10
+key use up
+look 0 -8
+wait 20
+pos
+press key.skyforce.flares
+wait 3
+burst k_07_flares 3 4
+look 0 6
+wait 40
+pos
+look 0 0
+press key.skyforce.next_weapon
+wait 5
+key use down
+wait 12
+key use up
+burst k_08_bombs 6 6
+pos
+wait 5
+quit

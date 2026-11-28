@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -144,8 +145,25 @@ public final class AutoTestDriver {
                         root == mc.player ? "none" : root.getType().toShortString(),
                         String.format("%.2f", root.getDeltaMovement().length()));
             }
+            case "trace" -> { // trace <entity type substring>: position + velocity of matching entities near the player
+                for (Entity e : mc.level.entitiesForRendering()) {
+                    String type = e.getType().toShortString();
+                    if (!type.contains(p[0]) || e.distanceTo(mc.player) > 256) continue;
+                    Vec3 v = e.getDeltaMovement();
+                    SkyForce.LOGGER.info("[AUTOTEST] trace {}#{} pos {} {} {} vel {} {} {}", type, e.getId(),
+                            String.format("%.1f", e.getX()), String.format("%.1f", e.getY()), String.format("%.1f", e.getZ()),
+                            String.format("%.2f", v.x), String.format("%.2f", v.y), String.format("%.2f", v.z));
+                }
+            }
             case "log" -> SkyForce.LOGGER.info("[AUTOTEST] {}", arg);
-            case "quit" -> mc.stop();
+            case "quit" -> {
+                if (burstLeft > 0) { // let a running burst finish first
+                    script.addFirst(line);
+                    waitTicks = burstInterval * burstLeft + 1;
+                } else {
+                    mc.stop();
+                }
+            }
             default -> SkyForce.LOGGER.warn("[AUTOTEST] unknown command {}", a[0]);
         }
     }

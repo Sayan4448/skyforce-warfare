@@ -90,7 +90,7 @@ minecraft {
             workingDirectory project.file('run-client')
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
-            args '--quickPlayMultiplayer', 'localhost:25565', '--username', 'Sayan'
+            args '--quickPlayMultiplayer', 'localhost:25565', '--username', 'Sayan', '--width', '1280', '--height', '720'
         }
 
         server {
@@ -194,6 +194,9 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
         ])
     }
+
+    // dev-only scripted test driver never ships
+    exclude 'com/craftostudio/skyforce/devtest/**'
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'

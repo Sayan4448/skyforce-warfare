@@ -1,0 +1,17 @@
+# harness smoke test with an IA biplane
+wait 40
+cmd gamemode creative
+cmd tp @s 0 -60 0 0 0
+cmd summon immersive_aircraft:biplane 3 -60 5 {Tags:["t"]}
+wait 40
+hud off
+persp 3
+look 200 25
+shot smoke_a
+cmd ride @s mount @e[tag=t,limit=1]
+wait 30
+pos
+hud on
+shot smoke_b
+wait 10
+quit

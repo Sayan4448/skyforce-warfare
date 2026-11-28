@@ -31,3 +31,6 @@ server-log.txt
 client-log.txt
 docs/sounds-raw/
 screenshots/
+
+# agent worktrees / local tooling
+.claude/

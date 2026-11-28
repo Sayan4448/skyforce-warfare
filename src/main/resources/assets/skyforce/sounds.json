@@ -11,7 +11,7 @@
   "tank_engine": { "subtitle": "skyforce.subtitle.tank_engine", "sounds": [{ "name": "skyforce:tank_engine", "stream": true }] },
   "tank_cannon": { "subtitle": "skyforce.subtitle.tank_cannon", "sounds": [{ "name": "skyforce:tank_cannon", "attenuation_distance": 64 }] },
   "car_engine": { "subtitle": "skyforce.subtitle.car_engine", "sounds": [{ "name": "skyforce:car_engine", "stream": true }] },
-  "orbital_charge": { "subtitle": "skyforce.subtitle.orbital_charge", "sounds": [{ "name": "skyforce:orbital_charge", "attenuation_distance": 128 }] },
-  "orbital_beam": { "subtitle": "skyforce.subtitle.orbital_beam", "sounds": [{ "name": "skyforce:orbital_beam", "attenuation_distance": 192 }] },
-  "orbital_dome": { "subtitle": "skyforce.subtitle.orbital_dome", "sounds": [{ "name": "skyforce:orbital_dome", "stream": true, "attenuation_distance": 256 }] }
+  "orbital_charge": { "subtitle": "skyforce.subtitle.orbital_charge", "sounds": [{ "name": "skyforce:orbital_charge" }] },
+  "orbital_beam": { "subtitle": "skyforce.subtitle.orbital_beam", "sounds": [{ "name": "skyforce:orbital_beam" }] },
+  "orbital_dome": { "subtitle": "skyforce.subtitle.orbital_dome", "sounds": [{ "name": "skyforce:orbital_dome", "stream": true }] }
 }

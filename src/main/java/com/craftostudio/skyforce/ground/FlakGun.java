@@ -18,8 +18,9 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * One barrel of the Hydre's twin autocannon: fast skyforce:jet_bullet tracers fed by gunpowder (1 gunpowder = 25 rounds
- * per barrel). The two barrels fire in turn; the Hydre bursts the rounds that pass near an aircraft.
+ * One barrel of the Hydre's twin autocannon: fast skyforce:jet_bullet tracers fed by gunpowder (1 gunpowder = 25 rounds,
+ * shared by the two barrels). The two barrels fire in turn from one ammo pool, so neither can run dry while the other
+ * still holds loaded rounds; the Hydre bursts the rounds that pass near an aircraft.
  */
 public class FlakGun extends BuiltInGun {
     public static final int COST = 4;      // ammo units per round
@@ -32,15 +33,19 @@ public class FlakGun extends BuiltInGun {
     private static final Holder<SoundEvent> BURST_SOUND = farSound(SkySounds.CANNON_BURST, 48.0f);
 
     private final float barrelX;
-    private final boolean playsSound;
+    /** The barrel whose ammo pool this one draws from; null: this barrel holds the shared pool. */
+    @Nullable private final FlakGun feeder;
     private int shots;
     @Nullable private BulletEntity lastBullet;
 
-    /** barrelX: barrel offset in the guns' space (+X = left); only one barrel plays the burst sound. */
-    public FlakGun(VehicleEntity entity, ItemStack stack, WeaponMount mount, int slot, float barrelX, boolean playsSound) {
+    /**
+     * barrelX: barrel offset in the guns' space (+X = left). feeder: the barrel holding the shared ammo (null for that
+     * barrel itself, which also plays the burst sound).
+     */
+    public FlakGun(VehicleEntity entity, ItemStack stack, WeaponMount mount, int slot, float barrelX, @Nullable FlakGun feeder) {
         super(entity, stack, mount, slot);
         this.barrelX = barrelX;
-        this.playsSound = playsSound;
+        this.feeder = feeder;
     }
 
     @Override
@@ -48,9 +53,15 @@ public class FlakGun extends BuiltInGun {
         return INTERVAL - 1; // one tick of slack for network jitter
     }
 
+    // The Hydre's entity events already draw each barrel's flash and smoke.
+    @Override
+    protected double muzzleResponseRange() {
+        return 0.0;
+    }
+
     @Override
     protected boolean takeAmmo() {
-        return spentAmmo(Config.getInstance().gunpowderAmmunition, COST);
+        return feeder != null ? feeder.takeAmmo() : spentAmmo(Config.getInstance().gunpowderAmmunition, COST);
     }
 
     @Override
@@ -62,7 +73,7 @@ public class FlakGun extends BuiltInGun {
 
     @Override
     protected void afterShot() {
-        if (playsSound && shots % SOUND_EVERY == 0) {
+        if (feeder == null && shots % SOUND_EVERY == 0) {
             // lighter and higher than the jet gun; volume 3 = heard over 48 blocks (cannon_burst has no attenuation_distance)
             playFar(BURST_SOUND, 3.0f, 1.15f + getEntity().level().getRandom().nextFloat() * 0.1f);
         }

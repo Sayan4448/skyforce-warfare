@@ -94,8 +94,13 @@ public class ShellEntity extends BulletEntity {
         super.onHit(result); // direct-hit damage, then discard (server)
         if (!level().isClientSide) {
             Vec3 p = result.getLocation();
-            SkyExplosions.explode(level(), this, p.x, p.y, p.z, explosionPower());
+            detonate(p.x, p.y, p.z);
         }
+    }
+
+    /** Server: the impact explosion. */
+    protected void detonate(double x, double y, double z) {
+        SkyExplosions.explode(level(), this, x, y, z, explosionPower());
     }
 
     @Override

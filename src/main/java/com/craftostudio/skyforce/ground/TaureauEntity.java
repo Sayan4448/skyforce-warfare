@@ -4,11 +4,13 @@ import com.craftostudio.skyforce.registry.SkyItems;
 import immersive_aircraft.entity.misc.WeaponMount;
 import immersive_aircraft.item.upgrade.VehicleStat;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -29,6 +31,12 @@ public class TaureauEntity extends TurretVehicleEntity {
 
     /** Shells in flight: a shell that stops ticking (outside the simulation distance) is finished at once. */
     private static final int STALL_TICKS = 3, MAX_TRACKED_SHELLS = 16;
+
+    /**
+     * Steepest launch in the world. The hull can tilt the barrel to 85°, and a shell launched above ~82.7° is slower than
+     * IA's discard speed at its apex (2.5 x cos θ < 0.32 blocks/tick): it would vanish in mid-air.
+     */
+    private static final float MAX_LAUNCH_PITCH = 80.0f;
 
     private static final class Flight {
         final ArtilleryShellEntity shell;
@@ -135,7 +143,7 @@ public class TaureauEntity extends TurretVehicleEntity {
 
     @Override
     protected void pullTrigger(ServerPlayer gunner, boolean primary) {
-        if (primary && howitzer.tryFire(aimDirection(howitzer))) {
+        if (primary && howitzer.tryFire(launchDirection())) {
             level().broadcastEntityEvent(this, EVENT_MAIN_GUN);
             ArtilleryShellEntity shell = howitzer.lastShell();
             if (shell != null && flights.size() < MAX_TRACKED_SHELLS) {
@@ -194,12 +202,29 @@ public class TaureauEntity extends TurretVehicleEntity {
         });
     }
 
-    /** Client HUD: where a shell fired now would land (same spawn point, speed and physics as a real shot). */
-    public ArtilleryShellEntity.Impact predictImpact() {
+    /** The direction a shell leaves in: the barrel's, its world pitch capped at {@link #MAX_LAUNCH_PITCH}. */
+    private Vector3f launchDirection() {
         Vector3f d = aimDirection(howitzer);
+        float maxY = Mth.sin(MAX_LAUNCH_PITCH * Mth.DEG_TO_RAD);
+        float h = Mth.sqrt(d.x() * d.x() + d.z() * d.z());
+        if (d.y() > maxY && h > 1.0e-4f) {
+            float k = Mth.cos(MAX_LAUNCH_PITCH * Mth.DEG_TO_RAD) / h;
+            d.set(d.x() * k, maxY, d.z() * k);
+        }
+        return d;
+    }
+
+    /**
+     * Client HUD: where a shell fired now would land (same direction, spawn point, speed and physics as a real shot);
+     * null when it would never land (IA drops it at the top of its arc, e.g. near-vertical while reversing).
+     */
+    @Nullable
+    public ArtilleryShellEntity.Impact predictImpact() {
+        Vector3f d = launchDirection();
         Vec3 start = muzzle(howitzer, 0.0f, 0.0f, Howitzer.BARREL_LENGTH)
                 .add(d.x() * Howitzer.SPAWN_PAST_MUZZLE, d.y() * Howitzer.SPAWN_PAST_MUZZLE, d.z() * Howitzer.SPAWN_PAST_MUZZLE);
         Vec3 velocity = new Vec3(d.x(), d.y(), d.z()).scale(ArtilleryShellEntity.MUZZLE_SPEED).add(getSpeedVector());
-        return ArtilleryShellEntity.predict(level(), start, velocity, ArtilleryShellEntity.MAX_AGE, this, false);
+        ArtilleryShellEntity.Impact impact = ArtilleryShellEntity.predict(level(), start, velocity, ArtilleryShellEntity.MAX_AGE, this, false);
+        return impact.dropped() ? null : impact;
     }
 }

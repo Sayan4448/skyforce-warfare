@@ -67,6 +67,7 @@ public class HydreEntity extends TurretVehicleEntity {
     private static final float BURST_DAMAGE = 6.0f;
     private static final int FUSE_ARM_TICKS = 3;    // ~12 blocks: never burst on top of the Hydre
     private static final int MAX_TRACKED_ROUNDS = 64;
+    private static final double BURST_VISIBLE_RANGE = 160.0; // rounds fly up to ~94 blocks from the Hydre
 
     // Model pivots (V2 contract §4): turret (0, 1.3, -0.2), guns (0, 1.8, 0.3) with barrels at x ±0.35 (2.0 long),
     // radar (0, 2.4, -0.9), missile rails (±1.0, 1.9, -0.3)
@@ -97,9 +98,9 @@ public class HydreEntity extends TurretVehicleEntity {
 
     public HydreEntity(EntityType<? extends HydreEntity> type, Level level) {
         super(type, level);
-        guns = new FlakGun[]{
-                new FlakGun(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -3, BARREL_X, true),
-                new FlakGun(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -4, -BARREL_X, false)};
+        // one ammo pool for both barrels (held by the left one): neither runs dry while the other still has rounds
+        FlakGun left = new FlakGun(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -3, BARREL_X, null);
+        guns = new FlakGun[]{left, new FlakGun(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -4, -BARREL_X, left)};
         sam = new SamLauncher(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -5);
         updateMounts();
     }
@@ -426,12 +427,13 @@ public class HydreEntity extends TurretVehicleEntity {
     /** Small airburst: flash, smoke, splash damage (no blocks broken), same PvP rules as the rounds themselves. */
     private void burst(BulletEntity bullet, Vec3 at, Player gunner) {
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
-            server.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 8, 0.5, 0.5, 0.5, 0.02);
-            server.sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 6, 0.4, 0.4, 0.4, 0.05);
+            // forced, so the gunner sees bursts 30-90 blocks away (plain sendParticles stops at 32 blocks)
+            FarEffects.particles(server, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0, 0.0, BURST_VISIBLE_RANGE);
+            FarEffects.particles(server, ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 8, 0.5, 0.5, 0.5, 0.02, 0.0, BURST_VISIBLE_RANGE);
+            FarEffects.particles(server, ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 6, 0.4, 0.4, 0.4, 0.05, 0.0, BURST_VISIBLE_RANGE);
         }
-        // volume 3: sent and heard over 48 blocks (bursts happen high up); a sharp, high crack
-        level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 3.0f, 1.6f + random.nextFloat() * 0.3f);
+        // volume 6: sent and heard over 96 blocks (bursts happen 30-90 blocks out); a sharp, high crack
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 6.0f, 1.6f + random.nextFloat() * 0.3f);
         DamageSource source = damageSources().explosion(bullet, bullet.getOwner());
         AABB box = new AABB(at, at).inflate(BURST_RADIUS);
         for (Entity e : level().getEntities(bullet, box, e -> e.isAlive() && (e instanceof LivingEntity || e instanceof VehicleEntity))) {

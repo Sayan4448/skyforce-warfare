@@ -12,7 +12,8 @@ import java.util.*;
  * Usage: java LoadTest contract.txt a.bbmodel b.bbmodel ...
  * Checks: parse, faces > 0, finite positions/normals/UVs, UVs inside the texture, texture location
  * skyforce:textures/entity/<id>.png, every group visible, contract names (root: = top-level group)
- * and pivots (name@x,y,z in blocks).
+ * and pivots (name@x,y,z in blocks); elem:<prefix>* = at least one element (cube/mesh) whose name starts with
+ * the prefix (V3: glass_* canopy elements drawn translucent by the renderers).
  */
 public class LoadTest {
     record Req(String name, boolean root, float[] pivot) {}
@@ -36,6 +37,10 @@ public class LoadTest {
             List<Req> reqs = new ArrayList<>();
             for (String tok : kv[1].trim().split("\\s+")) {
                 if (tok.isEmpty()) continue;
+                if (tok.startsWith("elem:")) {
+                    reqs.add(new Req(tok, false, null));
+                    continue;
+                }
                 boolean root = tok.startsWith("root:");
                 if (root) tok = tok.substring(5);
                 float[] pivot = null;
@@ -121,6 +126,13 @@ public class LoadTest {
             }
         }
         for (Req r : contract.getOrDefault(id, List.of())) {
+            if (r.name().startsWith("elem:")) {
+                String prefix = r.name().substring(5).replace("*", "");
+                boolean found = m.objects.values().stream()
+                        .anyMatch(o -> o instanceof BBFaceContainer && o.name.startsWith(prefix));
+                if (!found) errors.add("no element named " + prefix + "*");
+                continue;
+            }
             Integer d = depth.get(r.name());
             if (d == null) {
                 errors.add("missing group " + r.name());

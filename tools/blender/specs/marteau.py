@@ -4,12 +4,25 @@ Part names/pivots: docs/V2-CONTRACT.md section 4.
 The nose carries only a dark gun port: the rotary barrels are the heavy_gun weapon model, mounted at
 (0, 0.7, 3.6). Twin fins: root groups rudder_left / rudder_right (hinge at each rudder's leading edge).
 Elevators are trailing-edge surfaces of a fixed stabiliser (pivot on the hinge line).
+V3 (scale x1.5): high armoured tub around the seat (0, 1.1, 2.0) -> (0, 1.65, 3.0) with raised sills and a coaming,
+centre stick, bubble canopy of glass_* elements over an avionics deck.
 """
 from sfspec import Model
 from decals import decal, ROUNDEL_9, ROUNDEL_7, text_bitmap
+from scales import scale_of
+from specs import cockpit as ck
 from specs.parts import nose_gear, main_gear, glow_quad
 
 Y0 = 9.6
+Y1 = 25.0  # fuselage top
+SEAT = (0.0, 1.1, 2.0)
+Z0 = 22.0  # canopy hinge = rear of the cockpit tub
+NOSE_R, NOSE_F = (7.5, Y0, 25.0, 40.0), (5.0, 11.0, 20.0, 54.0)  # nose taper (half-width, bottom, top, z)
+
+
+def nose_at(z):
+    t = (z - NOSE_R[3]) / (NOSE_F[3] - NOSE_R[3])
+    return tuple(a + (b - a) * t for a, b in zip(NOSE_R[:3], NOSE_F[:3]))
 EX, EY = 14.4, 27.2  # engine pod centre (contract: +-0.9, 1.7, -2.0)
 WING_PANELS = {"panels": [("z", 16, 0), ("x", 12, 1)]}
 
@@ -27,10 +40,17 @@ def models():
         decal(number, (-6.8, 17, 44), "west", tol=1.5, only="nose"),
     ])
 
+    f = ck.SeatFrame(SEAT, scale_of("marteau"))
+    z1, zws = f.z(0.95), f.z(1.08)
     body = m.group("body", (0, 0, 0))
-    # fuselage: blunt nose with the gun port low on the centreline, long tapering tail boom
-    body.box("fuselage", (-7.5, Y0, -20), (7.5, 25, 40), "camo3", faces={"south": None, "north": None})
-    body.taper_z("nose", (-7.5, 7.5, Y0, 25, 40), (-5, 5, 11, 20, 54), "camo3", faces={"north": None})
+    # fuselage: blunt nose with the gun port low on the centreline, long tapering tail boom; hollow tub from the
+    # canopy hinge to the panel, sills raised above the fuselage top
+    body.box("fuselage", (-7.5, Y0, -20), (7.5, Y1, Z0), "camo3", faces={"south": "cockpit", "north": None})
+    ck.hull_section(body, f, Z0, 40, (7.5, Y0), (7.5, Y0), "camo3")
+    w1, b1, t1 = nose_at(z1)
+    ck.hull_section(body, f, 40, z1, (7.5, Y0), (w1, b1), "camo3", name="pit_nose")
+    body.taper_z("nose", (-w1, w1, b1, t1, z1), (-5, 5, 11, 20, 54), "camo3", faces={"north": "cockpit"})
+    ck.coaming(body, f, z1, zws + 0.4, zws + 5.0, lambda z: nose_at(z)[0::2], "camo3")
     body.box("gun_port", (-3, 8.6, 46), (3, 14, 57), "gunmetal", faces={"south": "bore"}, params={"rim": "gunmetal"})
     body.taper_z("boom", (-4, 4, 12.6, 21, -52), (-7.5, 7.5, Y0, 25, -20), "camo3", faces={"south": None})
     body.box("tail", (-4, 12.6, -60), (4, 21, -52), "camo3", faces={"south": None})
@@ -66,12 +86,11 @@ def models():
                  params={"panels": [("z", 16, 0)]}, mirror=True)
     body.box("fin_cap", (23.2, 37.6, -59.5), (25.2, 38.4, -50), "camo3", mirror=True)
 
-    # bubble canopy over the seat (0, 1.1, 2.0), hinged at the rear
-    can = m.group("canopy", (0, 25, 22))
-    can.box("glass_canopy_rear", (-5, 25, 22), (5, 36.8, 36), "glass", faces={"down": None})
-    can.taper_z("glass_canopy_front", (-5, 5, 25, 36.8, 36), (-3.5, 3.5, 22.8, 26, 46), "glass",
-                faces={"down": None, "north": None})
-    can.box("canopy_bow", (-5.4, 25, 35.3), (5.4, 37.2, 36.7), "frame", faces={"down": None})
+    # bubble canopy hinged at the rear, over the hump; centre stick (side consoles hold the throttles)
+    can = m.group("canopy", (0, 25, Z0))
+    ck.canopy(can, f, z_rear=f.rel_z(Z0 + 0.3), rear=(ck.W_RIM, ck.RIM, 5.3 * f.s / 16, f.rel_y(33) + 0.05),
+              z_main=-0.30, z_bow=0.12, z_ws=1.08, ws=(0.45, ck.RIM, 0.22, ck.RIM + 0.14))
+    ck.interior(m, f, z_rear=-0.42, z_front=0.95, side_stick=False, deck=(f.rel_z(Z0), 0.78))
 
     # elevators on the stabiliser trailing edge, rudders on the fins
     el = m.group("elevator_left", (13.6, 18, -57))

@@ -24,7 +24,8 @@ import decals  # noqa: E402
 TEX_DIR = os.path.join(REPO, "src", "main", "resources", "assets", "skyforce", "textures", "entity")
 BUILD = os.path.join(TOOLS, "build")
 SPEC_MODULES = ["faucon", "rhino", "mule", "weapons", "projectiles", "satellite",
-                "gerfaut", "marteau", "corbeau", "hydre", "taureau", "weapons_v2", "projectiles_v2"]
+                "gerfaut", "marteau", "corbeau", "hydre", "taureau", "weapons_v2", "projectiles_v2",
+                "frelon"]
 GUTTER = 1
 
 
@@ -124,7 +125,8 @@ class Ctx:
 def pack(rects):
     """Shelf-pack (key, w, h) into the smallest power-of-two atlas. Returns ({key: (x, y)}, W, H)."""
     order = sorted(rects, key=lambda r: (-r[2], -r[1]))
-    for W, H in [(32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)]:
+    for W, H in [(32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512),
+                 (1024, 512), (1024, 1024)]:
         pos, x, y, shelf = {}, 0, 0, 0
         ok = True
         for key, w, h in order:
@@ -146,6 +148,7 @@ def pack(rects):
 
 
 def build_model(model):
+    model.apply_scale()  # V3: per-model global scale (sfspec.Model.scale), baked before packing
     model.validate()
     elems = model.elems()
     # 1. collect face rects (shared rects for elements with the same `share` key)

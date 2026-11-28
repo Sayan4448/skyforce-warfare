@@ -1,4 +1,4 @@
-"""Montage of every Blender preview (V1 + V2) and item icon (x8), labelled.
+"""Montage of every Blender preview (V1 + V2 + V3) and item icon (x8), labelled.
 
 Writes docs/previews/contact_sheet.png and docs/previews/icons_x8.png.
 """
@@ -11,8 +11,11 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 PREV = os.path.join(REPO, "docs", "previews")
 ITEMS = os.path.join(REPO, "src", "main", "resources", "assets", "skyforce", "textures", "item")
 
-VEHICLES = [("V1", ["faucon", "rhino", "mule"]), ("V2", ["gerfaut", "marteau", "corbeau", "hydre", "taureau"])]
-ARMED = ["faucon", "gerfaut", "marteau", "corbeau"]
+VEHICLES = [("V1", ["faucon", "rhino", "mule"]), ("V2", ["gerfaut", "marteau", "corbeau", "hydre", "taureau"]),
+            ("V3", ["frelon"])]
+ARMED = ["faucon", "gerfaut", "marteau", "corbeau", "frelon"]
+# V3 crew check: stand-in seated player at the JSON seats (close-up, side, first-person view)
+CREW = ["faucon", "gerfaut", "marteau", "corbeau", "frelon"]
 SMALL = ["jet_gun", "missile_pod", "bomb_rack", "flare_launcher", "missile_projectile", "bomb_projectile",
          "shell_projectile", "orbital_satellite",
          # V2
@@ -24,7 +27,9 @@ ICONS = ["faucon", "rhino", "mule", "jet_gun", "missile_pod", "bomb_rack", "flar
          # V2
          "gerfaut", "marteau", "corbeau", "hydre", "taureau", "rocket_pod", "heavy_gun", "cluster_bomb_rack",
          "orbital_beacon_rack", "rocket", "cluster_bomb", "orbital_beacon", "artillery_shell", "stealth_panel",
-         "radar_unit", "howitzer_barrel"]
+         "radar_unit", "howitzer_barrel",
+         # V3
+         "frelon", "missile_remote", "strike_remote"]
 BG = (34, 38, 46)
 FG = (230, 232, 236)
 DIM = (150, 156, 168)
@@ -80,11 +85,14 @@ def main():
     icons.save(os.path.join(PREV, "icons_x8.png"))
     armed = [j for j in ARMED if os.path.exists(os.path.join(PREV, f"{j}_armed_front34.png"))]
     n_veh = sum(len(v) for _, v in VEHICLES)
-    H = (70 + len(VEHICLES) * 40 + n_veh * (vh + 34) + 40 + ((len(armed) + 1) // 2) * (ah + 34)
+    crew = [c for c in CREW if os.path.exists(os.path.join(PREV, f"{c}_pov.png"))]
+    H = (70 + len(VEHICLES) * 40 + n_veh * (vh + 34) + 40 + len(crew) * (vh + 34)
+         + 40 + ((len(armed) + 1) // 2) * (ah + 34)
          + 40 + ((len(SMALL) + 3) // 4) * (sh + 30) + 50 + icons.height + 20)
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.text((20, 18), "SkyForce Warfare V1 + V2 - modeles Blender (style cubique) et icones", fill=FG, font=title)
+    d.text((20, 18), "SkyForce Warfare V1 + V2 + V3 - modeles Blender (style cubique, echelle V3) et icones",
+           fill=FG, font=title)
     y = 70
     for version, vehicles in VEHICLES:
         d.text((20, y + 6), f"Vehicules {version}", fill=FG, font=font(24))
@@ -94,7 +102,20 @@ def main():
             for k, view in enumerate(("front34", "rear34", "side", "top")):
                 img.paste(thumb(os.path.join(PREV, f"{v}_{view}.png"), vw, vh), (20 + k * (vw + 10), y + 24))
             y += vh + 34
-    d.text((20, y + 6), "Avions armes (modeles d'armes aux points d'emport du contrat)", fill=FG, font=font(24))
+    d.text((20, y + 6), "V3 : joueur assis (silhouette vanilla) dans les cockpits - pres, cote, vue 1re personne",
+           fill=FG, font=font(24))
+    y += 40
+    for c in crew:
+        d.text((20, y), c, fill=FG, font=sub)
+        views = [f"{c}_pilot_close", f"{c}_pilot_side", f"{c}_pov"]
+        if os.path.exists(os.path.join(PREV, f"{c}_pov_2.png")):
+            views.append(f"{c}_pov_2")
+        else:
+            views.append(f"{c}_pilot_front34")
+        for k, v in enumerate(views):
+            img.paste(thumb(os.path.join(PREV, v + ".png"), vw, vh), (20 + k * (vw + 10), y + 24))
+        y += vh + 34
+    d.text((20, y + 6), "Aeronefs armes (modeles d'armes aux points d'emport du contrat)", fill=FG, font=font(24))
     y += 40
     for r in range(0, len(armed), 2):
         for c, j in enumerate(armed[r:r + 2]):

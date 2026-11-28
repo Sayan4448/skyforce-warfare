@@ -8,6 +8,8 @@ bbmodel cubes; deformed ones (tapers, wedges) export as meshes.
 """
 import math
 
+from scales import scale_of
+
 # Corner index -> (ix, iy, iz); 0 = "from" side, 1 = "to" side (same order as IA BBCube.getPositions).
 CORNER_BITS = [(1, 1, 1), (1, 1, 0), (1, 0, 1), (1, 0, 0), (0, 1, 0), (0, 1, 1), (0, 0, 0), (0, 0, 1)]
 # Face -> corners [bottom-left, bottom-right, top-right, top-left] of the texture rect, seen from outside.
@@ -153,10 +155,39 @@ class Group:
                 yield from c.walk_groups()
 
 
-class Model:
-    """A model: root children (groups or loose elements), decals and preview hints."""
+# Material/element params that are lengths in world px: they follow the model scale (see Model.apply_scale).
+_LENGTH_PARAMS = {"camo_scale", "radius", "dirt_y", "win_z1", "win_depth", "seam_x", "ring", "hole", "tip"}
+_TUPLE_PARAMS = {"center", "y", "zb", "zt", "rotor_hub"}
 
-    def __init__(self, mid, seed=1, mat_params=None, decals=None, preview_hide=(), kind="vehicle"):
+
+def scale_param(key, val, s):
+    """One painter parameter scaled by s (lengths only; ramps, flags and ratios are kept)."""
+    if key == "panels":  # [(axis, spacing, offset)]: seams stay on whole pixels
+        return [(ax, max(2, round(sp * s)), off * s) for ax, sp, off in val]
+    if key == "bands":  # [(z0, z1, ramp)]
+        return [(z0 * s, z1 * s, r) for z0, z1, r in val]
+    if key == "wheels":  # [(z, y, r)]
+        return [tuple(c * s for c in w) for w in val]
+    if key == "win_x":
+        return [(a * s, b * s) for a, b in val]
+    if key in _TUPLE_PARAMS:
+        return tuple(c * s for c in val)
+    if key in _LENGTH_PARAMS:
+        return val * s
+    return val
+
+
+class Model:
+    """A model: root children (groups or loose elements), decals and preview hints.
+
+    `scale` (V3, default from tools/blender/scales.py) is a global factor applied to the whole spec before
+    painting (Model.apply_scale): geometry, pivots, decal positions and length-like painter params grow,
+    while texels stay 1 world px (16 per block),
+    so a scaled model keeps the same pixel density as the player and the world. Specs are written in their
+    V1/V2 (unscaled) units; parts sized for the player (cockpits) convert world sizes with `1 / scale`.
+    """
+
+    def __init__(self, mid, seed=1, mat_params=None, decals=None, preview_hide=(), kind="vehicle", scale=None):
         self.id = mid
         self.root = Group("__root__")
         self.seed = seed
@@ -164,9 +195,29 @@ class Model:
         self.decals = list(decals or [])
         self.preview_hide = set(preview_hide)  # group names hidden in preview renders (e.g. track frames 1..3)
         self.kind = kind
+        self.scale = float(scale_of(mid) if scale is None else scale)
+        self.scaled = False
 
     def group(self, name, pivot=(0, 0, 0)):
         return self.root.group(name, pivot)
+
+    def apply_scale(self):
+        """Bakes self.scale into the spec once (idempotent). Called by the painter before packing the atlas."""
+        s = self.scale
+        if self.scaled or abs(s - 1.0) < 1e-9:
+            self.scaled = True
+            return self
+        import decals as _decals  # tools/textures (on sys.path for the painter)
+        for g in self.groups():
+            g.pivot = tuple(c * s for c in g.pivot)
+        for e in self.elems():
+            e.corners = [tuple(c * s for c in p) for p in e.corners]
+            e.origin = tuple(c * s for c in e.origin)
+            e.params = {k: scale_param(k, v, s) for k, v in e.params.items()}
+        self.mat_params = {m: {k: scale_param(k, v, s) for k, v in p.items()} for m, p in self.mat_params.items()}
+        self.decals = [_decals.scaled(d, s) for d in self.decals]
+        self.scaled = True
+        return self
 
     def elems(self):
         return list(self.root.walk_elems())

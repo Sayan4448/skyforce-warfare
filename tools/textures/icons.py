@@ -36,6 +36,8 @@ MATS = {
     "U": ("eagle_light", 3), "u": ("eagle_dark", 2), "J": ("lizard_green2", 3), "j": ("lizard_green", 2),
     "P": ("lizard_grey", 3), "Z": ("stealth", 3), "z": ("stealth", 1), "h": ("sand", 3), "r": ("beacon", 4),
     "c": ("copper", 3), "w": ("white", 2), "q": ("stealth", 5),
+    # V3
+    "I": ("hornet_light", 3), "i": ("hornet_dark", 2),
 }
 # letters that keep their tone (no edge shading): glows, screens, lights
 FLAT = set("NFELlYr")
@@ -760,6 +762,75 @@ def howitzer_barrel():
     return c
 
 
+# ---------------------------------------------------------------------------
+# V3 icons
+# ---------------------------------------------------------------------------
+def frelon():
+    # side view, nose right: rotor with yellow tips, stepped canopy, stub wing with a pod, chin gun, skids
+    return grid([
+        "................",
+        "................",
+        "YDDDDDDDDDDDDDDY",
+        "........D.......",
+        ".Yi....IIICC....",
+        ".Di...IIIICCCC..",
+        ".YiI.IIIIIIICCC.",
+        ".IIIIIIIIIIIIIIT",
+        "....IIIIIIIIIIII",
+        "......iDDDiIIII.",
+        ".......IIIIII.DD",
+        "........M...M...",
+        ".....MMMMMMMMMM.",
+        "................",
+        "................",
+        "................",
+    ])
+
+
+def missile_remote():
+    # handheld guidance remote: whip antenna, camera screen with crosshair, joystick and buttons
+    return grid([
+        "................",
+        "..............W.",
+        ".............S..",
+        "............S...",
+        "..DDDDDDDDDDSD..",
+        ".DDDDDDDDDDDDDD.",
+        ".DLLLLLLLLLLLLD.",
+        ".DLlLLLELLLlLLD.",
+        ".DLLLLEEELLLLLD.",
+        ".DLLlLLELLLLlLD.",
+        ".DLLLLLLLLLLLLD.",
+        ".DDDDDDDDDDDDDD.",
+        ".DdKRKdDDdYdRdD.",
+        ".DdDKDdDDdDdDdD.",
+        "..dddd....dddd..",
+        "................",
+    ])
+
+
+def strike_remote():
+    # targeting remote: laser emitter on top, small display, big red button inside a hazard ring
+    return grid([
+        "................",
+        ".......rr.......",
+        "......DrrD......",
+        "......DDDD......",
+        "....OOOOOOOO....",
+        "...OOOOOOOOOO...",
+        "...OLLLLLLLLO...",
+        "...OLlLlLLlLO...",
+        "...OOOOOOOOOO...",
+        "...OYkYkYkYkO...",
+        "...OkRRRRRRYO...",
+        "...OYRFRRRRkO...",
+        "...OkRRRRRRYO...",
+        "...OYkYkYkYkO...",
+        "...OOOOOOOOOO...",
+        "....oooooooo....",
+    ])
+
+
 ICONS = {
     "faucon": faucon, "rhino": rhino, "mule": mule,
     "jet_gun": jet_gun, "missile_pod": missile_pod, "bomb_rack": bomb_rack, "flare_launcher": flare_launcher,
@@ -772,6 +843,8 @@ ICONS = {
     "orbital_beacon_rack": orbital_beacon_rack, "rocket": rocket, "cluster_bomb": cluster_bomb,
     "orbital_beacon": orbital_beacon, "artillery_shell": artillery_shell, "stealth_panel": stealth_panel,
     "radar_unit": radar_unit, "howitzer_barrel": howitzer_barrel,
+    # V3
+    "frelon": frelon, "missile_remote": missile_remote, "strike_remote": strike_remote,
 }
 
 

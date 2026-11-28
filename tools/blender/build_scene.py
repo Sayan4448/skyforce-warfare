@@ -50,6 +50,32 @@ def make_material(mid, png):
     return mat
 
 
+def make_glass_material(mid, png):
+    """V3: glass_* elements are drawn translucent in game (entityTranslucent): same texture, alpha blended."""
+    img = bpy.data.images.load(png, check_existing=False)
+    img.alpha_mode = "STRAIGHT"
+    mat = bpy.data.materials.new(mid + "_glass")
+    if bpy.app.version < (5, 0, 0):
+        mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Closest"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    for prop, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+        try:
+            setattr(mat, prop, val)
+        except (AttributeError, TypeError):
+            pass
+    # Workbench (preview renders) blends with the material's viewport alpha, not the texel alpha: use the
+    # average glass texel alpha (~0.3) so previews match the in-game translucency
+    mat.diffuse_color = (1.0, 1.0, 1.0, 0.32)
+    nt.nodes.active = tex
+    return mat
+
+
 def build_element(el, W, H, mat, index):
     origin = ia2bl(el["origin"])
     corners = [ia2bl(p) - origin for p in el["corners"]]
@@ -136,6 +162,11 @@ def build(layout, png, offset=None, reset=True):
 
     for i, n in enumerate(layout["tree"]):
         place(n, None, Matrix.Identity(4), i, False)
+    glass = [o for o in objs if str(o.get("sf_name", "")).startswith("glass")]
+    if glass:
+        gmat = make_glass_material(layout["id"], png)
+        for o in glass:
+            o.data.materials[0] = gmat
     bpy.context.view_layer.update()
     return objs
 

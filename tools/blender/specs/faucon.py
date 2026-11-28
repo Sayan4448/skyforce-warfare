@@ -1,8 +1,16 @@
-"""Faucon: delta-wing fighter. Part names/pivots: docs/V1-CONTRACT.md section 4."""
+"""Faucon: delta-wing fighter. Part names/pivots: docs/V1-CONTRACT.md section 4 (scaled x1.5 in V3).
+
+V3: open cockpit tub around the seat (0, 0.75, 1.3) -> (0, 1.125, 1.95) once scaled, root group `cockpit`
+(seat, side stick, throttle, panel with screens, HUD) and a bubble canopy of glass_* elements with thin frames.
+"""
 from sfspec import Model
 from decals import decal, ROUNDEL_11, ROUNDEL_7, BOLT, text_bitmap
+from scales import scale_of
+from specs import cockpit as ck
 
 Y0, Y1 = 9.6, 23.6  # fuselage bottom / top (px)
+SEAT = (0.0, 0.75, 1.3)  # V1 contract seat (blocks, unscaled)
+Z0 = 16.0  # rear edge of the cockpit opening = canopy hinge z (px)
 
 
 def models():
@@ -20,15 +28,19 @@ def models():
         decal(BOLT, (5.6, 16.4, 41), "east", tol=2.0, only="nose"),
     ])
 
+    f = ck.SeatFrame(SEAT, scale_of("faucon"))
+    z1 = f.z(0.95)  # front edge of the opening (under the glare shield)
     body = m.group("body", (0, 0, 0))
     wing_panels = {"panels": [("z", 16, 0), ("x", 12, 1)]}
-    # fuselage
-    body.box("fuselage", (-7, Y0, -40), (7, Y1, 34), "jet")
+    # fuselage: rear piece, hollow cockpit section (floor + side walls up to the sill), front piece
+    body.box("fuselage", (-7, Y0, -40), (7, Y1, Z0), "jet", faces={"south": "cockpit"})
+    ck.hull_section(body, f, Z0, z1, (7, Y0), (7, Y0), "jet")
+    body.box("fuselage_front", (-7, Y0, z1), (7, Y1, 34), "jet", faces={"north": "cockpit"})
     body.taper_z("nose", (-7, 7, Y0, Y1, 34), (-3.5, 3.5, 12.6, 19.6, 50), "jet", faces={"north": None})
     body.taper_z("radome", (-3.5, 3.5, 12.6, 19.6, 50), (-1, 1, 15, 17, 57.6), "gunmetal", faces={"north": None})
     body.box("pitot", (-0.5, 15.5, 57.6), (0.5, 16.5, 62), "steel", faces={"north": None})
     body.taper_z("tail_cone", (-5, 5, 11, 21, -50), (-7, 7, Y0, Y1, -40), "jet", faces={"south": None})
-    body.box("spine", (-3.5, Y1, -40), (3.5, 27.6, 14), "jet", faces={"down": None})
+    body.box("spine", (-3.5, Y1, -40), (3.5, 27.6, Z0), "jet", faces={"down": None})
     body.taper_z("spine_tail", (-2, 2, Y1, 25.0, -50), (-3.5, 3.5, Y1, 27.6, -40), "jet",
                  faces={"down": None, "south": None})
     body.box("antenna", (-0.5, 27.6, -12), (0.5, 30.6, -10), "frame", faces={"down": None})
@@ -54,12 +66,11 @@ def models():
                                                                        "up": None, "down": None}, mirror=True)
     body.box("nozzle_core", (-3, 13, -51), (3, 19, -50), "soot", faces={"south": None})
 
-    # canopy (hinged at the rear)
-    can = m.group("canopy", (0, 21.6, 16))
-    can.box("glass_canopy_rear", (-4, Y1, 14), (4, 31.6, 28), "glass", faces={"down": None})
-    can.taper_z("glass_canopy_front", (-4, 4, Y1, 31.6, 28), (-3, 3, 22.6, 24.6, 38.5), "glass",
-                faces={"down": None, "north": None})
-    can.box("canopy_bow", (-4.4, Y1, 27.3), (4.4, 32.0, 28.7), "frame", faces={"down": None})
+    # bubble canopy (hinged at the rear), sized around the seated player; interior under it
+    can = m.group("canopy", (0, 21.6, Z0))
+    ck.canopy(can, f, z_rear=f.rel_z(Z0 + 0.3), rear=(0.45, ck.RIM, 3.5 * f.s / 16, f.rel_y(27.6)),
+              z_main=-0.30, z_bow=0.12, z_ws=1.08, ws=(0.45, ck.RIM, 0.22, f.rel_y(Y1) + 0.06))
+    ck.interior(m, f, z_rear=f.rel_z(Z0), z_front=0.95)
 
     # control surfaces
     el = m.group("elevator_left", (17.6, 15.2, -48))

@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string[]]$Scenarios,
     [switch]$RestartServer
 )
+$Scenarios = @($Scenarios | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $P = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $P
 if ($RestartServer) { python tools\test\rcon.py test "stop" *> $null; Start-Sleep -Seconds 8 }

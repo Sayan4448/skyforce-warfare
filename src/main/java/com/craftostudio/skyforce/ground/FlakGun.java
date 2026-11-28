@@ -25,7 +25,7 @@ import org.joml.Vector4f;
 public class FlakGun extends BuiltInGun {
     public static final int COST = 4;      // ammo units per round
     public static final int INTERVAL = 4;  // ticks between two rounds of one barrel (barrels alternate: 10 rounds/s)
-    public static final float BARREL_LENGTH = 2.0f;
+    public static final float BARREL_LENGTH = GroundScale.TANK * 2.0f;
     private static final float SPEED = 5.0f;  // blocks/tick, plus the vehicle speed
     private static final float SPREAD = 0.6f;
     private static final float DAMAGE = 4.0f;
@@ -97,7 +97,7 @@ public class FlakGun extends BuiltInGun {
 
     @Override
     protected float getBarrelLength() {
-        return 0.2f;
+        return GroundScale.TANK * 0.2f;
     }
 
     @Override

@@ -1,6 +1,5 @@
 package com.craftostudio.skyforce.ground;
 
-import com.craftostudio.skyforce.jet.CorbeauEntity;
 import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.weapon.Targeting;
 import com.craftostudio.skyforce.weapon.WeaponRules;
@@ -39,15 +38,19 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Anti-aircraft tank: 360° turret, twin autocannon (left click) whose rounds burst near aircraft, surface-to-air
- * missiles (right click) that home on an automatic radar lock, and a spinning radar.
+ * Anti-aircraft tank: 360° turret, twin autocannon (F) whose rounds burst near aircraft, surface-to-air missiles (C)
+ * that home on an automatic radar lock, H to switch to the next target in the cone, and a spinning radar.
  * <p>
  * The lock runs on the server (no client says what is locked): an aircraft or hostile flyer in a cone in front of the
- * guns, in sight, for 20 ticks (40 for a stealth Corbeau). Its target and progress are synced for the HUD and tones.
+ * guns, in sight, held for {@link Targeting#lockTicks} (twice as long on a stealth target). Its target and progress are
+ * synced for the HUD and tones.
  */
 public class HydreEntity extends TurretVehicleEntity {
     /** Entity events: a round left the left / right barrel, a missile left the left / right rail. */
@@ -55,11 +58,16 @@ public class HydreEntity extends TurretVehicleEntity {
     public static final float MIN_ELEVATION = -5.0f, MAX_ELEVATION = 85.0f;
     private static final float TRAVERSE_SPEED = 8.0f, ELEVATION_SPEED = 5.0f; // degrees per tick
 
-    /** Lock progress needed to lock; +2 per tick (20 ticks), +1 on a stealth target. */
-    public static final int LOCK_FULL = 40;
-    private static final int LOCK_STEP = 2, STEALTH_LOCK_STEP = 1;
+    /**
+     * Synced lock progress at which the lock is complete. The server counts the ticks the target has been held and
+     * syncs heldTicks * LOCK_FULL / Targeting.lockTicks(target), so the lock completes after exactly lockTicks ticks
+     * whatever that value is.
+     */
+    public static final int LOCK_FULL = 120;
     private static final int LOST_GRACE = 10; // ticks a lost target keeps its lock (terrain, cone edge)
     private static final int SEARCH_EVERY = 4;
+    private static final int CYCLE_INTERVAL = 4; // server: minimum ticks between two next-target requests
+    private static final int CYCLE_MEMORY_TICKS = 60; // server: 3 s without H and the next H starts a new round
 
     // Proximity fuse of the autocannon rounds
     private static final double FUSE_RADIUS = 3.5;  // blocks from the aircraft's centre, plus half its width
@@ -69,12 +77,13 @@ public class HydreEntity extends TurretVehicleEntity {
     private static final int MAX_TRACKED_ROUNDS = 64;
     private static final double BURST_VISIBLE_RANGE = 160.0; // rounds fly up to ~94 blocks from the Hydre
 
-    // Model pivots (V2 contract §4): turret (0, 1.3, -0.2), guns (0, 1.8, 0.3) with barrels at x ±0.35 (2.0 long),
+    private static final float S = GroundScale.TANK;
+    // Model pivots (V2 contract §4, x S): turret (0, 1.3, -0.2), guns (0, 1.8, 0.3) with barrels at x ±0.35 (2.0 long),
     // radar (0, 2.4, -0.9), missile rails (±1.0, 1.9, -0.3)
-    private static final float TURRET_Y = 1.3f, TURRET_Z = -0.2f;
-    private static final Vector3f GUNS_FROM_TURRET = new Vector3f(0.0f, 0.5f, 0.5f);
-    private static final Vector3f RAILS_FROM_TURRET = new Vector3f(0.0f, 0.6f, -0.1f);
-    private static final float BARREL_X = 0.35f;
+    private static final float TURRET_Y = S * 1.3f, TURRET_Z = S * -0.2f;
+    private static final Vector3f GUNS_FROM_TURRET = new Vector3f(0.0f, S * 0.5f, S * 0.5f);
+    private static final Vector3f RAILS_FROM_TURRET = new Vector3f(0.0f, S * 0.6f, S * -0.1f);
+    private static final float BARREL_X = S * 0.35f;
     private static final float RADAR_SPEED = 12.0f; // degrees per tick when manned
 
     private static final EntityDataAccessor<Integer> LOCK_TARGET = SynchedEntityData.defineId(HydreEntity.class, EntityDataSerializers.INT);
@@ -94,7 +103,10 @@ public class HydreEntity extends TurretVehicleEntity {
 
     // Server only
     private final List<Round> rounds = new ArrayList<>();
-    private int lockId = -1, lockProgress, lostTicks;
+    private int lockId = -1, lockProgress, lockHeld, lostTicks;
+    private long lastCycle = -1000;
+    /** Ids already given a turn by H in the current round, so H walks through every target in the cone. */
+    private final Set<Integer> cycled = new HashSet<>();
 
     public HydreEntity(EntityType<? extends HydreEntity> type, Level level) {
         super(type, level);
@@ -124,12 +136,12 @@ public class HydreEntity extends TurretVehicleEntity {
 
     @Override
     protected float tiltHalfLength() {
-        return 1.9f;
+        return S * 1.9f;
     }
 
     @Override
     protected float tiltHalfWidth() {
-        return 1.2f;
+        return S * 1.2f;
     }
 
     @Override
@@ -240,7 +252,7 @@ public class HydreEntity extends TurretVehicleEntity {
             case EVENT_FLAK_LEFT, EVENT_FLAK_RIGHT -> {
                 recoil = 1.0f;
                 FlakGun gun = guns[id == EVENT_FLAK_LEFT ? 0 : 1];
-                Vec3 m = muzzle(gun, gun.barrelX(), 0.0f, FlakGun.BARREL_LENGTH + 0.1f);
+                Vec3 m = muzzle(gun, gun.barrelX(), 0.0f, FlakGun.BARREL_LENGTH + S * 0.1f);
                 Vector3f d = aimDirection(gun);
                 level().addParticle(ParticleTypes.FLAME, m.x, m.y, m.z, d.x() * 0.15, d.y() * 0.15, d.z() * 0.15);
                 level().addParticle(ParticleTypes.SMOKE, m.x, m.y, m.z, d.x() * 0.05, d.y() * 0.05 + 0.01, d.z() * 0.05);
@@ -248,7 +260,7 @@ public class HydreEntity extends TurretVehicleEntity {
             case EVENT_SAM_LEFT, EVENT_SAM_RIGHT -> {
                 samReload = SamLauncher.RELOAD_TICKS;
                 float x = id == EVENT_SAM_LEFT ? SamLauncher.RAIL_X : -SamLauncher.RAIL_X;
-                Vec3 m = muzzle(sam, x, 0.0f, -0.6f);
+                Vec3 m = muzzle(sam, x, 0.0f, S * -0.6f);
                 Vector3f d = aimDirection(sam);
                 for (int i = 0; i < 12; i++) { // back-blast
                     double s = -0.05 - random.nextDouble() * 0.2;
@@ -299,7 +311,8 @@ public class HydreEntity extends TurretVehicleEntity {
 
     private void updateLock(@Nullable Player gunner) {
         if (gunner == null) {
-            setLock(-1, 0);
+            cycled.clear();
+            startLock(-1);
             return;
         }
         Vec3 eye = turretCenter();
@@ -309,14 +322,74 @@ public class HydreEntity extends TurretVehicleEntity {
         double cone = Targeting.LOCK_CONE_DEGREES * (locked ? 2.0 : 1.0);
         if (current != null && tracks(current, gunner, eye, aim, cone, locked ? 1.1 : 1.0)) {
             lostTicks = 0;
-            setLock(lockId, Math.min(LOCK_FULL, lockProgress + (current instanceof CorbeauEntity ? STEALTH_LOCK_STEP : LOCK_STEP)));
+            // a full lock takes exactly Targeting.lockTicks (the weapon module's time, x2 when stealthy)
+            int need = Math.max(1, Targeting.lockTicks(current));
+            lockHeld = Math.min(need, lockHeld + 1);
+            setLock(lockId, locked ? LOCK_FULL : lockHeld * LOCK_FULL / need);
         } else if (current != null && current.isAlive() && ++lostTicks <= LOST_GRACE) {
             setLock(lockId, lockProgress); // hold for a moment (terrain, cone edge); a lock in progress pauses
         } else {
             lostTicks = 0;
-            Entity best = tickCount % SEARCH_EVERY == 0 ? findTarget(gunner, eye, aim) : null;
-            setLock(best == null ? -1 : best.getId(), 0);
+            List<Entity> found = tickCount % SEARCH_EVERY == 0 ? targetsInCone(gunner, eye, aim) : List.of();
+            startLock(found.isEmpty() ? -1 : found.get(0).getId());
         }
+    }
+
+    @Override
+    public boolean cyclesTargets() {
+        return true;
+    }
+
+    /**
+     * Server (H): moves the radar to the best target in the cone ({@link #targetsInCone} order) that has not had a
+     * turn yet in this round. The ranking follows the aim, so it cannot say which target comes "after" the current
+     * one once the gunner swings onto the new target; the round memory does, and H reaches every target in the cone.
+     * The round restarts once every target in the cone has had its turn, or after {@link #CYCLE_MEMORY_TICKS} without
+     * H. The new target starts a fresh lock. Ignored when nothing else is in the cone, or too often.
+     */
+    @Override
+    protected void cycleTarget(ServerPlayer gunner) {
+        long now = level().getGameTime();
+        if (now - lastCycle < CYCLE_INTERVAL) {
+            return;
+        }
+        if (now - lastCycle > CYCLE_MEMORY_TICKS) {
+            cycled.clear();
+        }
+        lastCycle = now;
+        List<Entity> found = targetsInCone(gunner, turretCenter(), new Vec3(aimDirection(sam)));
+        if (found.isEmpty()) {
+            return;
+        }
+        Set<Integer> inCone = new HashSet<>();
+        for (Entity e : found) {
+            inCone.add(e.getId());
+        }
+        cycled.retainAll(inCone); // a target that left the cone gets a turn again if it comes back
+        if (lockId >= 0) {
+            cycled.add(lockId);
+        }
+        Entity next = firstNotIn(found, cycled);
+        if (next == null) { // every target in the cone had its turn: new round, best first, current one last
+            cycled.clear();
+            if (lockId >= 0) {
+                cycled.add(lockId);
+            }
+            next = firstNotIn(found, cycled);
+        }
+        if (next != null) { // null: the current target is the only one in the cone
+            startLock(next.getId());
+        }
+    }
+
+    @Nullable
+    private static Entity firstNotIn(List<Entity> ranked, Set<Integer> ids) {
+        for (Entity e : ranked) {
+            if (!ids.contains(e.getId())) {
+                return e;
+            }
+        }
+        return null;
     }
 
     private boolean tracks(Entity e, Player gunner, Vec3 eye, Vec3 aim, double coneDegrees, double rangeFactor) {
@@ -331,14 +404,14 @@ public class HydreEntity extends TurretVehicleEntity {
         return aim.dot(to) / dist >= Math.cos(Math.toRadians(coneDegrees)) && Targeting.hasLineOfSight(this, e);
     }
 
-    /** Best target in the cone: smallest angle, closer is better, in sight. */
-    @Nullable
-    private Entity findTarget(Player gunner, Vec3 eye, Vec3 aim) {
+    private record Candidate(Entity entity, double score) {}
+
+    /** Lockable targets in the cone and in sight, best first: smallest angle, closer is better. */
+    private List<Entity> targetsInCone(Player gunner, Vec3 eye, Vec3 aim) {
         double reach = Targeting.LOCK_RANGE, spread = reach * Math.tan(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
         AABB box = new AABB(eye, eye.add(aim.scale(reach))).inflate(spread);
         double minCos = Math.cos(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
-        Entity best = null;
-        double bestScore = Double.MAX_VALUE;
+        List<Candidate> candidates = new ArrayList<>();
         for (Entity e : level().getEntities(this, box, e -> isLockable(e, gunner))) {
             Vec3 to = Targeting.center(e).subtract(eye);
             double dist = to.length();
@@ -346,16 +419,24 @@ public class HydreEntity extends TurretVehicleEntity {
                 continue;
             }
             double cos = aim.dot(to) / dist;
-            if (cos < minCos) {
+            if (cos < minCos || !Targeting.hasLineOfSight(this, e)) {
                 continue;
             }
-            double score = Math.toDegrees(Math.acos(Mth.clamp(cos, -1.0, 1.0))) + dist / reach * 3.0;
-            if (score < bestScore && Targeting.hasLineOfSight(this, e)) {
-                best = e;
-                bestScore = score;
-            }
+            candidates.add(new Candidate(e, Math.toDegrees(Math.acos(Mth.clamp(cos, -1.0, 1.0))) + dist / reach * 3.0));
         }
-        return best;
+        candidates.sort(Comparator.comparingDouble(Candidate::score));
+        List<Entity> sorted = new ArrayList<>(candidates.size());
+        for (Candidate c : candidates) {
+            sorted.add(c.entity());
+        }
+        return sorted;
+    }
+
+    /** Brackets a new target (or none, id -1) and starts its lock from zero. */
+    private void startLock(int id) {
+        lockHeld = 0;
+        lostTicks = 0;
+        setLock(id, 0);
     }
 
     private void setLock(int id, int progress) {

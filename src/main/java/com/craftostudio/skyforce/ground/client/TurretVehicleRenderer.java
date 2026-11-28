@@ -1,6 +1,7 @@
 package com.craftostudio.skyforce.ground.client;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.ground.GroundScale;
 import com.craftostudio.skyforce.ground.TurretVehicleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -17,7 +18,7 @@ import net.minecraft.util.Mth;
  * {@code track_0..3} is shown, changing with the distance driven. Subclasses hook their guns into {@link #model}.
  */
 public abstract class TurretVehicleRenderer<T extends TurretVehicleEntity> extends InventoryVehicleRenderer<T> {
-    private static final double TRACK_STEP = 0.25; // blocks driven per track frame
+    private static final double TRACK_STEP = GroundScale.TANK * 0.25; // blocks driven per track frame (V2 0.25, x S)
 
     private final ResourceLocation id;
     private final double cullingInflation;

@@ -52,12 +52,12 @@ public class CoaxGun extends BuiltInGun {
 
     @Override
     protected Vector4f getBarrelOffset() {
-        return new Vector4f(0.0f, 0.0f, 0.8f, 1.0f);
+        return new Vector4f(0.0f, 0.0f, GroundScale.TANK * 0.8f, 1.0f);
     }
 
     @Override
     protected float getBarrelLength() {
-        return 0.3f;
+        return GroundScale.TANK * 0.3f;
     }
 
     @Override

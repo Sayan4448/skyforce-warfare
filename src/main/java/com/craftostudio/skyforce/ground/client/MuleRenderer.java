@@ -1,6 +1,7 @@
 package com.craftostudio.skyforce.ground.client;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.ground.GroundScale;
 import com.craftostudio.skyforce.ground.MuleEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -16,7 +17,7 @@ import net.minecraft.util.Mth;
 public class MuleRenderer extends InventoryVehicleRenderer<MuleEntity> {
     private static final ResourceLocation ID = new ResourceLocation(SkyForce.MOD_ID, "mule");
     private static final float MAX_STEER = 30.0f;    // degrees
-    private static final double WHEEL_RADIUS = 0.4; // blocks
+    private static final double WHEEL_RADIUS = GroundScale.JEEP * 0.4; // blocks (V1 0.4, x S)
 
     private float tickDelta; // AnimationConsumers get seconds, not the partial tick
 
@@ -35,7 +36,7 @@ public class MuleRenderer extends InventoryVehicleRenderer<MuleEntity> {
 
     public MuleRenderer(EntityRendererProvider.Context context) {
         super(context);
-        shadowRadius = 1.4f;
+        shadowRadius = GroundScale.JEEP * 1.4f;
     }
 
     @Override

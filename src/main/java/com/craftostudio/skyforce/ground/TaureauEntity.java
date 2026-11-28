@@ -18,16 +18,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Self-propelled howitzer: 360° turret, barrel elevation 0..+60°, ballistic shells (left click, 100-tick reload,
- * ~200 blocks at 45°). Holding right click zooms the view (client only); the HUD predicts the impact.
+ * Self-propelled howitzer: 360° turret, barrel elevation 0..+60°, ballistic shells (F, 100-tick reload,
+ * ~200 blocks at 45°). Holding C zooms the view (client only); the HUD predicts the impact.
  */
 public class TaureauEntity extends TurretVehicleEntity {
     public static final float MIN_ELEVATION = 0.0f, MAX_ELEVATION = 60.0f;
     private static final float TRAVERSE_SPEED = 3.0f, ELEVATION_SPEED = 1.5f; // degrees per tick, a heavy gun
 
-    // Model pivots (V2 contract §4): turret (0, 1.4, -0.8), barrel (0, 1.9, 0.4), 4.2 long -> muzzle (0, 1.9, 4.6) at 0°
-    private static final float TURRET_Y = 1.4f, TURRET_Z = -0.8f;
-    private static final Vector3f BARREL_FROM_TURRET = new Vector3f(0.0f, 0.5f, 1.2f);
+    private static final float S = GroundScale.TANK;
+    // Model pivots (V2 contract §4, x S): turret (0, 1.4, -0.8), barrel (0, 1.9, 0.4), 4.2 long -> muzzle (0, 1.9, 4.6) at 0°
+    private static final float TURRET_Y = S * 1.4f, TURRET_Z = S * -0.8f;
+    private static final Vector3f BARREL_FROM_TURRET = new Vector3f(0.0f, S * 0.5f, S * 1.2f);
 
     /** Shells in flight: a shell that stops ticking (outside the simulation distance) is finished at once. */
     private static final int STALL_TICKS = 3, MAX_TRACKED_SHELLS = 16;
@@ -69,12 +70,12 @@ public class TaureauEntity extends TurretVehicleEntity {
 
     @Override
     protected float tiltHalfLength() {
-        return 2.1f;
+        return S * 2.1f;
     }
 
     @Override
     protected float tiltHalfWidth() {
-        return 1.3f;
+        return S * 1.3f;
     }
 
     @Override
@@ -89,7 +90,7 @@ public class TaureauEntity extends TurretVehicleEntity {
 
     @Override
     public double getZoom() {
-        return 5.0;
+        return S * 5.0;
     }
 
     @Override
@@ -154,7 +155,7 @@ public class TaureauEntity extends TurretVehicleEntity {
 
     @Override
     public int triggerInterval(boolean primary) {
-        return primary ? 10 : 0; // right click zooms
+        return primary ? 10 : 0; // C zooms
     }
 
     @Override
@@ -172,7 +173,7 @@ public class TaureauEntity extends TurretVehicleEntity {
         if (id == EVENT_MAIN_GUN) {
             recoil = 1.0f;
             reload = Howitzer.RELOAD_TICKS;
-            blastEffects(muzzle(howitzer, 0.0f, 0.0f, Howitzer.BARREL_LENGTH + 0.3f), aimDirection(howitzer), 1.8f, 3.0);
+            blastEffects(muzzle(howitzer, 0.0f, 0.0f, Howitzer.BARREL_LENGTH + S * 0.3f), aimDirection(howitzer), 1.8f, S * 3.0);
         } else {
             super.handleEntityEvent(id);
         }

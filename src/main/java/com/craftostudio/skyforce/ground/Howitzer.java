@@ -21,7 +21,7 @@ public class Howitzer extends BuiltInGun {
     private static final Map<String, Integer> AMMO = Map.of(SkyForce.MOD_ID + ":artillery_shell", 1);
     public static final int RELOAD_TICKS = 100;
     /** Barrel length from its pivot to the muzzle, and the spawn point just past it. */
-    public static final float BARREL_LENGTH = 4.2f, SPAWN_PAST_MUZZLE = 0.4f;
+    public static final float BARREL_LENGTH = GroundScale.TANK * 4.2f, SPAWN_PAST_MUZZLE = GroundScale.TANK * 0.4f;
     private static final float SHELL_DAMAGE = 30.0f;
     /** tank_cannon has a 64-block attenuation_distance: volume 2 widens the fade to 128 blocks. */
     private static final Holder<SoundEvent> FIRE_SOUND = farSound(SkySounds.TANK_CANNON, 128.0f);

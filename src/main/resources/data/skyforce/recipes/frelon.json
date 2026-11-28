@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PGP",
+    "AJA",
+    "HYH"
+  ],
+  "key": {
+    "P": {
+      "item": "immersive_aircraft:enhanced_propeller"
+    },
+    "G": {
+      "item": "immersive_aircraft:industrial_gears"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    },
+    "J": {
+      "item": "skyforce:jet_engine"
+    },
+    "H": {
+      "item": "immersive_aircraft:hull"
+    },
+    "Y": {
+      "item": "immersive_aircraft:gyroscope"
+    }
+  },
+  "result": {
+    "item": "skyforce:frelon"
+  }
+}

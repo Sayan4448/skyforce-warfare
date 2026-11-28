@@ -45,6 +45,9 @@ public final class TvMissileControl {
     private static int seq;
     private static final ArrayDeque<Input> PENDING = new ArrayDeque<>();
     private static boolean detonateQueued, releaseQueued;
+    /** RELEASE is repeated this many ticks after leaving the camera (the server may drop one message). */
+    private static final int RELEASE_REPEATS = 10;
+    private static int releasingId = -1, releaseSeq, releaseLeft;
     // Keys held at attach time (the right click that launched, a sneak) act only after being released once.
     private static boolean useHeld, fireHeld, sneakHeld, fireWas;
 
@@ -83,8 +86,10 @@ public final class TvMissileControl {
         if (player == null || mc.level == null) {
             detach(null);
             expectId = -1;
+            releaseLeft = 0;
             return;
         }
+        if (!mc.isPaused()) repeatRelease(mc);
         if (missile == null && expectId >= 0) {
             Entity e = mc.level.getEntity(expectId);
             if (e instanceof TvMissileEntity m && m.isAlive() && !m.released() && m.pilotEntityId() == player.getId()) {
@@ -133,19 +138,33 @@ public final class TvMissileControl {
             else if (!sneakHeld) releaseQueued = true;
             if (!mc.options.keyUse.isDown()) useHeld = false;
         }
-        // A detonation asked before the missile is armed waits for it (the server ignores it until then).
-        int stepOfThisInput = m.syncedSteps() + PENDING.size() + 1;
-        if (detonateQueued && stepOfThisInput > TvMissileEntity.ARM_STEPS) {
-            flags |= TvMissileEntity.DETONATE;
-            detonateQueued = false;
-        }
+        // Sticky one-shot commands (V4): DETONATE rides on every message from the press until the missile is gone, so a
+        // message dropped by the server's rate limit or queue cannot lose it; the server waits until the missile is armed.
+        if (detonateQueued) flags |= TvMissileEntity.DETONATE;
         if (releaseQueued) flags |= TvMissileEntity.RELEASE;
         seq++;
         NetworkHandler.sendToServer(new TvMissileControlMessage(m.getId(), seq, flags));
         PENDING.add(new Input(seq, flags));
         while (PENDING.size() > MAX_PENDING) PENDING.poll();
         boosting = (flags & TvMissileEntity.BOOST) != 0;
-        if (releaseQueued) detach(WeaponHud.text("hud.skyforce.tv.released", "CAMERA OFF: the missile flies on"));
+        if (releaseQueued) {
+            releasingId = m.getId();
+            releaseSeq = seq;
+            releaseLeft = RELEASE_REPEATS;
+            detach(WeaponHud.text("hud.skyforce.tv.released", "CAMERA OFF: the missile flies on"));
+        }
+    }
+
+    /** After leaving the camera: repeats RELEASE a few ticks until the server shows the missile released. */
+    private static void repeatRelease(Minecraft mc) {
+        if (releaseLeft <= 0) return;
+        releaseLeft--;
+        Entity e = mc.level.getEntity(releasingId);
+        if (!(e instanceof TvMissileEntity m) || m.isRemoved() || m.released()) {
+            releaseLeft = 0;
+            return;
+        }
+        NetworkHandler.sendToServer(new TvMissileControlMessage(releasingId, ++releaseSeq, TvMissileEntity.RELEASE));
     }
 
     /** After the entity tick: server state + the inputs it has not applied yet = where the camera is. */
@@ -227,6 +246,7 @@ public final class TvMissileControl {
         detach(null);
         expectId = -1;
         lostTicks = 0;
+        releaseLeft = 0;
     }
 
     private TvMissileControl() {}

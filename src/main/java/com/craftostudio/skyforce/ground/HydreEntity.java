@@ -399,24 +399,39 @@ public class HydreEntity extends TurretVehicleEntity {
         }
         Vec3 to = Targeting.center(e).subtract(eye);
         double dist = to.length();
-        if (dist < 1.0e-3 || dist > Targeting.LOCK_RANGE * rangeFactor) {
+        if (dist < 1.0e-3 || !Targeting.inLockRange(eye, e, viewChunks(), rangeFactor)) {
             return false;
         }
         return aim.dot(to) / dist >= Math.cos(Math.toRadians(coneDegrees)) && Targeting.hasLineOfSight(this, e);
+    }
+
+    /**
+     * Server view distance (chunks): the gunner's client only knows entities within it, so the radar locks no farther
+     * than he can see the bracket ({@link Targeting#lockRange}).
+     */
+    private int viewChunks() {
+        return level() instanceof ServerLevel server ? server.getServer().getPlayerList().getViewDistance() : 32;
     }
 
     private record Candidate(Entity entity, double score) {}
 
     /** Lockable targets in the cone and in sight, best first: smallest angle, closer is better. */
     private List<Entity> targetsInCone(Player gunner, Vec3 eye, Vec3 aim) {
-        double reach = Targeting.LOCK_RANGE, spread = reach * Math.tan(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
-        AABB box = new AABB(eye, eye.add(aim.scale(reach))).inflate(spread);
+        int view = viewChunks();
+        // the range limit is horizontal (what the gunner's client tracks): aiming up, the cone reaches farther in 3D,
+        // up to LOCK_RANGE. Its steepest line decides how far along the aim the search box must go.
+        double reach = Targeting.searchRange(view);
+        double steepest = Math.min(90.0, Math.toDegrees(Math.asin(Mth.clamp(Math.abs(aim.y), 0.0, 1.0))) + Targeting.LOCK_CONE_DEGREES);
+        double flat = Math.cos(Math.toRadians(steepest));
+        double length = flat * Targeting.LOCK_RANGE > reach ? reach / flat : Targeting.LOCK_RANGE;
+        double spread = length * Math.tan(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
+        AABB box = new AABB(eye, eye.add(aim.scale(length))).inflate(spread);
         double minCos = Math.cos(Math.toRadians(Targeting.LOCK_CONE_DEGREES));
         List<Candidate> candidates = new ArrayList<>();
         for (Entity e : level().getEntities(this, box, e -> isLockable(e, gunner))) {
             Vec3 to = Targeting.center(e).subtract(eye);
             double dist = to.length();
-            if (dist < 1.0e-3 || dist > reach) {
+            if (dist < 1.0e-3 || !Targeting.inLockRange(eye, e, view)) {
                 continue;
             }
             double cos = aim.dot(to) / dist;

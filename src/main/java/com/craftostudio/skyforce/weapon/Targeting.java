@@ -9,8 +9,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -42,6 +45,8 @@ public final class Targeting {
     public static final int SEEK_REFRESH = 3, LOCK_REFRESH = 5;
     /** Server: loose cone around the nose a seek or lock message may claim (its view of the rotation lags). */
     public static final double SERVER_CONE_DEGREES = LOCK_CONE_DEGREES + 20.0;
+    /** Blocks kept inside the tracking range (see {@link #lockRange}), and the shortest lock range whatever the view. */
+    public static final double TRACK_MARGIN = 12.0, MIN_LOCK_RANGE = 24.0;
 
     private static final int SLACK = 4;          // network jitter between the seek and the lock packets
     private static final int SEEK_GAP = 8;       // longest silence while the lock time is running
@@ -146,9 +151,63 @@ public final class Targeting {
         return Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, fwd.dot(to) / dist))));
     }
 
+    /**
+     * No block between the vehicle and the target: {@link BlockGetter#clip}'s per-block test (collision shapes, fluids
+     * ignored), except that a chunk that is not loaded counts as blocking. A server-side clip would otherwise load (or
+     * generate) every chunk the segment crosses on the main thread (same rule as {@link RemoteAim}).
+     */
     public static boolean hasLineOfSight(VehicleEntity vehicle, Entity target) {
-        return vehicle.level().clip(new ClipContext(center(vehicle), center(target),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, vehicle)).getType() == HitResult.Type.MISS;
+        Level level = vehicle.level();
+        Vec3 from = center(vehicle), to = center(target);
+        ClipContext ctx = new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, vehicle);
+        return BlockGetter.traverseBlocks(from, to, ctx, (c, pos) -> {
+            if (!level.hasChunkAt(pos)) return Boolean.FALSE;
+            BlockState state = level.getBlockState(pos);
+            BlockHitResult hit = level.clipWithInteractionOverride(from, to, pos, c.getBlockShape(state, level, pos), state);
+            return hit != null ? Boolean.FALSE : null; // null: keep walking
+        }, c -> Boolean.TRUE);
+    }
+
+    /**
+     * How far, <b>horizontally</b>, a lock on this target can reach for a client that tracks {@code viewChunks} chunks
+     * around it: the server only sends an entity within min(view distance, farthest tracking range of the entity and its
+     * passengers), so a client cannot see, bracket or keep anything farther (V3 report: 128 blocks for monsters, 160 for
+     * jets at view 10, never the full {@link #LOCK_RANGE}). {@link #TRACK_MARGIN} is kept so a lock does not start on a
+     * target about to drop out of the client's world. The server's tracking test (ChunkMap.TrackedEntity#updatePlayer)
+     * ignores height: compare this with the horizontal distance only, see {@link #inLockRange}.
+     */
+    public static double lockRange(Entity target, int viewChunks) {
+        int tracking = target.getType().clientTrackingRange();
+        for (Entity passenger : target.getIndirectPassengers()) {
+            tracking = Math.max(tracking, passenger.getType().clientTrackingRange());
+        }
+        return Math.min(searchRange(viewChunks), clampRange(tracking * 16.0 - TRACK_MARGIN));
+    }
+
+    /**
+     * The horizontal radius to look for lock candidates in, for a client tracking {@code viewChunks} chunks (any target
+     * type). Vertically a candidate may be up to {@link #LOCK_RANGE} away.
+     */
+    public static double searchRange(int viewChunks) {
+        return clampRange(viewChunks * 16.0 - TRACK_MARGIN);
+    }
+
+    /**
+     * The target is within lock range of {@code from}: horizontally within {@link #lockRange} (what the client tracks,
+     * height ignored as the server does) and within {@link #LOCK_RANGE} in 3D. {@code factor} scales both (hold range).
+     */
+    public static boolean inLockRange(Vec3 from, Entity target, int viewChunks, double factor) {
+        Vec3 to = center(target).subtract(from);
+        double horizontal = lockRange(target, viewChunks) * factor, full = LOCK_RANGE * factor;
+        return to.x * to.x + to.z * to.z <= horizontal * horizontal && to.lengthSqr() <= full * full;
+    }
+
+    public static boolean inLockRange(Vec3 from, Entity target, int viewChunks) {
+        return inLockRange(from, target, viewChunks, 1.0);
+    }
+
+    private static double clampRange(double range) {
+        return Math.max(MIN_LOCK_RANGE, Math.min(LOCK_RANGE, range));
     }
 
     /** True if the player is the gunner of at least one missile launcher of this vehicle. */

@@ -6,7 +6,6 @@ import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.weapon.BeaconEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import immersive_aircraft.WeaponRendererRegistry;
-import immersive_aircraft.client.render.entity.renderer.bullet.BulletEntityRenderer;
 import immersive_aircraft.client.render.entity.weaponRenderer.SimpleWeaponRenderer;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.weapon.Weapon;
@@ -74,7 +73,8 @@ public final class WeaponClientSetup {
                 model("beacon_projectile"), (e, pt) -> e.flight.get(pt), 0.0f)
                 .withLight((e, pt, light) -> e.isLightOn(pt) ? LightTexture.FULL_BRIGHT : light));
         event.registerEntityRenderer(SkyEntities.FLARE.get(), NoopRenderer::new); // particles only
-        event.registerEntityRenderer(SkyEntities.JET_BULLET.get(), BulletEntityRenderer::new); // IA's tracer sprite
+        // V4: bright tracer (glow, core, streak) instead of IA's tiny lit sprite, which Sayan could not see
+        event.registerEntityRenderer(SkyEntities.JET_BULLET.get(), TracerRenderer::new);
     }
 
     @SubscribeEvent

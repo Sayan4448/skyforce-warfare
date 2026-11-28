@@ -23,3 +23,7 @@ Fix plan:
    Fire `ForgeEventFactory.onExplosionStart` once at dome start with a strike Explosion; cancelled -> no block damage.
 3. PvP: before hurting a `Player` target, require server PvP enabled and `owner.canHarmPlayer(target)`; owner itself
    is not exempt (own risk) but creative/spectator players are skipped as vanilla does.
+4. (round 2, automated review) Entity damage must use the same gate as blocks: fire the explosion-start veto once at
+   BEAM_LAND (before any damage); vetoed or owner unresolved -> no entity damage at all. For each damage pass, build
+   the candidate entity list and fire `ForgeEventFactory.onExplosionDetonate(level, explosion, entities, diameter)`
+   so protection mods can remove protected mobs/vehicles; damage only what remains.

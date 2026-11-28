@@ -1,0 +1,1 @@
+summon skyforce:hydre -12 -60 8 {Tags:["hydre"],Rotation:[0f,0f],Fuel0:1000,Inventory:[{Slot:2b,id:"minecraft:coal_block",Count:64b},{Slot:3b,id:"minecraft:gunpowder",Count:64b},{Slot:4b,id:"skyforce:missile",Count:16b}]}

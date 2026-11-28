@@ -1,0 +1,47 @@
+# V3 tanks keyboard fire (F/C), scale, minimap; hydre AA; taureau artillery
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_tank
+cmd function sft:spawn_hydre
+cmd function sft:spawn_taureau
+cmd tp @s 0 -57 -14 0 15
+wait 40
+hud off
+shot v3g_00_tanks
+hud on
+cmd ride @s mount @e[tag=tank,limit=1]
+wait 30
+persp 3
+look 0 8
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst v3g_01_rhino_cannon 3 3
+hold key.skyforce.fire_secondary down
+burst v3g_02_rhino_mg 2 4
+wait 6
+hold key.skyforce.fire_secondary up
+cmd ride @s dismount
+cmd ride @s mount @e[tag=hydre,limit=1]
+wait 30
+look 0 -40
+wait 20
+hold key.skyforce.fire_primary down
+burst v3g_03_hydre_guns 3 3
+wait 6
+hold key.skyforce.fire_primary up
+cmd ride @s dismount
+cmd ride @s mount @e[tag=taureau,limit=1]
+wait 30
+look 0 -30
+wait 25
+shot v3g_04_taureau_hud
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst v3g_05_taureau_fire 3 4
+hold key.skyforce.fire_secondary down
+wait 10
+shot v3g_06_taureau_zoom
+hold key.skyforce.fire_secondary up
+quit

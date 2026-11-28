@@ -1,0 +1,42 @@
+# V3 remotes: TV-guided missile (keyboard steering + camera), strike remote (6 missiles from the sky)
+wait 40
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd tp @s 0 -20 -70 0 15
+cmd give @s skyforce:missile 16
+cmd item replace entity @s weapon.mainhand with skyforce:missile_remote
+wait 40
+key use down
+wait 2
+key use up
+wait 10
+shot v3r_00_tv_launch
+key back down
+wait 8
+key back up
+key left down
+wait 6
+key left up
+wait 10
+shot v3r_01_tv_steer
+wait 30
+shot v3r_02_tv_near
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+wait 15
+shot v3r_03_tv_boom
+wait 40
+cmd item replace entity @s weapon.mainhand with skyforce:strike_remote
+look 0 18
+wait 20
+key use down
+wait 2
+key use up
+wait 10
+shot v3r_04_strike_marked
+wait 50
+burst v3r_05_strike 6 6
+wait 40
+shot v3r_06_after
+quit

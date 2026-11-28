@@ -28,7 +28,7 @@
   "item.skyforce.bomb_rack": "Bomb Rack",
   "item.skyforce.bomb_rack.description": "Pylon for under the aircraft. Right click: drop a bomb. Ammo: bombs.",
   "item.skyforce.faucon": "Faucon Fighter Jet",
-  "item.skyforce.faucon.description": "A blazing-fast fighter jet: build up speed on a long runway! Space/Shift: throttle · Left click: cannon · Right click: missiles or bombs · X or scroll: switch weapon · G: flares · Ctrl: afterburner · V: mouse/keyboard mode.",
+  "item.skyforce.faucon.description": "A blazing-fast fighter jet: build up speed on a long runway! Space/Shift: throttle · Left click: cannon · Right click: missiles or bombs · Scroll (or Z): switch weapon · G: flares · Ctrl: afterburner · V: mouse/keyboard mode.",
   "item.skyforce.flare_cartridge": "Flare Cartridge",
   "item.skyforce.flare_launcher": "Flare Launcher",
   "item.skyforce.flare_launcher.description": "Lures enemy missiles away. G: release flares. Ammo: flare cartridges.",

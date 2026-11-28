@@ -28,7 +28,7 @@
   "item.skyforce.bomb_rack": "Pylône à bombes",
   "item.skyforce.bomb_rack.description": "Pylône à monter sous l'avion. Clic droit : larguer une bombe. Munitions : bombes.",
   "item.skyforce.faucon": "Chasseur Faucon",
-  "item.skyforce.faucon.description": "Chasseur à réaction surpuissant : prends de l'élan sur une longue piste ! Espace/Maj : gaz · Clic gauche : canon · Clic droit : missiles ou bombes · X ou molette : changer d'arme · G : leurres · Ctrl : postcombustion · V : mode souris/clavier.",
+  "item.skyforce.faucon.description": "Chasseur à réaction surpuissant : prends de l'élan sur une longue piste ! Espace/Maj : gaz · Clic gauche : canon · Clic droit : missiles ou bombes · Molette (ou W) : changer d'arme · G : leurres · Ctrl : postcombustion · V : mode souris/clavier.",
   "item.skyforce.flare_cartridge": "Cartouche de leurres",
   "item.skyforce.flare_launcher": "Lance-leurres",
   "item.skyforce.flare_launcher.description": "Détourne les missiles ennemis. G : lâcher des leurres. Munitions : cartouches de leurres.",

@@ -28,6 +28,11 @@ try {
         if ($LASTEXITCODE -ne 0 -or -not $ok) { $log | Select-Object -Last 30; throw "Blender failed on $id" }
         Write-Host $ok
     }
+    # armed Faucon (weapon models at the contract mount points) for the contact sheet
+    $ErrorActionPreference = "Continue"
+    $log = & $Blender -b --factory-startup --python-exit-code 1 --python tools\blender\preview_loadout.py 2>&1 | ForEach-Object { "$_" }
+    $ErrorActionPreference = "Stop"
+    if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 30; throw "loadout preview failed" }
 
     # 3. item icons, preview compression, contact sheet
     python tools\textures\icons.py

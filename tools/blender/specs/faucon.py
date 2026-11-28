@@ -14,10 +14,10 @@ def models():
         decal(ROUNDEL_11, (-28, 14.35, -28), "up", flipv=True, only="wing"),
         decal(ROUNDEL_7, (0.85, 31, -40.5), "east", only="fin"),
         decal(ROUNDEL_7, (-0.85, 31, -40.5), "west", only="fin"),
-        decal(number, (5.5, 16.4, 41.5), "east", tol=2.0, only="nose"),
-        decal(number, (-5.5, 16.4, 41.5), "west", tol=2.0, only="nose"),
-        decal(BOLT, (11.17, 15.5, 6), "east", tol=1.5, only="intake"),
-        decal(BOLT, (-11.17, 15.5, 6), "west", tol=1.5, only="intake", fliph=True),
+        # numbers on the intakes: the nose's right side carries the gun (mount -0.45, 0.95, 2.6)
+        decal(number, (11.33, 15.4, 8), "east", tol=1.5, only="intake"),
+        decal(number, (-11.33, 15.4, 8), "west", tol=1.5, only="intake"),
+        decal(BOLT, (5.6, 16.4, 41), "east", tol=2.0, only="nose"),
     ])
 
     body = m.group("body", (0, 0, 0))
@@ -35,13 +35,14 @@ def models():
     # intakes (left, mirrored to right)
     body.taper_z("intake", (7, 9.5, 11, 18, -14), (7, 12.5, 11, 20.5, 22), "jet",
                  faces={"south": "intake", "west": None}, mirror=True)
-    # delta wings
-    body.taper_x("wing", (7, 12.6, 14.6, -41.6, 9.6), (44, 13.1, 14.1, -41.6, -32), "jet",
+    # cropped delta wings: the tip chord is long enough that the missile mounts (x = +-30.4, z = -9.6)
+    # sit under the leading edge
+    body.taper_x("wing", (7, 12.6, 14.6, -41.6, 9.6), (44, 13.1, 14.1, -41.6, -22), "jet",
                  faces={"west": None}, params=wing_panels, mirror=True)
-    body.box("wingtip", (44, 12.6, -42), (45.5, 14.6, -30), "jet", faces={"west": None}, mirror=True)
-    body.box("navlight", (44, 12.9, -30), (45.5, 14.3, -29), "red", faces={"west": None, "north": None})
-    # right wingtip nav light is green: hand-placed (mirror would copy red)
-    body.box("navlight_r", (-45.5, 12.9, -30), (-44, 14.3, -29), "teal", faces={"east": None, "north": None})
+    body.box("wingtip", (44, 12.6, -42), (45.5, 14.6, -23), "jet", faces={"west": None}, mirror=True)
+    body.box("navlight", (44, 12.9, -23), (45.5, 14.3, -22), "red", faces={"west": None, "north": None})
+    # right wingtip nav light is green-teal: hand-placed (mirror would copy red)
+    body.box("navlight_r", (-45.5, 12.9, -23), (-44, 14.3, -22), "teal", faces={"east": None, "north": None})
     # vertical fin (fixed part)
     body.taper_y("fin", (-1, 1, -48, -30, Y1), (-0.75, 0.75, -48, -42, 40), "jet",
                  faces={"down": None}, params={"panels": [("z", 16, 0)]})

@@ -99,8 +99,11 @@ def build_element(el, W, H, mat, index):
     return obj, Matrix.Translation(origin) @ ia_euler_to_bl(el["rot"]).to_4x4()
 
 
-def build(layout, png):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+def build(layout, png, offset=None, reset=True):
+    """offset (IA px) places the whole model elsewhere: used by preview_loadout.py."""
+    if reset:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+    base = Matrix.Translation(ia2bl(offset)) if offset else Matrix.Identity(4)
     W, H = layout["texture"]["width"], layout["texture"]["height"]
     mat = make_material(layout["id"], png)
     els = {e["name"]: e for e in layout["elements"]}
@@ -120,6 +123,7 @@ def build(layout, png):
             world = Matrix.Translation(ia2bl(node["pivot"]))
             bpy.context.scene.collection.objects.link(obj)
             hide = hide or node["name"] in hidden
+        world = base @ world
         # explicit matrices: Blender's matrix_world is stale until the depsgraph updates
         obj.parent = parent
         obj.matrix_parent_inverse = Matrix.Identity(4)
@@ -183,7 +187,7 @@ def add_ground(lo, hi):
     return g
 
 
-def render_views(mid, objs, out_dir, kind):
+def render_views(mid, objs, out_dir, kind, only=None):
     # thin whips (antennas, pitot) would only shrink the framing
     framed = [o for o in objs if not any(k in o.name for k in ("antenna", "pitot"))] or objs
     lo, hi = bounds(framed)
@@ -205,7 +209,9 @@ def render_views(mid, objs, out_dir, kind):
         "top": Vector((0.0, 0.0, 1.0)),
     }
     if kind != "vehicle":  # small parts: two 3/4 views are enough
-        views = {k: views[k] for k in ("front34", "rear34")}
+        only = only or ("front34", "rear34")
+    if only:
+        views = {k: views[k] for k in only}
     out = []
     for name, d in views.items():
         d = d.normalized()
@@ -269,4 +275,5 @@ def main():
     print(f"SKYFORCE_OK {layout['id']} elements={n}")
 
 
-main()
+if __name__ == "__main__":
+    main()

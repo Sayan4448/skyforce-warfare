@@ -54,7 +54,8 @@ def compress_previews():
     """Blender writes 24-bit PNGs (~500 KB); a 256-colour palette keeps them light for git."""
     for name in os.listdir(PREV):
         p = os.path.join(PREV, name)
-        if name.endswith(".png"):
+        # the two showcase sheets stay full colour: a palette drops rare icon colours
+        if name.endswith(".png") and name not in ("contact_sheet.png", "icons_x8.png"):
             im = Image.open(p)
             if im.mode != "P":
                 im.convert("RGB").quantize(256, dither=Image.Dither.NONE).save(p, optimize=True)
@@ -68,14 +69,17 @@ def main():
     sw, sh = 190, 143
     icons = icons_sheet()
     icons.save(os.path.join(PREV, "icons_x8.png"))
-    H = 70 + len(VEHICLES) * (vh + 34) + 2 * (sh + 30) + 50 + icons.height + 20
+    rows = [(v, v, ("front34", "rear34", "side", "top")) for v in VEHICLES]
+    if os.path.exists(os.path.join(PREV, "faucon_armed_front34.png")):
+        rows.insert(1, ("faucon_armed", "faucon arme (canon, 2 missiles, bombe aux points d'emport)", ("front34", "side")))
+    H = 70 + len(rows) * (vh + 34) + 2 * (sh + 30) + 50 + icons.height + 20
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     d.text((20, 18), "SkyForce Warfare V1 - modeles Blender (style cubique) et icones", fill=FG, font=title)
     y = 70
-    for v in VEHICLES:
-        d.text((20, y), v, fill=FG, font=sub)
-        for k, view in enumerate(("front34", "rear34", "side", "top")):
+    for v, label, views in rows:
+        d.text((20, y), label, fill=FG, font=sub)
+        for k, view in enumerate(views):
             img.paste(thumb(os.path.join(PREV, f"{v}_{view}.png"), vw, vh), (20 + k * (vw + 10), y + 24))
         y += vh + 34
     for row in (SMALL[:4], SMALL[4:]):
@@ -87,7 +91,7 @@ def main():
         y += sh + 30
     d.text((20, y + 10), "Icones d'objets 16x16 (x8)", fill=FG, font=sub)
     img.paste(icons, (20, y + 40))
-    img.quantize(256, dither=Image.Dither.NONE).save(os.path.join(PREV, "contact_sheet.png"), optimize=True)
+    img.save(os.path.join(PREV, "contact_sheet.png"), optimize=True)
     print("contact sheet:", os.path.join(PREV, "contact_sheet.png"))
 
 

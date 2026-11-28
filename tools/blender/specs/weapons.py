@@ -43,9 +43,10 @@ def models():
 
     pod = Model("missile_pod", seed=4, kind="weapon")
     g = pod.group("pod", (0, 0, 0))
-    # pylon reaches 1 px above the mount so it meets the wing skin
-    g.box("pylon", (-1, -2.5, -8), (1, 1, 8), "metal")
-    g.box("rail", (-1.5, -3.5, -10), (1.5, -2.5, 10), "gunmetal")
+    # pylon reaches 1 px above the mount and sits behind it, so it meets the wing skin; the missile
+    # nose sticks out ahead of the leading edge
+    g.box("pylon", (-1, -2.5, -12), (1, 1, 0), "metal")
+    g.box("rail", (-1.5, -3.5, -12), (1.5, -2.5, 6), "gunmetal")
     missile(g, -5.0, "missile_", fins_up=False)
     out.append(pod)
 

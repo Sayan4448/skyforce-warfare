@@ -1,0 +1,109 @@
+# X20 gallery: Frelon helicopter in motion + weapons. Rotor spin-up, lift-off, hover (behind / side / front 3/4),
+# forward flight, yaw turn, nose gun from the side, rocket salvo, missile lock + hit, flares, cockpit in flight.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:x20_v_frelon
+cmd tp @s 0 -60 -4 0 0
+wait 140
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 20
+persp 3
+look 0 10
+burst x20h_00_spinup 3 10
+wait 30
+key jump down
+burst x20h_01_liftoff 3 20
+wait 80
+key jump up
+wait 30
+pos
+shot x20h_02_hover_behind
+look 90 6
+wait 8
+shot x20h_03_hover_side
+look 150 10
+wait 8
+shot x20h_04_hover_front34
+look 40 -15
+wait 8
+shot x20h_05_hover_below
+look 0 10
+key forward down
+wait 40
+shot x20h_06_forward
+look 90 6
+wait 8
+shot x20h_07_forward_side
+key forward up
+# missiles (default secondary) on a target 170 blocks ahead, heading south
+look 0 10
+cmd function sft:x20_target_ahead
+wait 30
+shot x20h_30_locked
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+burst x20h_31_missile 8 5
+wait 42
+trace missile
+look 70 8
+wait 6
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+burst x20h_32_missile_side 4 4
+wait 30
+look 0 10
+key left down
+wait 20
+shot x20h_08_yaw
+key left up
+wait 30
+# nose gun from the side
+look 75 6
+wait 8
+hold key.skyforce.fire_primary down
+wait 3
+burst x20h_10_gun_side 4 2
+wait 9
+hold key.skyforce.fire_primary up
+look 0 10
+wait 10
+# rockets
+press key.skyforce.next_weapon
+wait 8
+shot x20h_19_rockets_selected
+hold key.skyforce.fire_secondary down
+wait 2
+burst x20h_20_rockets 5 3
+wait 8
+hold key.skyforce.fire_secondary up
+look 60 8
+wait 6
+hold key.skyforce.fire_secondary down
+wait 2
+burst x20h_21_rockets_side 3 3
+wait 8
+hold key.skyforce.fire_secondary up
+wait 20
+look 150 10
+wait 6
+press key.skyforce.flares
+wait 3
+burst x20h_40_flares 4 4
+wait 17
+persp 1
+look 0 8
+wait 10
+shot x20h_50_cockpit_flight
+hold key.skyforce.fire_primary down
+wait 3
+burst x20h_51_cockpit_gun 2 3
+wait 7
+hold key.skyforce.fire_primary up
+persp 3
+pos
+quit

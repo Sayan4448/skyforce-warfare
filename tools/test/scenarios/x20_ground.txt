@@ -1,0 +1,160 @@
+# X20 gallery: ground vehicles in motion + weapons. Rhino: cannon from behind and from the front (shell + impact on a
+# wall 18 blocks ahead), coax MG, driving (behind / side). Mule: driving fast (behind / side / front). Hydre: flak guns,
+# SAM lock + launch + hit on a ghast. Taureau: HUD + zoom sight, howitzer shot, then an outside camera at the impact.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:x20_ground_range
+cmd function sft:x20_v_rhino
+cmd tp @s 0 -60 -5 0 0
+wait 140
+# ---- Rhino
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 3
+wait 30
+shot x20gr_00_aim_hud
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst x20gr_01_cannon_behind 6 2
+wait 13
+trace shell
+wait 60
+persp 3f
+look 0 3
+wait 10
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst x20gr_02_cannon_front 4 2
+wait 9
+persp 3
+look 60 6
+wait 60
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst x20gr_03_cannon_side 4 2
+wait 9
+look 0 3
+wait 15
+hold key.skyforce.fire_secondary down
+wait 3
+burst x20gr_04_coax_mg 3 3
+wait 8
+hold key.skyforce.fire_secondary up
+look 0 3
+wait 10
+shot x20gr_05_wall_after
+# drive: turn around, drive away from the wall
+look 0 12
+key right down
+wait 45
+key right up
+key forward down
+burst x20gr_06_drive_behind 3 10
+wait 30
+look 90 10
+wait 8
+shot x20gr_07_drive_side
+look 160 12
+wait 8
+shot x20gr_08_drive_front34
+key forward up
+pos
+cmd ride @s dismount
+wait 5
+# ---- Mule
+cmd function sft:x20_v_mule
+cmd tp @e[tag=x20_mule] 0 -60 10 180 0
+cmd tp @s 0 -60 15 180 0
+wait 20
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 12
+key forward down
+burst x20gm_00_drive_behind 3 10
+wait 30
+look 90 10
+wait 8
+shot x20gm_01_drive_side
+look 150 10
+wait 8
+shot x20gm_02_drive_front34
+key left down
+wait 15
+shot x20gm_03_turning
+key left up
+key forward up
+pos
+cmd ride @s dismount
+wait 5
+# ---- Hydre
+cmd function sft:x20_v_hydre
+cmd summon minecraft:ghast -14 -36 46 {NoAI:1b,NoGravity:1b,PersistenceRequired:1b,Tags:["x20air"]}
+cmd tp @s 0 -60 -5 0 0
+wait 20
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look -35 -20
+wait 30
+hold key.skyforce.fire_primary down
+wait 3
+burst x20gh_00_flak 4 3
+wait 10
+hold key.skyforce.fire_primary up
+look 17 -18
+wait 50
+shot x20gh_01_sam_lock
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+burst x20gh_02_sam 8 3
+wait 22
+trace missile
+persp 1
+look 17 -22
+wait 10
+shot x20gh_03_turret_view
+persp 3
+cmd ride @s dismount
+wait 5
+# ---- Taureau
+cmd function sft:x20_v_taureau
+cmd tp @s 0 -60 -5 0 0
+wait 20
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 -10
+wait 40
+shot x20gt_00_hud_range
+hold key.skyforce.fire_secondary down
+wait 12
+shot x20gt_01_zoom_sight
+hold key.skyforce.fire_secondary up
+wait 5
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst x20gt_02_fire 3 2
+wait 5
+trace artillery
+cmd ride @s dismount
+cmd gamemode spectator
+cmd tp @s 16 -54.6 58 facing 0 -61.6 78
+burst x20gt_03_impact 10 4
+wait 10
+trace artillery
+wait 23
+trace artillery
+wait 28
+shot x20gt_04_after
+cmd gamemode creative
+quit

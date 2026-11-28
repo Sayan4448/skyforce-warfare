@@ -1,0 +1,109 @@
+# X20 gallery (generated): special bomb effects summoned at 0 -60 0 (bomb_effect owned by the player: real
+# blocks work) on a prop scene (houses, tower, trees, pool, animals). Spectator camera, HUD off. napalm, thermobaric, bunker_buster, titan, emp, singularity
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd gamemode spectator
+wait 140
+hud off
+# --- napalm (radius 12, 230 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 15.18 -50.03 23.18 facing 0 -57.42 0
+wait 40
+shot x20fa_00_napalm_before
+cmd function sft:x20_fx_napalm
+burst x20fa_01_napalm_a 8 3
+wait 25
+burst x20fa_02_napalm_b 6 34
+wait 206
+shot x20fa_03_napalm_after
+cmd tp @s 8.28 -42.3 8.28 facing 0 -61.62 0
+wait 10
+shot x20fa_04_napalm_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- thermobaric (radius 14, 170 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 17.71 -48.1 27.05 facing 0 -56.72 0
+wait 40
+shot x20fa_10_thermobaric_before
+cmd function sft:x20_fx_thermobaric
+burst x20fa_11_thermobaric_a 8 3
+wait 25
+burst x20fa_12_thermobaric_b 6 24
+wait 146
+shot x20fa_13_thermobaric_after
+cmd tp @s 9.66 -39.08 9.66 facing 0 -61.62 0
+wait 10
+shot x20fa_14_thermobaric_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- bunker_buster (radius 7, 140 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 14.3 -50.7 21.84 facing 0 -59.17 0
+wait 40
+shot x20fa_20_bunker_buster_before
+cmd function sft:x20_fx_bunker_buster
+burst x20fa_21_bunker_buster_a 8 3
+wait 25
+burst x20fa_22_bunker_buster_b 6 20
+wait 122
+shot x20fa_23_bunker_buster_after
+cmd tp @s 7.8 -43.42 7.8 facing 0 -61.62 0
+wait 10
+shot x20fa_24_bunker_buster_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- titan (radius 16, 320 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 20.24 -46.16 30.91 facing 0 -56.02 0
+wait 40
+shot x20fa_30_titan_before
+cmd function sft:x20_fx_titan
+burst x20fa_31_titan_a 8 3
+wait 25
+burst x20fa_32_titan_b 6 49
+wait 296
+shot x20fa_33_titan_after
+cmd tp @s 11.04 -35.86 11.04 facing 0 -61.62 0
+wait 10
+shot x20fa_34_titan_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- emp (radius 32, 70 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 22 -44.82 33.6 facing 0 -53.62 0
+wait 40
+shot x20fa_40_emp_before
+cmd function sft:x20_fx_emp
+burst x20fa_41_emp_a 8 3
+wait 25
+burst x20fa_42_emp_b 6 20
+wait 122
+shot x20fa_43_emp_after
+cmd tp @s 12 -33.62 12 facing 0 -61.62 0
+wait 10
+shot x20fa_44_emp_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- singularity (radius 22, 150 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 16.5 -49.02 25.2 facing 0 -53.92 0
+wait 40
+shot x20fa_50_singularity_before
+cmd function sft:x20_fx_singularity
+burst x20fa_51_singularity_a 8 3
+wait 25
+burst x20fa_52_singularity_b 6 21
+wait 128
+shot x20fa_53_singularity_after
+cmd tp @s 9 -40.62 9 facing 0 -61.62 0
+wait 10
+shot x20fa_54_singularity_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+hud on
+cmd gamemode creative
+quit

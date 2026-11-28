@@ -33,3 +33,6 @@ remove the seek once a lock is set; `holdsLock` also requires `now - lock.time()
    BEAM_LAND (before any damage); vetoed or owner unresolved -> no entity damage at all. For each damage pass, build
    the candidate entity list and fire `ForgeEventFactory.onExplosionDetonate(level, explosion, entities, diameter)`
    so protection mods can remove protected mobs/vehicles; damage only what remains.
+
+- V5 merge: BlackHoleEntity pull filter must exclude ANY entity carrying a player (carriesPlayer(Entity), not only VehicleEntity) - security review.
+- V5 merge: check MeteorEntity/MothershipEntity debris goes through SpaceBlast.throwDebris (disableDrop since 5e8a762), no own FallingBlockEntity placing blocks - security review.

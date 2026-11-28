@@ -1,0 +1,60 @@
+# X20 gallery: orbital remote at power 5 with the cinematic (Jupiter, satellite, rings, beam, ground explosion), the
+# crater, then a second strike 400 blocks away seen from afar (no owner: visuals only).
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:orbital_hill
+cmd tp @s 0 -20 -70 0 20.1
+cmd item replace entity @s weapon.mainhand with skyforce:orbital_remote
+wait 140
+shot x20o_00_ready_power
+key sneak down
+wait 5
+key use down
+wait 2
+key use up
+wait 6
+shot x20o_01_power_cycle
+key use down
+wait 2
+key use up
+wait 4
+key use down
+wait 2
+key use up
+wait 4
+key use down
+wait 2
+key use up
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+shot x20o_02_power_set
+key sneak up
+wait 30
+key use down
+wait 2
+key use up
+burst x20o_10_cine 30 8
+wait 242
+burst x20o_20_after 6 15
+wait 92
+cmd tp @s 0 -10 -36 0 45
+wait 20
+shot x20o_30_crater
+cmd tp @s 30 -30 30 facing 0 -50 0
+wait 15
+shot x20o_31_crater_34
+wait 100
+cmd tp @s 0 -20 -70 -90 -5
+wait 20
+look -90 -3
+wait 20
+cmd summon skyforce:orbital_strike 400 -60 -70
+burst x20o_40_far 12 15
+wait 182
+quit

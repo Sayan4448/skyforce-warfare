@@ -1,0 +1,76 @@
+# X20 gallery: remotes on foot. TV-guided missile (launch, missile camera steering, explosion), missile strike remote
+# (laser mark + 6 missiles from the sky), airstrike remote with a napalm bomb (cinematic: plane, bomb close-up, impact).
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:orbital_hill
+cmd fill -2 -21 -72 2 -21 -68 minecraft:glass
+cmd tp @s 0 -20 -70 0 15
+cmd give @s skyforce:missile 16
+cmd item replace entity @s weapon.mainhand with skyforce:missile_remote
+wait 140
+shot x20r_00_tv_ready
+key use down
+wait 2
+key use up
+burst x20r_01_tv_launch 3 4
+wait 10
+key left down
+wait 4
+key left up
+wait 4
+key right down
+wait 4
+key right up
+wait 4
+shot x20r_02_tv_steer
+wait 18
+shot x20r_03_tv_near
+hold key.skyforce.fire_primary down
+wait 3
+hold key.skyforce.fire_primary up
+burst x20r_04_tv_boom 4 4
+wait 60
+# missile strike remote
+cmd item replace entity @s weapon.mainhand with skyforce:strike_remote
+look 0 18
+wait 20
+key use down
+wait 2
+key use up
+wait 10
+shot x20r_10_strike_marked
+wait 40
+burst x20r_11_strike 10 4
+wait 60
+shot x20r_12_strike_after
+# airstrike remote: napalm
+cmd function sft:orbital_hill
+cmd kill @e[type=item]
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd clear @s
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:napalm_bomb 2
+wait 40
+shot x20r_20_airstrike_ready
+# creative: the remote starts on the nuclear bomb; sneak + right click selects the next type (napalm)
+key sneak down
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+shot x20r_20_napalm_selected
+key sneak up
+wait 20
+key use down
+wait 2
+key use up
+burst x20r_21_napalm_cine 26 10
+wait 262
+burst x20r_22_napalm_after 6 20
+wait 122
+quit

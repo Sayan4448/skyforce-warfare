@@ -1,0 +1,207 @@
+# X20 gallery (generated): each vehicle mounted, HUD on: 1st person cockpit/turret, 3rd person HUD, night cockpit.
+# Minimap sizes on the Faucon (M cycles small -> large -> hidden; the size persists in the client options, the
+# shot names assume it starts large as left by the previous run).
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+wait 140
+# --- faucon
+cmd function sft:x20_v_faucon
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 5
+wait 10
+shot x20c_00_faucon_cockpit
+cmd time set 18000
+wait 25
+shot x20c_01_faucon_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 10
+wait 12
+shot x20c_02_faucon_3rd_hud
+press key.skyforce.minimap
+wait 6
+shot x20c_03_faucon_minimap_hidden
+press key.skyforce.minimap
+wait 6
+shot x20c_04_faucon_minimap_small
+press key.skyforce.minimap
+wait 6
+press key.skyforce.next_weapon
+wait 6
+shot x20c_05_faucon_hud_bombs_selected
+persp 1
+look 0 5
+wait 6
+shot x20c_06_faucon_cockpit_bombs
+persp 3
+cmd ride @s dismount
+wait 5
+# --- gerfaut
+cmd function sft:x20_v_gerfaut
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 5
+wait 10
+shot x20c_10_gerfaut_cockpit
+cmd time set 18000
+wait 25
+shot x20c_11_gerfaut_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 10
+wait 12
+shot x20c_12_gerfaut_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- marteau
+cmd function sft:x20_v_marteau
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 5
+wait 10
+shot x20c_20_marteau_cockpit
+cmd time set 18000
+wait 25
+shot x20c_21_marteau_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 10
+wait 12
+shot x20c_22_marteau_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- corbeau
+cmd function sft:x20_v_corbeau
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 5
+wait 10
+shot x20c_30_corbeau_cockpit
+cmd time set 18000
+wait 25
+shot x20c_31_corbeau_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 10
+wait 12
+shot x20c_32_corbeau_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- frelon
+cmd function sft:x20_v_frelon
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 5
+wait 10
+shot x20c_40_frelon_cockpit
+cmd time set 18000
+wait 25
+shot x20c_41_frelon_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 10
+wait 12
+shot x20c_42_frelon_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- rhino
+cmd function sft:x20_v_rhino
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 0
+wait 10
+shot x20c_50_rhino_cockpit
+cmd time set 18000
+wait 25
+shot x20c_51_rhino_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 12
+wait 12
+shot x20c_52_rhino_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- mule
+cmd function sft:x20_v_mule
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 0
+wait 10
+shot x20c_60_mule_cockpit
+cmd time set 18000
+wait 25
+shot x20c_61_mule_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 12
+wait 12
+shot x20c_62_mule_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- hydre
+cmd function sft:x20_v_hydre
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 -5
+wait 10
+shot x20c_70_hydre_cockpit
+cmd time set 18000
+wait 25
+shot x20c_71_hydre_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 12
+wait 12
+shot x20c_72_hydre_3rd_hud
+cmd ride @s dismount
+wait 5
+# --- taureau
+cmd function sft:x20_v_taureau
+cmd tp @s 0 -60 -5 0 0
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 70
+persp 1
+look 0 0
+wait 10
+shot x20c_80_taureau_cockpit
+cmd time set 18000
+wait 25
+shot x20c_81_taureau_cockpit_night
+cmd time set 6000
+wait 25
+persp 3
+look 0 12
+wait 12
+shot x20c_82_taureau_3rd_hud
+cmd ride @s dismount
+wait 5
+persp 1
+quit

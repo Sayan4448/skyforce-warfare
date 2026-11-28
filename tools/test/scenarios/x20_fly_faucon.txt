@@ -1,0 +1,136 @@
+# X20 gallery: Faucon in motion + every weapon. Take-off roll, climb, level flight (behind / side / front 3/4 / below),
+# missile lock + launch + trail + hit, bomb drop + impact (seen from above, the bomb lands under the jet), gun tracers
+# from the side / behind / cockpit, afterburner, flares, a loop. 3rd person unless noted, HUD on.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:x20_v_faucon
+cmd tp @s 0 -60 -4 0 0
+wait 140
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 10
+key jump down
+wait 15
+key jump up
+burst x20ff_00_takeoff_roll 3 12
+wait 40
+key back down
+wait 10
+shot x20ff_01_rotation
+wait 15
+key back up
+wait 30
+key back down
+wait 15
+key back up
+wait 30
+pos
+# level off (the climb would go on at ~+7 deg): a short nose-down tap
+key forward down
+wait 6
+key forward up
+wait 30
+pos
+shot x20ff_02_level_behind
+look 90 4
+wait 8
+shot x20ff_03_level_side
+look 150 8
+wait 8
+shot x20ff_04_level_front34
+look 40 -25
+wait 8
+shot x20ff_05_level_below
+# missile: target 210 ahead (lock range 220, cone 20 deg around the nose), lock, fire, follow
+look 0 8
+cmd function sft:x20_target_ahead
+wait 10
+pos
+shot x20ff_10_locking
+wait 14
+shot x20ff_11_locked
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+burst x20ff_12_missile 8 4
+wait 33
+trace missile
+# bombs: select the bomb rack, drop two; they keep the jet's speed and land under it: look down from above
+press key.skyforce.next_weapon
+wait 8
+shot x20ff_20_bombs_selected
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+wait 5
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+look 0 50
+burst x20ff_21_bomb_fall 4 6
+wait 25
+trace bomb
+look 0 62
+burst x20ff_22_bomb_impact 8 4
+wait 34
+trace bomb
+pos
+# gun from the side, from behind, in the cockpit
+look 80 4
+wait 8
+hold key.skyforce.fire_primary down
+wait 3
+burst x20ff_30_gun_side 4 2
+wait 9
+hold key.skyforce.fire_primary up
+look 0 6
+wait 6
+hold key.skyforce.fire_primary down
+wait 3
+burst x20ff_31_gun_behind 2 3
+wait 7
+hold key.skyforce.fire_primary up
+persp 1
+look 0 2
+wait 6
+hold key.skyforce.fire_primary down
+wait 3
+burst x20ff_32_gun_cockpit 2 3
+wait 7
+hold key.skyforce.fire_primary up
+persp 3
+# afterburner
+look 0 6
+hold key.skyforce.afterburner down
+wait 25
+shot x20ff_40_afterburner
+look 60 6
+wait 8
+shot x20ff_41_afterburner_side
+hold key.skyforce.afterburner up
+# flares (look back to see them fall behind)
+look 150 10
+wait 6
+press key.skyforce.flares
+wait 3
+burst x20ff_50_flares 4 4
+wait 17
+look 0 6
+wait 10
+pos
+# loop (hold S)
+hold key.skyforce.afterburner down
+wait 20
+key back down
+burst x20ff_60_loop 8 12
+wait 98
+key back up
+hold key.skyforce.afterburner up
+wait 20
+pos
+shot x20ff_61_after_loop
+quit

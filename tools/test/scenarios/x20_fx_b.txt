@@ -1,0 +1,109 @@
+# X20 gallery (generated): special bomb effects summoned at 0 -60 0 (bomb_effect owned by the player: real
+# blocks work) on a prop scene (houses, tower, trees, pool, animals). Spectator camera, HUD off. cryo, tesla, seismic, smoke, shrapnel, nuke
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd gamemode spectator
+wait 140
+hud off
+# --- cryo (radius 12, 180 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 15.18 -50.03 23.18 facing 0 -57.42 0
+wait 40
+shot x20fb_00_cryo_before
+cmd function sft:x20_fx_cryo
+burst x20fb_01_cryo_a 8 3
+wait 25
+burst x20fb_02_cryo_b 6 26
+wait 158
+shot x20fb_03_cryo_after
+cmd tp @s 8.28 -42.3 8.28 facing 0 -61.62 0
+wait 10
+shot x20fb_04_cryo_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- tesla (radius 14, 130 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 17.71 -48.1 27.05 facing 0 -56.72 0
+wait 40
+shot x20fb_10_tesla_before
+cmd function sft:x20_fx_tesla
+burst x20fb_11_tesla_a 8 3
+wait 25
+burst x20fb_12_tesla_b 6 20
+wait 122
+shot x20fb_13_tesla_after
+cmd tp @s 9.66 -39.08 9.66 facing 0 -61.62 0
+wait 10
+shot x20fb_14_tesla_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- seismic (radius 18, 130 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 22.77 -44.23 34.78 facing 0 -55.32 0
+wait 40
+shot x20fb_20_seismic_before
+cmd function sft:x20_fx_seismic
+burst x20fb_21_seismic_a 8 3
+wait 25
+burst x20fb_22_seismic_b 6 20
+wait 122
+shot x20fb_23_seismic_after
+cmd tp @s 12.42 -32.64 12.42 facing 0 -61.62 0
+wait 10
+shot x20fb_24_seismic_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- smoke (radius 14, 420 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 17.71 -48.1 27.05 facing 0 -56.72 0
+wait 40
+shot x20fb_30_smoke_before
+cmd function sft:x20_fx_smoke
+burst x20fb_31_smoke_a 8 3
+wait 25
+burst x20fb_32_smoke_b 6 66
+wait 398
+shot x20fb_33_smoke_after
+cmd tp @s 9.66 -39.08 9.66 facing 0 -61.62 0
+wait 10
+shot x20fb_34_smoke_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- shrapnel (radius 18, 50 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 22.77 -44.23 34.78 facing 0 -55.32 0
+wait 40
+shot x20fb_40_shrapnel_before
+cmd function sft:x20_fx_shrapnel
+burst x20fb_41_shrapnel_a 8 3
+wait 25
+burst x20fb_42_shrapnel_b 6 20
+wait 122
+shot x20fb_43_shrapnel_after
+cmd tp @s 12.42 -32.64 12.42 facing 0 -61.62 0
+wait 10
+shot x20fb_44_shrapnel_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+# --- nuke (radius 40, 900 visual ticks)
+cmd function sft:flatten
+cmd function sft:x20_props
+cmd tp @s 55 -39.62 95.7 facing 0 -33.62 0
+wait 40
+shot x20fb_50_nuke_before
+cmd function sft:x20_fx_nuke
+burst x20fb_51_nuke_a 8 3
+wait 25
+burst x20fb_52_nuke_b 6 96
+wait 578
+shot x20fb_53_nuke_after
+cmd tp @s 33 15.38 33 facing 0 -61.62 0
+wait 10
+shot x20fb_54_nuke_aftermath_top
+cmd kill @e[type=skyforce:bomb_effect]
+hud on
+cmd gamemode creative
+quit

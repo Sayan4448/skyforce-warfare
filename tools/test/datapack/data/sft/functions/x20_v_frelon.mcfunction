@@ -1,0 +1,2 @@
+kill @e[tag=x20v]
+summon skyforce:frelon 0 -60 0 {Tags:["x20v","x20_frelon"],Rotation:[0f,0f],Fuel0:1000,Inventory:[{Slot:0b,id:"skyforce:jet_gun",Count:1b},{Slot:1b,id:"skyforce:rocket_pod",Count:1b},{Slot:2b,id:"skyforce:missile_pod",Count:1b},{Slot:3b,id:"skyforce:flare_launcher",Count:1b},{Slot:6b,id:"minecraft:coal_block",Count:64b},{Slot:7b,id:"minecraft:gunpowder",Count:64b},{Slot:8b,id:"skyforce:rocket",Count:32b},{Slot:9b,id:"skyforce:missile",Count:16b},{Slot:10b,id:"skyforce:flare_cartridge",Count:64b}]}

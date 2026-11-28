@@ -1,0 +1,54 @@
+# X20 gallery (generated): every registered item in glow item frames (creative tab is not scriptable).
+# Rows: vehicles + remotes | weapons + ammo | shells, beacon, crafting parts | 12 special bombs | 6 V5 skeleton remotes.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd gamemode spectator
+wait 140
+cmd function sft:x20_items
+hud off
+cmd tp @s 0 -58.12 -11 facing 0 -58.12 -19
+wait 40
+shot x20i_00_wall
+cmd tp @s -3.5 -57.12 -15.4 facing -3.5 -57.12 -19
+wait 10
+shot x20i_01_top_left_vehicles_weapons
+cmd tp @s 3.5 -57.12 -15.4 facing 3.5 -57.12 -19
+wait 10
+shot x20i_02_top_right_remotes_ammo
+cmd tp @s -3.5 -59.12 -15.4 facing -3.5 -59.12 -19
+wait 10
+shot x20i_03_bottom_left_parts_bombs
+cmd tp @s 3.5 -59.12 -15.4 facing 3.5 -59.12 -19
+wait 10
+shot x20i_04_bottom_right_parts_bombs
+# items held in first person (HUD on): remotes and a special bomb
+cmd gamemode creative
+cmd tp @s 0 -60 -14 0 10
+hud on
+wait 10
+cmd item replace entity @s weapon.mainhand with skyforce:orbital_remote
+wait 25
+shot x20i_10_hand_orbital_remote
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+wait 25
+shot x20i_11_hand_airstrike_remote
+cmd item replace entity @s weapon.mainhand with skyforce:strike_remote
+wait 25
+shot x20i_12_hand_strike_remote
+cmd item replace entity @s weapon.mainhand with skyforce:missile_remote
+wait 25
+shot x20i_13_hand_missile_remote
+cmd item replace entity @s weapon.mainhand with skyforce:nuke_bomb
+wait 25
+shot x20i_14_hand_nuke_bomb
+cmd item replace entity @s weapon.mainhand with skyforce:missile
+wait 25
+shot x20i_15_hand_missile
+cmd tp @s 0 -60 -14 180 10
+cmd item replace entity @s weapon.mainhand with skyforce:faucon
+wait 20
+shot x20i_20_hand_faucon_facing_wall
+quit

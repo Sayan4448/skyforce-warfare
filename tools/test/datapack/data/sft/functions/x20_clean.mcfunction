@@ -1,0 +1,16 @@
+fill -80 -63 -80 80 -63 80 minecraft:dirt
+fill -80 -62 -80 80 -62 80 minecraft:dirt
+fill -80 -61 -80 80 -61 80 minecraft:grass_block
+fill -80 -60 -80 -68 -46 80 minecraft:air
+fill -67 -60 -80 -55 -46 80 minecraft:air
+fill -54 -60 -80 -42 -46 80 minecraft:air
+fill -41 -60 -80 -29 -46 80 minecraft:air
+fill -28 -60 -80 -16 -46 80 minecraft:air
+fill -15 -60 -80 -3 -46 80 minecraft:air
+fill -2 -60 -80 10 -46 80 minecraft:air
+fill 11 -60 -80 23 -46 80 minecraft:air
+fill 24 -60 -80 36 -46 80 minecraft:air
+fill 37 -60 -80 49 -46 80 minecraft:air
+fill 50 -60 -80 62 -46 80 minecraft:air
+fill 63 -60 -80 75 -46 80 minecraft:air
+fill 76 -60 -80 80 -46 80 minecraft:air

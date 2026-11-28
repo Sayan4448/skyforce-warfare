@@ -1,0 +1,107 @@
+# X20 gallery: Corbeau stealth bomber in motion. Take-off, level flight (behind / side / front 3/4 / below),
+# missile, normal bomb drop + impact, cluster bomb + bomblets, orbital beacon drop. 3rd person, HUD on.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:x20_v_corbeau
+cmd tp @s 0 -60 -4 0 0
+wait 140
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 10
+shot x20fc_00_parked_hud
+key jump down
+wait 15
+key jump up
+burst x20fc_01_takeoff_roll 2 15
+wait 40
+key back down
+wait 25
+key back up
+wait 30
+key back down
+wait 15
+key back up
+wait 30
+pos
+# level off (the climb would go on at ~+7 deg): a short nose-down tap
+key forward down
+wait 6
+key forward up
+wait 30
+pos
+shot x20fc_02_level_behind
+look 90 4
+wait 8
+shot x20fc_03_level_side
+look 150 8
+wait 8
+shot x20fc_04_level_front34
+look 30 -22
+wait 8
+shot x20fc_05_level_below
+look 0 6
+wait 10
+# missile (default secondary, free fire)
+shot x20fc_10_missile_selected
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+burst x20fc_11_missile 4 4
+wait 17
+look 0 6
+wait 10
+# normal bombs: stick of 2
+press key.skyforce.next_weapon
+wait 8
+shot x20fc_20_bombs_selected
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+wait 6
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+look 0 50
+burst x20fc_21_bomb_fall 4 6
+wait 25
+look 0 62
+burst x20fc_22_bomb_impact 8 4
+wait 34
+trace bomb
+look 0 6
+wait 30
+# cluster bombs
+press key.skyforce.next_weapon
+wait 8
+shot x20fc_30_cluster_selected
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+look 0 50
+burst x20fc_31_cluster_fall 4 6
+wait 25
+look 0 62
+burst x20fc_32_cluster_impact 8 4
+wait 34
+look 0 6
+wait 20
+# orbital beacon
+press key.skyforce.next_weapon
+wait 8
+shot x20fc_40_beacon_selected
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+look 0 60
+burst x20fc_41_beacon_drop 6 6
+wait 37
+trace beacon
+look 180 15
+burst x20fc_42_beacon_strike 8 15
+wait 122
+pos
+quit

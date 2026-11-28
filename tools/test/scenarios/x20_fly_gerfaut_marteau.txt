@@ -1,0 +1,160 @@
+# X20 gallery: Gerfaut then Marteau in motion. Gerfaut: take-off, level flight (behind / side / front 3/4 / below),
+# missile lock + launch, afterburner, gun from the side. Marteau: take-off, flight views, rocket salvo (behind / side),
+# heavy rotary gun from the side and behind, cluster bomb drop + bomblets impact. 3rd person, HUD on.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:x20_v_gerfaut
+cmd tp @s 0 -60 -4 0 0
+wait 140
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 10
+key jump down
+wait 15
+key jump up
+burst x20fg_00_takeoff_roll 2 15
+wait 40
+key back down
+wait 25
+key back up
+wait 30
+key back down
+wait 15
+key back up
+wait 30
+pos
+# level off: a short nose-down tap
+key forward down
+wait 6
+key forward up
+wait 30
+pos
+shot x20fg_01_level_behind
+look 90 4
+wait 8
+shot x20fg_02_level_side
+look 150 8
+wait 8
+shot x20fg_03_level_front34
+look 30 -20
+wait 8
+shot x20fg_04_level_below
+look 0 8
+cmd function sft:x20_target_ahead
+wait 10
+shot x20fg_10_locking
+wait 14
+shot x20fg_11_locked
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+burst x20fg_12_missile 8 4
+wait 33
+trace missile
+look 0 6
+hold key.skyforce.afterburner down
+wait 25
+shot x20fg_20_afterburner
+look 120 6
+wait 8
+shot x20fg_21_afterburner_rear34
+hold key.skyforce.afterburner up
+look 80 4
+wait 8
+hold key.skyforce.fire_primary down
+wait 3
+burst x20fg_30_gun_side 3 2
+wait 7
+hold key.skyforce.fire_primary up
+pos
+cmd ride @s dismount
+wait 5
+# ---- Marteau
+cmd function sft:x20_v_marteau
+cmd tp @s 0 -60 -4 0 0
+wait 40
+cmd ride @s mount @e[tag=x20v,limit=1]
+wait 40
+persp 3
+look 0 10
+shot x20fm_00_parked_hud
+key jump down
+wait 15
+key jump up
+burst x20fm_01_takeoff_roll 2 12
+wait 30
+key back down
+wait 25
+key back up
+wait 30
+key back down
+wait 15
+key back up
+wait 30
+pos
+key forward down
+wait 6
+key forward up
+wait 30
+pos
+shot x20fm_02_level_behind
+look 90 4
+wait 8
+shot x20fm_03_level_side
+look 150 8
+wait 8
+shot x20fm_04_level_front34
+# rockets (default secondary)
+look 0 8
+wait 8
+shot x20fm_10_rockets_selected
+hold key.skyforce.fire_secondary down
+wait 2
+burst x20fm_11_rockets 5 3
+wait 8
+hold key.skyforce.fire_secondary up
+look 60 6
+wait 4
+hold key.skyforce.fire_secondary down
+wait 2
+burst x20fm_12_rockets_side 3 3
+wait 8
+hold key.skyforce.fire_secondary up
+# heavy rotary gun from the side and from behind
+look 75 4
+wait 8
+hold key.skyforce.fire_primary down
+wait 3
+burst x20fm_20_heavygun_side 4 2
+wait 9
+hold key.skyforce.fire_primary up
+look 0 6
+wait 6
+hold key.skyforce.fire_primary down
+wait 3
+burst x20fm_21_heavygun_behind 2 3
+wait 7
+hold key.skyforce.fire_primary up
+# cluster bombs (Rockets -> Bombs -> Cluster bombs); they land under the jet: look down from above
+press key.skyforce.next_weapon
+wait 8
+press key.skyforce.next_weapon
+wait 8
+shot x20fm_30_cluster_selected
+hold key.skyforce.fire_secondary down
+wait 3
+hold key.skyforce.fire_secondary up
+look 0 50
+burst x20fm_31_cluster_fall 4 6
+wait 25
+trace bomblet
+look 0 62
+burst x20fm_32_cluster_impact 8 4
+wait 34
+trace bomblet
+pos
+quit

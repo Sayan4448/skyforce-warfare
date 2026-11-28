@@ -1,0 +1,33 @@
+# X20 gallery: airstrike remote with the nuclear bomb (cinematic: Corbeau from the side, bomb close-up, impact from afar),
+# then the mushroom / shockwave / crater from the caller's platform and from far away.
+wait 40
+cmd tp @s 0 -40 0
+wait 60
+cmd function sft:reset
+cmd function sft:x20_setup
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:nuke_bomb 1
+wait 140
+shot x20n_00_ready
+key use down
+wait 2
+key use up
+burst x20n_10_cine 34 10
+wait 342
+burst x20n_20_after 10 20
+wait 202
+cmd gamemode spectator
+cmd tp @s 120 10 -140 facing 0 -40 0
+wait 20
+burst x20n_30_far 4 20
+wait 82
+cmd tp @s 30 -10 30 facing 0 -60 0
+wait 20
+hud off
+shot x20n_40_crater
+hud on
+cmd gamemode creative
+quit

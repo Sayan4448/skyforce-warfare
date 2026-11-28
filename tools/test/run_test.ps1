@@ -44,7 +44,7 @@ $before = @(Get-ChildItem run-client\screenshots -Filter *.png | ForEach-Object 
 Copy-Item $Script run-client\autotest.txt -Force
 Remove-Item client-log.txt -ErrorAction SilentlyContinue
 $client = Start-Process -FilePath "cmd.exe" -ArgumentList "/c .\gradlew.bat runClient --no-daemon > client-log.txt 2>&1" -WorkingDirectory $P -WindowStyle Hidden -PassThru
-$t = 0; $status = "TIMEOUT"
+$t = 0; $status = "TIMEOUT"; $connectAt = -1
 while ($t -lt $TimeoutSec) {
     Start-Sleep -Seconds 2; $t += 2
     if (Test-Path client-log.txt) {
@@ -52,7 +52,14 @@ while ($t -lt $TimeoutSec) {
         if ($log -match "\[AUTOTEST\] script finished") { $status = "FINISHED"; break }
         if ($log -match "BUILD FAILED|---- Minecraft Crash Report|Exception in thread `"Render thread`"") { $status = "CLIENT FAILED"; break }
         if ($client.HasExited) { $status = "CLIENT EXITED"; break }
+        # a second login sometimes stays on "Connecting" forever: give up after 90 s without the script loading
+        if ($connectAt -lt 0 -and $log -match "ConnectScreen\]: Connecting to") { $connectAt = $t }
+        if ($connectAt -ge 0 -and ($t - $connectAt) -gt 90 -and $log -notmatch "\[AUTOTEST\] loaded") { $status = "CONNECT HANG"; break }
     }
+}
+if ($status -ne "FINISHED") { # never leave a stuck client behind (it would hold the next login)
+    Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -match 'forgeclientuserdev' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 Start-Sleep -Seconds 3
 Write-Output "STATUS: $status after ${t}s"

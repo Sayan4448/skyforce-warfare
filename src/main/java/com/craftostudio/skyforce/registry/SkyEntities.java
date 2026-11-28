@@ -1,6 +1,9 @@
 package com.craftostudio.skyforce.registry;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.bombs.BombEffectEntity;
+import com.craftostudio.skyforce.bombs.HeavyBombEntity;
+import com.craftostudio.skyforce.strike.StrikePlaneEntity;
 import com.craftostudio.skyforce.ground.ArtilleryShellEntity;
 import com.craftostudio.skyforce.heli.FrelonEntity;
 import com.craftostudio.skyforce.weapon.TvMissileEntity;
@@ -92,6 +95,17 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<TvMissileEntity>> TV_MISSILE = ENTITIES.register("tv_missile", () -> EntityType.Builder
             .<TvMissileEntity>of(TvMissileEntity::new, MobCategory.MISC).sized(0.4f, 0.4f).clientTrackingRange(16).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":tv_missile"));
+
+    // V4: special bombs, lingering bomb effects, AI strike plane
+    public static final RegistryObject<EntityType<HeavyBombEntity>> HEAVY_BOMB = ENTITIES.register("heavy_bomb", () -> EntityType.Builder
+            .<HeavyBombEntity>of(HeavyBombEntity::new, MobCategory.MISC).sized(0.6f, 0.6f).clientTrackingRange(20).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":heavy_bomb"));
+    public static final RegistryObject<EntityType<BombEffectEntity>> BOMB_EFFECT = ENTITIES.register("bomb_effect", () -> EntityType.Builder
+            .<BombEffectEntity>of(BombEffectEntity::new, MobCategory.MISC).sized(1.0f, 1.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":bomb_effect"));
+    public static final RegistryObject<EntityType<StrikePlaneEntity>> STRIKE_PLANE = ENTITIES.register("strike_plane", () -> EntityType.Builder
+            .<StrikePlaneEntity>of(StrikePlaneEntity::new, MobCategory.MISC).sized(3.0f, 1.5f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":strike_plane"));
 
     // Jet gun tracer: IA's own BULLET syncs every 10 ticks, too jumpy for 3 b/t jets.
     public static final RegistryObject<EntityType<BulletEntity>> JET_BULLET = ENTITIES.register("jet_bullet", () -> EntityType.Builder

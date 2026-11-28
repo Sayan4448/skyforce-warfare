@@ -27,6 +27,16 @@ public final class SkySounds {
     public static final RegistryObject<SoundEvent> ORBITAL_BEAM = reg("orbital_beam");
     public static final RegistryObject<SoundEvent> ORBITAL_DOME = reg("orbital_dome");
     public static final RegistryObject<SoundEvent> HELI_ROTOR = reg("heli_rotor");
+    // V4 bombs / strikes
+    public static final RegistryObject<SoundEvent> NUKE_BLAST = reg("nuke_blast");
+    public static final RegistryObject<SoundEvent> NAPALM_BURN = reg("napalm_burn");
+    public static final RegistryObject<SoundEvent> THERMOBARIC_BLAST = reg("thermobaric_blast");
+    public static final RegistryObject<SoundEvent> EMP_BURST = reg("emp_burst");
+    public static final RegistryObject<SoundEvent> SINGULARITY_HUM = reg("singularity_hum");
+    public static final RegistryObject<SoundEvent> CRYO_FREEZE = reg("cryo_freeze");
+    public static final RegistryObject<SoundEvent> QUAKE_RUMBLE = reg("quake_rumble");
+    public static final RegistryObject<SoundEvent> SMOKE_HISS = reg("smoke_hiss");
+    public static final RegistryObject<SoundEvent> JET_FLYBY = reg("jet_flyby");
 
     private static RegistryObject<SoundEvent> reg(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(SkyForce.MOD_ID, id)));

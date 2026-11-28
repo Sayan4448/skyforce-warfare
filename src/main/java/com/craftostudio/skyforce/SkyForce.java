@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce;
 
+import com.craftostudio.skyforce.config.SkyClientConfig;
 import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.registry.SkyItems;
@@ -31,6 +32,7 @@ public final class SkyForce {
         SkySounds.SOUNDS.register(bus);
         SkyTabs.TABS.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SkyConfig.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SkyClientConfig.SPEC);
         // IA statics (WeaponRegistry, NetworkHandler...) must NOT be touched here: CONSTRUCT runs mods in parallel.
         bus.addListener(this::commonSetup);
     }

@@ -43,6 +43,7 @@ public final class SkyKeys {
     public static final KeyMapping AFTERBURNER = key("afterburner", GLFW.GLFW_KEY_LEFT_CONTROL);
     public static final KeyMapping CONTROL_MODE = key("control_mode", GLFW.GLFW_KEY_V);    // optional mouse-aim mode
     public static final KeyMapping MINIMAP = key("minimap", GLFW.GLFW_KEY_M);
+    public static final KeyMapping NEXT_BOMB = key("next_bomb", GLFW.GLFW_KEY_N);          // V4: next special bomb type
 
     private static KeyMapping key(String id, int glfwKey) {
         return new KeyMapping("key." + SkyForce.MOD_ID + "." + id, IN_VEHICLE, InputConstants.Type.KEYSYM, glfwKey, CATEGORY);
@@ -105,7 +106,7 @@ public final class SkyKeys {
     }
 
     private static final KeyMapping[] ALL = {FIRE_PRIMARY, FIRE_SECONDARY, NEXT_WEAPON, FLARES, CYCLE_TARGET,
-            AFTERBURNER, CONTROL_MODE, MINIMAP};
+            AFTERBURNER, CONTROL_MODE, MINIMAP, NEXT_BOMB};
 
     private SkyKeys() {}
 }

@@ -13,6 +13,9 @@ public final class SkyConfig {
     public static final ForgeConfigSpec.BooleanValue ORBITAL_BREAK_BLOCKS;
     public static final ForgeConfigSpec.IntValue ORBITAL_MAX_BLOCKS_PER_TICK;
     public static final ForgeConfigSpec.IntValue ORBITAL_COOLDOWN_TICKS;
+    public static final ForgeConfigSpec.IntValue NUKE_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue NUKE_BREAK_BLOCKS;
+    public static final ForgeConfigSpec.BooleanValue NUKE_RADIATION;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -27,6 +30,11 @@ public final class SkyConfig {
         ORBITAL_BREAK_BLOCKS = b.comment("The orbital dome destroys blocks.").define("orbitalBreakBlocks", true);
         ORBITAL_MAX_BLOCKS_PER_TICK = b.comment("Block destruction budget per tick (lag guard).").defineInRange("orbitalMaxBlocksPerTick", 4000, 100, 100000);
         ORBITAL_COOLDOWN_TICKS = b.comment("Cooldown of the orbital remote, in ticks.").defineInRange("orbitalCooldownTicks", 600, 0, 72000);
+        b.pop();
+        b.push("bombs");
+        NUKE_RADIUS = b.comment("Destruction radius of the nuclear bomb, in blocks.").defineInRange("nukeRadius", 40, 8, 96);
+        NUKE_BREAK_BLOCKS = b.comment("The nuclear bomb destroys blocks.").define("nukeBreakBlocks", true);
+        NUKE_RADIATION = b.comment("The nuclear bomb leaves a radioactive zone for a while.").define("nukeRadiation", true);
         b.pop();
         SPEC = b.build();
     }

@@ -14,5 +14,14 @@
   "orbital_charge": { "subtitle": "skyforce.subtitle.orbital_charge", "sounds": [{ "name": "skyforce:orbital_charge" }] },
   "orbital_beam": { "subtitle": "skyforce.subtitle.orbital_beam", "sounds": [{ "name": "skyforce:orbital_beam" }] },
   "orbital_dome": { "subtitle": "skyforce.subtitle.orbital_dome", "sounds": [{ "name": "skyforce:orbital_dome", "stream": true }] },
-  "heli_rotor": { "subtitle": "skyforce.subtitle.heli_rotor", "sounds": [{ "name": "skyforce:heli_rotor", "stream": true }] }
+  "heli_rotor": { "subtitle": "skyforce.subtitle.heli_rotor", "sounds": [{ "name": "skyforce:heli_rotor", "stream": true }] },
+  "nuke_blast": { "subtitle": "skyforce.subtitle.nuke_blast", "sounds": [{ "name": "skyforce:nuke_blast", "stream": true, "attenuation_distance": 512 }] },
+  "napalm_burn": { "subtitle": "skyforce.subtitle.napalm_burn", "sounds": [{ "name": "skyforce:napalm_burn", "attenuation_distance": 64 }] },
+  "thermobaric_blast": { "subtitle": "skyforce.subtitle.thermobaric_blast", "sounds": [{ "name": "skyforce:thermobaric_blast", "attenuation_distance": 128 }] },
+  "emp_burst": { "subtitle": "skyforce.subtitle.emp_burst", "sounds": [{ "name": "skyforce:emp_burst", "attenuation_distance": 96 }] },
+  "singularity_hum": { "subtitle": "skyforce.subtitle.singularity_hum", "sounds": [{ "name": "skyforce:singularity_hum", "attenuation_distance": 96 }] },
+  "cryo_freeze": { "subtitle": "skyforce.subtitle.cryo_freeze", "sounds": [{ "name": "skyforce:cryo_freeze", "attenuation_distance": 64 }] },
+  "quake_rumble": { "subtitle": "skyforce.subtitle.quake_rumble", "sounds": [{ "name": "skyforce:quake_rumble", "attenuation_distance": 128 }] },
+  "smoke_hiss": { "subtitle": "skyforce.subtitle.smoke_hiss", "sounds": [{ "name": "skyforce:smoke_hiss", "attenuation_distance": 48 }] },
+  "jet_flyby": { "subtitle": "skyforce.subtitle.jet_flyby", "sounds": [{ "name": "skyforce:jet_flyby", "attenuation_distance": 160 }] }
 }

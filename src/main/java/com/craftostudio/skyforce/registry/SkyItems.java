@@ -23,8 +23,14 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import com.craftostudio.skyforce.bombs.BombItem;
+import com.craftostudio.skyforce.bombs.BombType;
+import com.craftostudio.skyforce.strike.AirstrikeRemoteItem;
+
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public final class SkyItems {
@@ -101,6 +107,17 @@ public final class SkyItems {
             new Item.Properties().durability(16).rarity(Rarity.RARE)));
     public static final RegistryObject<Item> STRIKE_REMOTE = reg("strike_remote", () -> new StrikeRemoteItem(
             new Item.Properties().durability(8).rarity(Rarity.EPIC)));
+
+    // V4: 12 special bombs (ammo for bomb racks and the airstrike remote) + airstrike remote
+    public static final Map<BombType, RegistryObject<Item>> BOMBS = new EnumMap<>(BombType.class);
+    static {
+        for (BombType type : BombType.values()) {
+            Rarity rarity = type == BombType.NUKE || type == BombType.SINGULARITY ? Rarity.EPIC : Rarity.UNCOMMON;
+            BOMBS.put(type, reg(type.id(), () -> new BombItem(new Item.Properties().stacksTo(type == BombType.NUKE ? 1 : 8).rarity(rarity), type)));
+        }
+    }
+    public static final RegistryObject<Item> AIRSTRIKE_REMOTE = reg("airstrike_remote", () -> new AirstrikeRemoteItem(
+            new Item.Properties().durability(12).rarity(Rarity.EPIC)));
 
     private static Item.Properties vehicle() { return new Item.Properties().stacksTo(1); }
     private static Item.Properties single() { return new Item.Properties().stacksTo(1); }

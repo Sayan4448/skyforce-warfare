@@ -1,0 +1,1 @@
+summon skyforce:rhino 10 -60 4 {Tags:["tank"],Rotation:[200f,0f],Fuel0:1000,Inventory:[{Slot:2b,id:"minecraft:coal_block",Count:64b},{Slot:3b,id:"skyforce:tank_shell",Count:32b},{Slot:4b,id:"minecraft:gunpowder",Count:64b}]}

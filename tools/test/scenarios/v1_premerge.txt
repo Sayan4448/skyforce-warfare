@@ -1,0 +1,65 @@
+# V1 pre-fix smoke: spawn armed vehicles, take off, weapons
+wait 40
+cmd gamemode creative
+cmd kill @e[type=!player]
+cmd tp @s 0 -59 -16 0 12
+cmd summon skyforce:faucon 0 -60 12 {Tags:["jet"],Rotation:[0f,0f],Fuel0:1000,Inventory:[{Slot:0b,id:"skyforce:jet_gun",Count:1b},{Slot:1b,id:"skyforce:missile_pod",Count:1b},{Slot:2b,id:"skyforce:bomb_rack",Count:1b},{Slot:6b,id:"minecraft:coal_block",Count:64b},{Slot:7b,id:"minecraft:gunpowder",Count:64b},{Slot:8b,id:"skyforce:missile",Count:16b},{Slot:9b,id:"skyforce:bomb",Count:16b}]}
+cmd summon skyforce:rhino 10 -60 4 {Tags:["tank"],Rotation:[200f,0f],Fuel0:1000,Inventory:[{Slot:2b,id:"minecraft:coal_block",Count:64b},{Slot:3b,id:"skyforce:tank_shell",Count:32b},{Slot:4b,id:"minecraft:gunpowder",Count:64b}]}
+cmd summon skyforce:mule -10 -60 4 {Tags:["jeep"],Rotation:[160f,0f]}
+cmd summon minecraft:cow 0 -60 90
+wait 60
+hud off
+shot v1a_overview
+cmd tp @s 6 -58 6 135 15
+wait 10
+shot v1a_jet_close
+cmd tp @s 4 -58 -4 -40 20
+wait 10
+shot v1a_tank_close
+cmd tp @s -4 -58.5 -2 30 15
+wait 10
+shot v1a_jeep_close
+hud on
+cmd ride @s mount @e[tag=jet,limit=1]
+wait 30
+persp 3
+look 0 5
+wait 10
+shot v1b_jet_seated
+pos
+key jump down
+wait 80
+pos
+shot v1b_rolling
+look 0 -12
+wait 60
+pos
+shot v1b_climb
+key sprint down
+wait 40
+pos
+shot v1b_afterburner
+key sprint up
+look 0 8
+wait 20
+key attack down
+burst v1c_gun 4 4
+wait 20
+key attack up
+key use down
+wait 40
+burst v1c_missile 4 5
+wait 20
+key use up
+press key.skyforce.next_weapon
+wait 10
+key use down
+wait 25
+key use up
+burst v1c_bomb 5 6
+wait 40
+pos
+persp 1
+shot v1d_cockpit
+wait 10
+quit

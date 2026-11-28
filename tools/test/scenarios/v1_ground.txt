@@ -1,0 +1,60 @@
+# V1 visual: three vehicles on the ground, tank + jeep drive and fire
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_jet
+cmd function sft:spawn_tank
+cmd function sft:spawn_jeep
+cmd tp @s 0 -58 -14 0 12
+wait 60
+hud off
+shot g_overview
+cmd tp @s 6 -58.5 6 135 15
+wait 10
+shot g_jet_close
+cmd tp @s 4 -58.5 -4 -40 18
+wait 10
+shot g_tank_close
+cmd tp @s -4 -58.5 -2 35 15
+wait 10
+shot g_jeep_close
+hud on
+cmd ride @s mount @e[tag=tank,limit=1]
+wait 30
+persp 3
+look 0 10
+wait 15
+shot g_tank_seated
+pos
+look 90 5
+wait 30
+shot g_turret_left
+key forward down
+wait 60
+pos
+shot g_tank_drive
+key forward up
+look 0 5
+wait 20
+key attack down
+wait 4
+key attack up
+burst g_cannon 4 3
+wait 30
+key use down
+burst g_mg 3 4
+wait 15
+key use up
+press key.mount.dismount
+cmd ride @s dismount
+wait 10
+cmd ride @s mount @e[tag=jeep,limit=1]
+wait 30
+key forward down
+key left down
+wait 40
+pos
+shot g_jeep_turn
+key left up
+key forward up
+wait 10
+quit

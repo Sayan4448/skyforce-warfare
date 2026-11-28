@@ -30,6 +30,13 @@ if (-not (Test-Rcon)) {
     Write-Output "server ready after ${t}s"
     python tools\test\rcon.py test "gamerule doDaylightCycle false" "gamerule doWeatherCycle false" "gamerule doMobSpawning false" "time set 6000" "weather clear" "setworldspawn 0 -60 0" | Out-Null
 }
+# test scene functions (function sft:...) -- commands typed by the client are capped at 256 chars
+$dp = "run\world\datapacks\sft"
+if (Test-Path run\world) {
+    Remove-Item -Recurse -Force $dp -ErrorAction SilentlyContinue
+    Copy-Item -Recurse tools\test\datapack $dp
+    python tools\test\rcon.py test "reload" | Out-Null
+}
 if ($Rcon.Count -gt 0) { python tools\test\rcon.py test @Rcon }
 
 New-Item -ItemType Directory -Force run-client\screenshots | Out-Null

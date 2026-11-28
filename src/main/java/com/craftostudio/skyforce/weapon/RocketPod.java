@@ -96,7 +96,8 @@ public class RocketPod extends SkyWeapon {
     private void fireOne(long now) {
         ServerPlayer gunner = salvoGunner;
         VehicleEntity vehicle = getEntity();
-        boolean manned = gunner != null && gunner.isAlive() && !vehicle.isRemoved() && vehicle.getGunner(getGunnerOffset()) == gunner;
+        boolean manned = gunner != null && gunner.isAlive() && !vehicle.isRemoved() && vehicle.getGunner(getGunnerOffset()) == gunner
+                && !com.craftostudio.skyforce.bombs.EmpEffect.isDisabled(vehicle); // an EMP mid-salvo stops the ripple
         if (!manned || !spentAmmo(AMMO, 1)) {
             endSalvo();
             return;

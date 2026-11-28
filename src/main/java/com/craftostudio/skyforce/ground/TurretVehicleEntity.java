@@ -236,7 +236,7 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
 
     /** Server: a fire request from {@link GroundFireMessage}. Only the gunner may fire; the guns check rate and ammo. */
     public final void serverFire(ServerPlayer player, boolean primary) {
-        if (getGunner(0) == player && !isRemoved()) {
+        if (getGunner(0) == player && !isRemoved() && !com.craftostudio.skyforce.bombs.EmpEffect.isDisabled(this)) {
             pullTrigger(player, primary);
         }
     }

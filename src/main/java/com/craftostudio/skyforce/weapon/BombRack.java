@@ -126,7 +126,7 @@ public class BombRack extends SkyWeapon {
             return;
         }
         if (!(getEntity() instanceof InventoryVehicleEntity vehicle) || !canRelease(gunner)) return;
-        boolean creative = vehicle.isPilotCreative();
+        boolean creative = gunner.getAbilities().instabuild; // the player who drops, not the pilot (free bombs only for him)
         int wanted = BombChoice.stored(vehicle);
         int choice = BombChoice.resolve(wanted, BombChoice.count(vehicle), creative);
         if (choice < 0) {

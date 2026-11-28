@@ -224,7 +224,14 @@ public final class Targeting {
     public static boolean validClaim(VehicleEntity vehicle, Entity target, Player player) {
         if (!isTargetable(vehicle, target, player)) return false;
         double angle = angleTo(vehicle, target, LOCK_RANGE * 1.25);
-        return !Double.isNaN(angle) && angle <= SERVER_CONE_DEGREES && hasLineOfSight(vehicle, target);
+        return !Double.isNaN(angle) && angle <= SERVER_CONE_DEGREES && hasLineOfSight(vehicle, target) && !inSmoke(vehicle, target);
+    }
+
+    /** Smoke bomb screen: a target inside a smoke zone, or seen through one, cannot be locked (both sides). */
+    public static boolean inSmoke(Entity vehicle, Entity target) {
+        Vec3 to = center(target);
+        return com.craftostudio.skyforce.bombs.SmokeZones.blocksLock(vehicle.level(), to)
+                || com.craftostudio.skyforce.bombs.SmokeZones.blocksSight(vehicle.level(), center(vehicle), to);
     }
 
     // ---- server track store ----

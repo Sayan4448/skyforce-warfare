@@ -315,5 +315,12 @@
   "config.skyforce.cinematic_airstrike": "Airstrike cinematic",
   "config.skyforce.cinematic_airstrike.tooltip": "The caller watches the plane arrive, the bomb fall and the impact.",
   "config.skyforce.screen_shake": "Screen shake",
-  "config.skyforce.screen_shake.tooltip": "The camera shakes near big explosions."
+  "config.skyforce.screen_shake.tooltip": "The camera shakes near big explosions.",
+  "tooltip.skyforce.bomb.use": "Ammo for the bomb rack (aircraft inventory). Aboard: N or the mouse wheel picks the bomb type.",
+  "message.skyforce.bomb.away": "%s away!",
+  "hud.skyforce.emp": "EMP: ENGINES AND WEAPONS DOWN (%s s)",
+  "hud.skyforce.emp.short": "EMP: systems down %s s",
+  "hud.skyforce.bomb.empty": "empty",
+  "hud.skyforce.bomb.next": "%s / wheel: next bomb (%s types)",
+  "message.skyforce.bomb.empty": "%s: none left, pick another bomb"
 }

@@ -369,7 +369,7 @@ public final class WeaponInput {
         for (int i : order) {
             if (result.size() >= MAX_CANDIDATES) break;
             Entity e = inCone.get(i);
-            if (Targeting.hasLineOfSight(vehicle, e)) result.add(e);
+            if (Targeting.hasLineOfSight(vehicle, e) && !Targeting.inSmoke(vehicle, e)) result.add(e);
         }
         return result;
     }

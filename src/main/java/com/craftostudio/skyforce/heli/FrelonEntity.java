@@ -189,8 +189,8 @@ public class FrelonEntity extends Rotorcraft implements CockpitView {
     }
 
     private float rotorTarget() {
-        if (getEngineTarget() <= 0.0f || isUnderWater()) {
-            return 0.0f;
+        if (getEngineTarget() <= 0.0f || isUnderWater() || com.craftostudio.skyforce.bombs.EmpEffect.isDisabled(this)) {
+            return 0.0f; // EMP: the rotor lift is not engine power, so cut it here too
         }
         return getEngineTarget() * Mth.sqrt(Mth.clamp(getFuelUtilization(), 0.0f, 1.0f));
     }

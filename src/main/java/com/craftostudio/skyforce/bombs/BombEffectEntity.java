@@ -81,6 +81,12 @@ public class BombEffectEntity extends Entity {
         }
     }
 
+    /** Owner/radius NBT decides who gets blamed and how big it blows: only ops may set it (spawn eggs, item NBT). */
+    @Override
+    public boolean onlyOpCanSetNbt() {
+        return true;
+    }
+
     @Override
     protected void defineSynchedData() {
         entityData.define(DATA_TYPE, 0);

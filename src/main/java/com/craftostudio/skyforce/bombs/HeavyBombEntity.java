@@ -41,6 +41,12 @@ public class HeavyBombEntity extends FallingOrdnance {
         return bomb;
     }
 
+    /** Owner/type NBT decides who gets blamed and how big it blows: only ops may set it (spawn eggs, item NBT). */
+    @Override
+    public boolean onlyOpCanSetNbt() {
+        return true;
+    }
+
     @Override
     protected void defineSynchedData() {
         entityData.define(TYPE, 0);

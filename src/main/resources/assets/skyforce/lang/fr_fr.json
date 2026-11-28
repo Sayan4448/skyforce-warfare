@@ -315,5 +315,12 @@
   "config.skyforce.cinematic_airstrike": "Cinématique de la frappe aérienne",
   "config.skyforce.cinematic_airstrike.tooltip": "Celui qui appelle la frappe voit l'avion arriver, la bombe tomber et l'impact.",
   "config.skyforce.screen_shake": "Tremblement de l'écran",
-  "config.skyforce.screen_shake.tooltip": "La caméra tremble près des grosses explosions."
+  "config.skyforce.screen_shake.tooltip": "La caméra tremble près des grosses explosions.",
+  "tooltip.skyforce.bomb.use": "Munition du pylône à bombes (inventaire de l'avion). À bord : N ou la molette choisit le type de bombe.",
+  "message.skyforce.bomb.away": "%s larguée !",
+  "hud.skyforce.emp": "IEM : MOTEURS ET ARMES HORS SERVICE (%s s)",
+  "hud.skyforce.emp.short": "IEM : systèmes HS %s s",
+  "hud.skyforce.bomb.empty": "vide",
+  "hud.skyforce.bomb.next": "%s / molette : bombe suivante (%s types)",
+  "message.skyforce.bomb.empty": "%s : plus en stock, choisissez une autre bombe"
 }

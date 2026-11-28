@@ -57,6 +57,7 @@ public class SkyFireMessage extends Message {
         if (!(weapons.get(index) instanceof SkyWeapon weapon)) return;
         // Same gunner rule as IA's clientFireWeapons: the weapon belongs to getGunner(its offset).
         if (vehicle.getGunner(weapon.getGunnerOffset()) != sender) return;
+        if (com.craftostudio.skyforce.bombs.EmpEffect.isDisabled(vehicle)) return; // EMP: weapons dead for its duration
 
         Vector3f dir = new Vector3f(x, y, z);
         boolean valid = Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z) && dir.lengthSquared() > 1.0e-6f;

@@ -5,7 +5,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
-/** c2s: the tank gunner pulls a trigger. The server picks the direction from the turret and checks everything. */
+/**
+ * c2s: the gunner of a turret vehicle (Rhino, Hydre, Taureau) pulls a trigger: true = left click (main gun).
+ * It carries no direction and no target: the server aims from its own turret state, and checks the gunner, the rate,
+ * the reload, the ammo and the lock itself.
+ */
 public class GroundFireMessage extends Message {
     private final boolean mainGun;
 
@@ -24,8 +28,8 @@ public class GroundFireMessage extends Message {
 
     @Override
     public void receive(Player player) {
-        if (player instanceof ServerPlayer sender && sender.isAlive() && sender.getVehicle() instanceof RhinoEntity tank) {
-            tank.serverFire(sender, mainGun);
+        if (player instanceof ServerPlayer sender && sender.isAlive() && sender.getVehicle() instanceof TurretVehicleEntity vehicle) {
+            vehicle.serverFire(sender, mainGun); // gunner check inside
         }
     }
 }

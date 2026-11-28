@@ -1,7 +1,15 @@
 """Pixel decals projected in world space onto model faces (original SkyForce insignia, numbers)."""
 from materials import hx
 
-PAL = {"W": hx("f2f2ec"), "N": hx("1c2f59"), "Y": hx("f0c23a"), "O": hx("1a1c1f")}
+PAL = {"W": hx("f2f2ec"), "N": hx("1c2f59"), "Y": hx("f0c23a"), "O": hx("1a1c1f"),
+       # V2 low-visibility greys (stealth jet), warning red
+       "g": hx("7d858d"), "d": hx("2a2f35"), "m": hx("4c535b"), "R": hx("b0201a")}
+LOWVIS = {"W": "g", "N": "d", "Y": "m", "O": "d"}
+
+
+def recolor(bitmap, mapping):
+    """Same bitmap with palette letters swapped (e.g. LOWVIS for a low-visibility roundel)."""
+    return ["".join(mapping.get(ch, ch) for ch in row) for row in bitmap]
 
 # SkyForce roundel: navy disc, white ring, yellow falcon chevron. Original design, no national colours.
 ROUNDEL_11 = [

@@ -5,6 +5,7 @@ track_0..3 are root groups holding the same track geometry with links shifted by
 """
 from sfspec import Model
 from decals import decal, ROUNDEL_9, text_bitmap
+from specs.parts import track_frames
 
 TRACK = {"y": (0.0, 13.0), "zb": (-30.0, 30.0), "zt": (-36.0, 36.0),
          "wheels": [(-24, 6.5, 4.5), (-12, 6.5, 4.5), (0, 6.5, 4.5), (12, 6.5, 4.5), (24, 6.5, 4.5),
@@ -39,10 +40,7 @@ def models():
     hull.box("toolbox", (18.5, 21.6, -32), (23.5, 24.6, -16), "army", faces={"down": None}, mirror=True)
 
     # tracks: 4 animation frames, each a root group with both sides
-    for k in range(4):
-        g = m.group(f"track_{k}", (0, 6.5, 0))
-        g.taper_y(f"track_{k}", (17, 24, -30, 30, 0), (17, 24, -36, 36, 13), "track",
-                  faces={"west": None}, params=dict(TRACK, frame=k), mirror=True)
+    track_frames(m, 17, 24, TRACK["y"][1], TRACK["zb"], TRACK["zt"], TRACK["wheels"], 6.5)
 
     # turret (yaw about its pivot), barrel (pitch), roof machine gun
     tur = m.group("turret", (0, 21.6, -3.2))

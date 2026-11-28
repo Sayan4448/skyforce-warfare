@@ -1,4 +1,4 @@
-"""Montage of every Blender preview and item icon (x8), labelled.
+"""Montage of every Blender preview (V1 + V2) and item icon (x8), labelled.
 
 Writes docs/previews/contact_sheet.png and docs/previews/icons_x8.png.
 """
@@ -11,12 +11,20 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 PREV = os.path.join(REPO, "docs", "previews")
 ITEMS = os.path.join(REPO, "src", "main", "resources", "assets", "skyforce", "textures", "item")
 
-VEHICLES = ["faucon", "rhino", "mule"]
+VEHICLES = [("V1", ["faucon", "rhino", "mule"]), ("V2", ["gerfaut", "marteau", "corbeau", "hydre", "taureau"])]
+ARMED = ["faucon", "gerfaut", "marteau", "corbeau"]
 SMALL = ["jet_gun", "missile_pod", "bomb_rack", "flare_launcher", "missile_projectile", "bomb_projectile",
-         "shell_projectile", "orbital_satellite"]
+         "shell_projectile", "orbital_satellite",
+         # V2
+         "rocket_pod", "heavy_gun", "cluster_bomb_rack", "orbital_beacon_rack", "rocket_projectile",
+         "bomblet_projectile", "beacon_projectile", "artillery_shell_projectile", "cluster_bomb_projectile"]
 ICONS = ["faucon", "rhino", "mule", "jet_gun", "missile_pod", "bomb_rack", "flare_launcher", "missile", "bomb",
          "tank_shell", "flare_cartridge", "jet_engine", "armor_plate", "tank_track", "wheel", "targeting_computer",
-         "orbital_core", "orbital_remote"]
+         "orbital_core", "orbital_remote",
+         # V2
+         "gerfaut", "marteau", "corbeau", "hydre", "taureau", "rocket_pod", "heavy_gun", "cluster_bomb_rack",
+         "orbital_beacon_rack", "rocket", "cluster_bomb", "orbital_beacon", "artillery_shell", "stealth_panel",
+         "radar_unit", "howitzer_barrel"]
 BG = (34, 38, 46)
 FG = (230, 232, 236)
 DIM = (150, 156, 168)
@@ -35,7 +43,7 @@ def thumb(path, w, h):
     return im
 
 
-def icons_sheet(cols=6, scale=8):
+def icons_sheet(cols=9, scale=8):
     cell = 16 * scale + 24
     rows = (len(ICONS) + cols - 1) // cols
     img = Image.new("RGB", (cols * cell + 24, rows * (cell + 22) + 24), BG)
@@ -66,24 +74,39 @@ def main():
     W = 1600
     title, sub = font(30), font(18)
     vw, vh = 380, 285
+    aw, ah = 380, 285
     sw, sh = 190, 143
     icons = icons_sheet()
     icons.save(os.path.join(PREV, "icons_x8.png"))
-    rows = [(v, v, ("front34", "rear34", "side", "top")) for v in VEHICLES]
-    if os.path.exists(os.path.join(PREV, "faucon_armed_front34.png")):
-        rows.insert(1, ("faucon_armed", "faucon arme (canon, 2 missiles, bombe aux points d'emport)", ("front34", "side")))
-    H = 70 + len(rows) * (vh + 34) + 2 * (sh + 30) + 50 + icons.height + 20
+    armed = [j for j in ARMED if os.path.exists(os.path.join(PREV, f"{j}_armed_front34.png"))]
+    n_veh = sum(len(v) for _, v in VEHICLES)
+    H = (70 + len(VEHICLES) * 40 + n_veh * (vh + 34) + 40 + ((len(armed) + 1) // 2) * (ah + 34)
+         + 40 + ((len(SMALL) + 3) // 4) * (sh + 30) + 50 + icons.height + 20)
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.text((20, 18), "SkyForce Warfare V1 - modeles Blender (style cubique) et icones", fill=FG, font=title)
+    d.text((20, 18), "SkyForce Warfare V1 + V2 - modeles Blender (style cubique) et icones", fill=FG, font=title)
     y = 70
-    for v, label, views in rows:
-        d.text((20, y), label, fill=FG, font=sub)
-        for k, view in enumerate(views):
-            img.paste(thumb(os.path.join(PREV, f"{v}_{view}.png"), vw, vh), (20 + k * (vw + 10), y + 24))
-        y += vh + 34
-    for row in (SMALL[:4], SMALL[4:]):
-        for k, m in enumerate(row):
+    for version, vehicles in VEHICLES:
+        d.text((20, y + 6), f"Vehicules {version}", fill=FG, font=font(24))
+        y += 40
+        for v in vehicles:
+            d.text((20, y), v, fill=FG, font=sub)
+            for k, view in enumerate(("front34", "rear34", "side", "top")):
+                img.paste(thumb(os.path.join(PREV, f"{v}_{view}.png"), vw, vh), (20 + k * (vw + 10), y + 24))
+            y += vh + 34
+    d.text((20, y + 6), "Avions armes (modeles d'armes aux points d'emport du contrat)", fill=FG, font=font(24))
+    y += 40
+    for r in range(0, len(armed), 2):
+        for c, j in enumerate(armed[r:r + 2]):
+            x = 20 + c * 2 * (aw + 10)
+            d.text((x, y), f"{j} arme", fill=FG, font=sub)
+            for k, view in enumerate(("front34", "side")):
+                img.paste(thumb(os.path.join(PREV, f"{j}_armed_{view}.png"), aw, ah), (x + k * (aw + 10), y + 24))
+        y += ah + 34
+    d.text((20, y + 6), "Armes et projectiles (V1 puis V2)", fill=FG, font=font(24))
+    y += 40
+    for r in range(0, len(SMALL), 4):
+        for k, m in enumerate(SMALL[r:r + 4]):
             x = 20 + k * 2 * (sw + 5)
             d.text((x, y), m, fill=DIM, font=font(15))
             img.paste(thumb(os.path.join(PREV, f"{m}_front34.png"), sw, sh), (x, y + 20))
@@ -92,7 +115,7 @@ def main():
     d.text((20, y + 10), "Icones d'objets 16x16 (x8)", fill=FG, font=sub)
     img.paste(icons, (20, y + 40))
     img.save(os.path.join(PREV, "contact_sheet.png"), optimize=True)
-    print("contact sheet:", os.path.join(PREV, "contact_sheet.png"))
+    print("contact sheet:", os.path.join(PREV, "contact_sheet.png"), img.size)
 
 
 if __name__ == "__main__":

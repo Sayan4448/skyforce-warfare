@@ -41,6 +41,19 @@ RAMPS = {k: [hx(c) for c in v] for k, v in {
     "gold": ["5a3d08", "7a560c", "9c7212", "bd8f1c", "d9ad2c", "f0cb50"],
     "solar": ["0a1430", "10204a", "172e66", "1f3e82", "2a529e", "3a6abb"],
     "screen_green": ["06200e", "0a3317", "0f4a22", "15652f", "1f8540", "2fa855"],
+    # V2: bluish two-tone air superiority grey (Gerfaut)
+    "eagle_light": ["56616d", "707c88", "8a96a2", "a0abb6", "b6c0ca", "cbd3db"],
+    "eagle_dark": ["38424e", "4a5562", "5c6875", "6e7b88", "818e9b", "95a1ad"],
+    # V2: three-tone wraparound ground-attack camo (Marteau)
+    "lizard_green": ["1f2e20", "2a3d2b", "354c36", "415b41", "4e6b4d", "5c7b5a"],
+    "lizard_green2": ["34452a", "405434", "4c633d", "597347", "668351", "74935c"],
+    "lizard_grey": ["2f3337", "3b4045", "484d53", "565c62", "646a71", "737a81"],
+    # V2: radar-absorbent charcoal (Corbeau)
+    "stealth": ["23272c", "2b3035", "34393f", "3d434a", "474e56", "525a63"],
+    # V2: desert scheme (Taureau)
+    "sand": ["6b5a3a", "837047", "9b8655", "b19b64", "c5af75", "d6c289"],
+    "copper": ["4a2412", "66321a", "824222", "9c5530", "b66a3e", "cc8252"],
+    "beacon": ["5a0606", "8a0c0c", "c01414", "ea2a20", "ff6448", "ffb49a"],
 }.items()}
 
 
@@ -165,10 +178,10 @@ def simple(ramp, base, gr=0.3, bev=True, panels=None):
 def jet(ctx):
     p = ctx.params
     if ctx.face == "down":
-        ramp, base = "jet_belly", 2
+        ramp, base = p.get("belly", "jet_belly"), 2
     else:
         z = fbm(ctx.P, p.get("camo_scale", 22.0), ctx.seed, 2)
-        ramp, base = ("jet_dark", 3) if z > p.get("camo_cut", 0.56) else ("jet_light", 3)
+        ramp, base = (p.get("dark", "jet_dark"), 3) if z > p.get("camo_cut", 0.56) else (p.get("light", "jet_light"), 3)
     idx = base + grain(ctx, 0.16) + bevel(ctx) + panel(ctx, p.get("panels", []))
     return pick(ramp, idx)
 
@@ -176,13 +189,14 @@ def jet(ctx):
 def army(ctx):
     """Olive paint with optional 3-tone camo, edge wear and dirt near the ground."""
     p = ctx.params
-    ramp, base = "olive", 3
+    desert = p.get("scheme") == "desert"
+    ramp, base = ("sand", 3) if desert else ("olive", 3)
     if p.get("camo"):
         z = fbm(ctx.P, p.get("camo_scale", 20.0), ctx.seed + 5, 2)
         if z > 0.67:
-            ramp, base = "olive_dark", 2
+            ramp, base = ("brown", 3) if desert else ("olive_dark", 2)
         elif z < 0.33:
-            ramp, base = "brown", 3
+            ramp, base = ("olive", 3) if desert else ("brown", 3)
     elif p.get("tone"):
         z = fbm(ctx.P, 30.0, ctx.seed + 9, 1)
         base = 3 if z > 0.45 else 2
@@ -368,7 +382,7 @@ def _running_gear(ctx, p):
             if r < wr * 0.22:
                 return pick("frame", 3)
             if r < wr * 0.6:
-                return pick("olive", 3 + (1 if (y - wy) > 0 else 0) + grain(ctx, 0.2))
+                return pick(p.get("hub", "olive"), 3 + (1 if (y - wy) > 0 else 0) + grain(ctx, 0.2))
             return pick("rubber", 4 + (1 if (y - wy) > 0 and (z - wz) < 0 else 0))
     return pick("track", 0 + (1 if grain(ctx, 0.3) > 0 else 0))
 
@@ -419,6 +433,8 @@ def tube(ctx):
         if z0 <= ctx.P[2] < z1:
             ramp, base = bramp, 3
     idx = base + grain(ctx, 0.25) + bevel(ctx)
+    if p.get("seam") and ctx.face in ("up", "down") and abs(ctx.P[0] - p.get("seam_x", 0.0)) < 0.5:
+        idx -= 2  # clamshell split line of a dispenser
     return pick(ramp, idx)
 
 
@@ -451,6 +467,124 @@ def tubes(ctx):
 
 def hazard(ctx):
     return pick("yellow", 4) if ((ctx.i + ctx.j) // 2) % 2 else pick("frame", 1)
+
+
+# ---------------------------------------------------------------------------
+# V2 painters
+# ---------------------------------------------------------------------------
+def camo3(ctx):
+    """Three-tone wraparound camo (dark green / grey / medium green), world-space patches."""
+    p = ctx.params
+    z = fbm(ctx.P, p.get("camo_scale", 18.0), ctx.seed + 13, 2)
+    if z > p.get("cut_hi", 0.56):
+        ramp, base = "lizard_green", 3
+    elif z < p.get("cut_lo", 0.44):
+        ramp, base = "lizard_grey", 3
+    else:
+        ramp, base = "lizard_green2", 3
+    idx = base + grain(ctx, 0.18) + bevel(ctx) + panel(ctx, p.get("panels", []))
+    if wear(ctx, p.get("wear", 0.12)):
+        return pick("lizard_grey", 4 + grain(ctx, 0.4, 2))
+    return pick(ramp, idx)
+
+
+def stealth(ctx):
+    """Charcoal radar-absorbent skin: faint mottling and seams parallel to the planform edges."""
+    p = ctx.params
+    idx = 2 + grain(ctx, 0.12) + bevel(ctx)
+    z = fbm(ctx.P, 14.0, ctx.seed + 3, 2)
+    if z > 0.62:
+        idx += 1
+    elif z < 0.36:
+        idx -= 1
+    if ctx.face in ("up", "down"):
+        s1 = ctx.P[2] + p.get("slope", 0.65) * abs(ctx.P[0])
+        s2 = ctx.P[2] - p.get("slope", 0.65) * abs(ctx.P[0])
+        if math.floor(s1) % 18 == 0 or math.floor(s2) % 26 == 0:
+            idx -= 1
+    return pick("stealth", idx)
+
+
+def cockpit_windows(ctx):
+    """Stealth skin with a row of four dark windows near the front end of an upward face."""
+    p = ctx.params
+    if ctx.face == "up":
+        x, z = ctx.P[0], ctx.P[2]
+        z1 = p.get("win_z1", 0.0)
+        depth = p.get("win_depth", 5.0)
+        if z1 - depth <= z < z1:
+            for x0, x1 in p.get("win_x", [(-8, -5), (-4, -1), (1, 4), (5, 8)]):
+                if x0 <= x < x1:
+                    if (x * 0.9 + z * 1.1) % 7.0 < 1.0:
+                        return hx("7f9fb4")
+                    return hx(["142231", "1b3042", "243e54"][min(2, int((z1 - z) / depth * 3))])
+    return stealth(ctx)
+
+
+def dish(ctx):
+    """Radar antenna: light grey mesh on the emitting face (params front), ribbed steel back."""
+    if ctx.face == ctx.params.get("front", "south"):
+        if edge_dist(ctx) == 0:
+            return pick("steel", 2)
+        cx, cy = (ctx.w - 1) / 2, (ctx.h - 1) / 2
+        if abs(ctx.i - cx) < 0.6 and abs(ctx.j - cy) < 0.6:
+            return pick("frame", 1)  # feed
+        if ctx.i % 3 == 0 or ctx.j % 3 == 0:
+            return pick("white", 2)
+        return pick("white", 4 + grain(ctx, 0.2))
+    rib = 1 if ctx.i % 4 == 0 else 0
+    return pick("steel", 2 + bevel(ctx) + grain(ctx, 0.3) - rib)
+
+
+def cells(ctx):
+    """Rocket pod face: six launch tubes in a ring (rocket tips glinting inside), olive rim."""
+    p = ctx.params
+    cx, cy = (ctx.w - 1) / 2, (ctx.h - 1) / 2
+    R, r = p.get("ring", 2.6), p.get("hole", 1.25)
+    best = 9.0
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        best = min(best, math.hypot(ctx.i - cx - R * math.cos(a), ctx.j - cy - R * math.sin(a)))
+    if best < r * 0.45:
+        return pick("white", 3)  # rocket nose
+    if best < r:
+        return pick("frame", 0)
+    if best < r + 0.6:
+        return pick("frame", 3)
+    if math.hypot(ctx.i - cx, ctx.j - cy) < 0.8:
+        return pick("gunmetal", 2)
+    return pick(p.get("rim", "olive"), 3 + bevel(ctx) + grain(ctx, 0.25))
+
+
+def brake(ctx):
+    """Muzzle brake side: dark vent slots across the length."""
+    if edge_dist(ctx) == 0:
+        return pick("metal", 1 + bevel(ctx))
+    if ctx.i % 3 == 1:
+        return pick("frame", 0)
+    return pick("metal", 2 + grain(ctx, 0.3))
+
+
+def fan(ctx):
+    """Turbofan face seen through the intake: lip, dark duct, spinner and blades."""
+    cx, cy = (ctx.w - 1) / 2, (ctx.h - 1) / 2
+    dx, dy = ctx.i - cx, ctx.j - cy
+    r = math.hypot(dx, dy) / max(1.0, min(ctx.w, ctx.h) / 2)
+    if r > 0.92 or edge_dist(ctx) == 0:
+        return pick("metal", 3 + bevel(ctx))
+    if r < 0.24:
+        return pick("steel", 4 if dx + dy < 0 else 2)
+    blade = (math.atan2(dy, dx) / (2 * math.pi) * 9 + r * 1.2) % 1.0
+    return pick("gunmetal", 3 if blade < 0.45 else 1)
+
+
+def beacon_light(ctx):
+    """Glowing red beacon lamp: hot centre, red rim (flat tones, rendered bright)."""
+    cx, cy = (ctx.w - 1) / 2, (ctx.h - 1) / 2
+    r = math.hypot(ctx.i - cx, ctx.j - cy) / max(1.0, min(ctx.w, ctx.h) / 2)
+    if ctx.params.get("band"):
+        r = abs(ctx.j - cy) / max(1.0, ctx.h / 2)
+    return pick("beacon", 5 - min(3, int(r * 3.2)))
 
 
 PAINTERS = {
@@ -486,4 +620,19 @@ PAINTERS = {
     "teal": simple("teal", 4),
     "brass": simple("brass", 3),
     "olive_plain": simple("olive", 3, gr=0.35),
+    # V2
+    "camo3": camo3,
+    "stealth": stealth,
+    "cockpit_windows": cockpit_windows,
+    "dish": dish,
+    "cells": cells,
+    "brake": brake,
+    "fan": fan,
+    "beacon_light": beacon_light,
+    "copper": simple("copper", 3),
+    "yellow": simple("yellow", 4),
+    "black": simple("frame", 1, gr=0.25),
+    "sand_plain": simple("sand", 3, gr=0.35),
+    "lizard_plain": simple("lizard_grey", 3),
+    "stealth_plain": simple("stealth", 2, gr=0.15),
 }

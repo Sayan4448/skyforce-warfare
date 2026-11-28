@@ -10,8 +10,9 @@ import net.minecraft.world.entity.player.Player;
 /**
  * C2S from the pilot's client: started locking a candidate (seek, {@code locked} false), locked it ({@code locked}
  * true, also sent as a refresh every 20 ticks), or lost it (id -1). Validated server side: the sender mans a missile
- * launcher of a skyforce-armed air vehicle, the target is valid and roughly ahead; a new lock also needs line of sight
- * and a seek on the same target that lasted its lock time ({@link Targeting#seekDone}: twice as long on stealth).
+ * launcher of a skyforce-armed air vehicle, the target is valid and roughly ahead; a lock also needs line of sight, and
+ * a new one only counts once a recent seek on the same target has lasted its lock time ({@link Targeting#requestLock}:
+ * twice as long on stealth).
  */
 public class LockTargetMessage extends Message {
     private final int targetId;
@@ -52,8 +53,7 @@ public class LockTargetMessage extends Message {
             return;
         }
         if (!Targeting.hasLineOfSight(vehicle, target)) return;
-        // A refresh keeps its lock; a new lock must have been sought long enough (no instant lock from a forged packet).
-        if (!Targeting.holdsLock(vehicle, player, targetId) && !Targeting.seekDone(vehicle, player, target)) return;
-        Targeting.setLock(vehicle, player, targetId);
+        // A refresh keeps its lock; a new lock counts only after its seek's lock time (no instant lock from a forged packet).
+        Targeting.requestLock(vehicle, player, target);
     }
 }

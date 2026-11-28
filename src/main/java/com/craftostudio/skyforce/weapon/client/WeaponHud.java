@@ -109,10 +109,10 @@ public final class WeaponHud {
         for (WeaponGroup group : WeaponInput.SECONDARIES) {
             if (!WeaponInput.has(group)) continue;
             if (group == WeaponGroup.BEACON) {
-                // Server-synced recharge: the gunner's item cooldown on the rack.
+                // Server-synced recharge mirror: the gunner's item cooldown on the rack.
                 float left = mc.player.getCooldowns().getCooldownPercent(SkyItems.ORBITAL_BEACON_RACK.get(), partialTick);
                 MutableComponent label = marked(group, secondaries);
-                if (left > 0.0f) label.append(Component.literal(" " + (int) Math.ceil(left * OrbitalBeaconRack.COOLDOWN / 20.0f) + " s"));
+                if (left > 0.0f) label.append(Component.literal(" " + (int) Math.ceil(left * OrbitalBeaconRack.rechargeTicks() / 20.0f) + " s"));
                 rows.add(new Row(label, WHITE, left));
             } else {
                 rows.add(new Row(marked(group, secondaries), WHITE, WeaponInput.groupCooldown(now, WeaponInput.last(group), group.cooldown())));

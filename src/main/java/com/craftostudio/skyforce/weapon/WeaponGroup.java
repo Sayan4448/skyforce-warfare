@@ -11,9 +11,11 @@ public enum WeaponGroup {
     ROCKETS(true, RocketPod.COOLDOWN, "hud.skyforce.rockets"),
     BOMBS(true, BombRack.COOLDOWN, "hud.skyforce.bombs"),
     CLUSTER(true, ClusterBombRack.COOLDOWN, "hud.skyforce.cluster_bombs"),
-    // The real 30 s recharge is the gunner's item cooldown (OrbitalBeaconRack.COOLDOWN), checked on both sides.
+    // The real recharge (OrbitalBeaconRack.rechargeTicks) is persisted on the server, mirrored by the item cooldown.
     BEACON(true, OrbitalBeaconRack.CLIENT_GUARD, "hud.skyforce.orbital_beacon"),
-    FLARES(false, FlareLauncher.COOLDOWN, "hud.skyforce.flares");
+    FLARES(false, FlareLauncher.COOLDOWN, "hud.skyforce.flares"),
+    /** No group: the skyforce air input handler never fires it (default of {@link SkyWeapon#group}). */
+    NONE(false, 0, "hud.skyforce.none");
 
     private final boolean secondary;
     private final int cooldown;

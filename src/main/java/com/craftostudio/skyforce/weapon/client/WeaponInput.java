@@ -169,7 +169,8 @@ public final class WeaponInput {
         for (Map.Entry<Integer, List<Weapon>> entry : new TreeMap<>(vehicle.getWeapons()).entrySet()) {
             List<Weapon> list = entry.getValue();
             for (int i = 0; i < list.size(); i++) {
-                if (!(list.get(i) instanceof SkyWeapon w) || vehicle.getGunner(w.getGunnerOffset()) != player) continue;
+                if (!(list.get(i) instanceof SkyWeapon w) || w.group() == WeaponGroup.NONE
+                        || vehicle.getGunner(w.getGunnerOffset()) != player) continue;
                 GROUPS.get(w.group()).add(new Slotted(w, i)); // i == the index IA's clientFireWeapons would send
             }
         }

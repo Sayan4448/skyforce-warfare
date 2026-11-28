@@ -62,8 +62,7 @@ public final class SkyKeys {
     public static final class Registration {
         @SubscribeEvent
         public static void register(RegisterKeyMappingsEvent event) {
-            for (KeyMapping k : new KeyMapping[]{FIRE_PRIMARY, FIRE_SECONDARY, NEXT_WEAPON, FLARES, CYCLE_TARGET,
-                    AFTERBURNER, CONTROL_MODE, MINIMAP}) {
+            for (KeyMapping k : ALL) {
                 event.register(k);
             }
         }
@@ -71,16 +70,42 @@ public final class SkyKeys {
 
     @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
     public static final class VanillaGuard {
+        private static boolean wasRiding;
+
         /** F also swaps hands in vanilla: swallow that click while piloting (runs before Minecraft#handleKeybinds). */
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
-            if (event.phase != TickEvent.Phase.START || !ridingSkyforce()) return;
+            if (event.phase != TickEvent.Phase.START) return;
+            boolean riding = ridingSkyforce();
+            if (riding != wasRiding) resync(riding);
+            wasRiding = riding;
+            if (!riding) return;
             Minecraft mc = Minecraft.getInstance();
             //noinspection StatementWithEmptyBody
             while (mc.options.keySwapOffhand.consumeClick()) {
             }
         }
+
+        /**
+         * Forge only updates mappings whose context is active, so a SkyKey released on foot would stay "down" and fire
+         * by itself at the next boarding. On every boarding/leaving: take the physical state and drop queued clicks.
+         */
+        private static void resync(boolean riding) {
+            long window = Minecraft.getInstance().getWindow().getWindow();
+            for (KeyMapping k : ALL) {
+                //noinspection StatementWithEmptyBody
+                while (k.consumeClick()) {
+                }
+                InputConstants.Key key = k.getKey();
+                boolean physical = riding && key.getType() == InputConstants.Type.KEYSYM
+                        && InputConstants.isKeyDown(window, key.getValue());
+                k.setDown(physical);
+            }
+        }
     }
+
+    private static final KeyMapping[] ALL = {FIRE_PRIMARY, FIRE_SECONDARY, NEXT_WEAPON, FLARES, CYCLE_TARGET,
+            AFTERBURNER, CONTROL_MODE, MINIMAP};
 
     private SkyKeys() {}
 }

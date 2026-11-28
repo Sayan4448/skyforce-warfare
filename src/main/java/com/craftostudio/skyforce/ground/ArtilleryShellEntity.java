@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.ground;
 
+import com.craftostudio.skyforce.util.FarEffects;
 import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkySounds;
 import net.minecraft.core.Holder;

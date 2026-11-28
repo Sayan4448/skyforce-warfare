@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
  * continuous track has lasted the target's lock time ({@link Targeting}: twice as long on stealth).
  */
 public class LockTargetMessage extends Message {
+    private static final java.util.Map<java.util.UUID, Long> LAST_CLAIM = new java.util.concurrent.ConcurrentHashMap<>();
     private final int targetId;
     private final boolean locked;
 
@@ -49,6 +50,10 @@ public class LockTargetMessage extends Message {
             Targeting.clearLock(vehicle);
             return;
         }
+        // validClaim raycasts up to ~275 blocks: at most one claim per sender every 2 ticks (clients send every 3-5)
+        long now = sender.level().getGameTime();
+        Long last = LAST_CLAIM.put(sender.getUUID(), now);
+        if (last != null && now >= last && now - last < 2) return;
         boolean valid = Targeting.validClaim(vehicle, target, sender);
         if (!locked) {
             Targeting.seek(vehicle, sender, target, valid);

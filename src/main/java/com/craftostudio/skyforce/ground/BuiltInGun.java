@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.ground;
 
+import com.craftostudio.skyforce.util.FarEffects;
 import immersive_aircraft.cobalt.network.NetworkHandler;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.misc.WeaponMount;

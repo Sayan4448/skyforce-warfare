@@ -67,6 +67,11 @@ public class BlackHoleEntity extends SpaceEntity {
     private float pullRadius = 12.0f;
     private int collapseAt = OPEN_TICKS + pullTicks(SpaceRemoteItem.DEFAULT_POWER);
     private boolean imploded, disarmed;
+    /**
+     * Set up by its remote ({@link #init}) or from saved data. False for a {@code /summon} or a spawn egg (no target in
+     * the data): it then sets itself up on its first tick ({@link #selfSetup}).
+     */
+    private boolean initialized;
     /** The pull's protection veto (not saved: asked again after a reload). */
     @Nullable private Explosion pull;
     /** Torn blocks spiralling in (not saved: they vanish by themselves, they never land nor drop). */
@@ -101,9 +106,23 @@ public class BlackHoleEntity extends SpaceEntity {
 
     /** Sets the pull radius (the remote's blast radius) and the timeline; call before {@code addFreshEntity}. */
     public BlackHoleEntity init(float pullRadius) {
+        this.initialized = true;
         this.pullRadius = Mth.clamp(pullRadius, SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
         this.collapseAt = OPEN_TICKS + pullTicks(getPower());
         return this;
+    }
+
+    /**
+     * Summoned, not launched (vanilla loads the data, with no target, before moving it to the summoned spot): the
+     * summoned spot is the aimed point and the core rises {@link #coreHeight} above it, as with the remote (same column).
+     * No owner: cosmetic, as always without one.
+     */
+    private void selfSetup() {
+        initialized = true;
+        collapseAt = OPEN_TICKS + pullTicks(getPower());
+        target = position();
+        Vec3 core = target.add(0.0, coreHeight(pullRadius), 0.0);
+        setPos(core.x, core.y, core.z);
     }
 
     public int collapseAt() {
@@ -130,6 +149,7 @@ public class BlackHoleEntity extends SpaceEntity {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level) || isRemoved()) return;
+        if (!initialized) selfSetup();
         int t = age - 1;
         Vec3 core = position();
         boolean first = t == 0;
@@ -326,11 +346,14 @@ public class BlackHoleEntity extends SpaceEntity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        pullRadius = Mth.clamp(tag.contains("PullRadius") ? tag.getFloat("PullRadius") : 12.0f, SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
+        pullRadius = Mth.clamp(tag.contains("PullRadius") ? tag.getFloat("PullRadius") : BlackHoleRemoteItem.pullRadius(getPower()),
+                SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
         int expected = OPEN_TICKS + pullTicks(getPower());
         collapseAt = tag.contains("CollapseAt") ? Mth.clamp(tag.getInt("CollapseAt"), OPEN_TICKS, expected) : expected;
         imploded = tag.getBoolean("Imploded");
         disarmed = tag.getBoolean("Disarmed");
+        // saved ones carry "Init" (false = summoned but never ticked yet); summon data giving a target counts as set up
+        initialized = tag.contains("Init") ? tag.getBoolean("Init") : tag.contains("TargetX");
     }
 
     @Override
@@ -340,5 +363,6 @@ public class BlackHoleEntity extends SpaceEntity {
         tag.putInt("CollapseAt", collapseAt);
         tag.putBoolean("Imploded", imploded);
         tag.putBoolean("Disarmed", disarmed);
+        tag.putBoolean("Init", initialized);
     }
 }

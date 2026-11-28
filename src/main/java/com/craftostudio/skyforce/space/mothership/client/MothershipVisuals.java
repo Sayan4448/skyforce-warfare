@@ -54,6 +54,9 @@ import java.util.Map;
  * <li>the portal: a dark spinning vortex ({@code portal_vortex}) with a purple / green rim, opening like a tear (a slit,
  * then wide), drawn after the ship so the part still inside (above the disc) is hidden; closing flash.</li>
  * </ol>
+ * All of one ship is pulled toward the eye by ONE far-plane factor (hull, core, rings, beam, portal), so the
+ * depth-written hull and the effects keep their order at any distance and render distance. The fallback saucer writes
+ * no depth: it is split around the portal plane instead (far side, portal, near side).
  * Near particles: portal motes at the rim, sparks falling from the charging core. The user's cinematic starts here.
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -61,6 +64,8 @@ public final class MothershipVisuals {
     private static final int DROP_AFTER = 200;
     private static final int MAX_SHIPS = 8;
     private static final double PARTICLE_RANGE = 128.0;
+    /** Blocks between the hull's lowest point and the core point. */
+    private static final double CORE_GAP = 0.6;
     private static final Vector3f X = new Vector3f(1.0f, 0.0f, 0.0f), Z = new Vector3f(0.0f, 0.0f, 1.0f);
 
     /** One mothership, from its messages. */
@@ -92,9 +97,13 @@ public final class MothershipVisuals {
             return MothershipTimeline.shipPosition(portal, hoverPos(), t, width());
         }
 
-        /** Core point under the hull at time {@code t}. */
+        /**
+         * Core point just BELOW the hull at time {@code t} (the model is centred on its box, so its lowest point is
+         * {@code bottom} under the centre): the core glow and the beam's top are outside the depth-writing hull, so they
+         * show from below.
+         */
         public Vec3 core(float t) {
-            return position(t).add(0.0, -MothershipModel.bottom(width()) * 0.95, 0.0);
+            return position(t).add(0.0, -(MothershipModel.bottom(width()) + CORE_GAP), 0.0);
         }
 
         /** Heading (yaw, radians, IA convention atan2(x, z)) from the portal toward the hover point. */
@@ -232,34 +241,68 @@ public final class MothershipVisuals {
         float w = s.width();
         Vec3 pos = s.position(t);
         float size = MothershipTimeline.emergeScale(t);
-        float scale = DRAW.focus(pos, w * size * 0.6f); // the model as a whole (effect quads are pulled one by one)
+        float coreOpen = MothershipTimeline.coreOpen(t), charge = MothershipTimeline.charge(t);
+        Vec3 core = s.core(t);
+        boolean coreOn = coreOpen > 0.0f || charge > 0.0f;
+        boolean beamOn = MothershipTimeline.beamOn(t) || t < MothershipTimeline.BEAM_END + 6 && t >= MothershipTimeline.CHARGE_END;
+        float open = MothershipTimeline.portalOpen(t);
+        boolean portalOn = open > 0.0f || t > MothershipTimeline.ENTER_END && t < MothershipTimeline.CLOSE_END + 10;
+        // ONE far-plane pull for the hull and everything drawn on it (core, rings, beam, portal): their depth order holds
+        float scale = groupPull(s, pos, w, size, core, coreOn, beamOn, portalOn);
+        DRAW.fix(scale);
+        boolean portalDrawn = false;
 
-        // 1. the ship (depth written: the portal drawn after it hides what is still inside)
+        // 1. the ship
         if (size > 0.0f) {
             BBModel model = MothershipModel.model();
             if (model != null) {
+                // depth written: the portal drawn after it hides what is still inside, and the hull below it hides the portal
                 ship(mc, pose, buffers, s, model, pos, t, scale, far, w * size);
+            } else if (portalOn) {
+                // the fallback writes no depth: painter's order around the portal plane (far side, portal, near side),
+                // so the part still inside is hidden and the part already out is drawn over the vortex
+                boolean camBelow = DRAW.camera().y < s.portal.y;
+                fallbackShip(pos, t, w * size, s.portal.y, camBelow ? 1 : -1);
+                portal(s, t, open, w);
+                portalDrawn = true;
+                fallbackShip(pos, t, w * size, s.portal.y, camBelow ? -1 : 1);
             } else {
-                fallbackShip(pos, t, w * size);
+                fallbackShip(pos, t, w * size, 0.0, 0);
             }
         }
-        // 2. core and charge rings
-        float coreOpen = MothershipTimeline.coreOpen(t), charge = MothershipTimeline.charge(t);
-        Vec3 core = s.core(t);
+        // 2. core and charge rings (under the hull: the flat glow a little below the core point)
         if (coreOpen > 0.0f) {
             ResourceLocation glowTex = FxTextures.or(FxTextures.ALIEN_GLOW, FxTextures.BOMB_GLOW);
             float pulse = 1.0f + 0.12f * Mth.sin(t * (0.4f + 0.8f * charge));
-            DRAW.flat(glow(glowTex), core.add(0.0, 0.3, 0.0), w * 0.22f * coreOpen, t * 0.01f, 0.35f, 1.0f, 0.5f, 0.55f * coreOpen);
+            DRAW.flat(glow(glowTex), core.add(0.0, -0.2, 0.0), w * 0.22f * coreOpen, t * 0.01f, 0.35f, 1.0f, 0.5f, 0.55f * coreOpen);
             DRAW.sprite(glow(glowTex), core, w * (0.04f + 0.05f * coreOpen + 0.09f * charge) * pulse, t * 0.03f,
                     0.6f, 1.0f, 0.7f, Math.min(1.0f, 0.6f * coreOpen + 0.4f * charge));
             DRAW.sprite(glow(FxTextures.BOMB_GLOW), core, w * 0.03f * pulse * (1.0f + charge), 0.0f, 1.0f, 1.0f, 1.0f, coreOpen);
         }
         if (charge > 0.0f) rings(s, core, t, charge, w);
         // 3. beam
-        if (MothershipTimeline.beamOn(t) || t < MothershipTimeline.BEAM_END + 6 && t >= MothershipTimeline.CHARGE_END) beam(s, core, t);
+        if (beamOn) beam(s, core, t);
         // 4. portal
-        float open = MothershipTimeline.portalOpen(t);
-        if (open > 0.0f || t > MothershipTimeline.ENTER_END && t < MothershipTimeline.CLOSE_END + 10) portal(s, t, open, w);
+        if (portalOn && !portalDrawn) portal(s, t, open, w);
+        DRAW.unfix();
+    }
+
+    /**
+     * The far-plane pull of the whole ship group: from its farthest drawn point (hull, core and rings, beam end, portal
+     * planes and rim). The portal's big soft glow sprites are left out (a quad past the limit is then pulled alone: an
+     * additive glow, its depth hardly matters).
+     */
+    private static float groupPull(Ship s, Vec3 pos, float w, float size, Vec3 core, boolean coreOn, boolean beamOn, boolean portalOn) {
+        Vec3 cam = DRAW.camera();
+        double farthest = 0.0;
+        if (size > 0.0f) farthest = pos.distanceTo(cam) + w * size * 0.75; // box corners of a w x 0.35w x w model
+        // core glow (flat w*0.22, sprites up to w*0.2) and the rings (centres down to 15 below, radius up to 0.29w + 3)
+        if (coreOn) farthest = Math.max(farthest, core.distanceTo(cam) + w * 0.36 + 18.0);
+        // the beam's lower end: ground glow (flat r*6, sprite r*4.5), corners included
+        if (beamOn) farthest = Math.max(farthest, s.target.distanceTo(cam) + beamRadius(s) * 8.6 + 2.0);
+        // portal planes (up to 1.125 R x 1.05 R, corners included) and rims
+        if (portalOn) farthest = Math.max(farthest, s.portal.distanceTo(cam) + MothershipTimeline.portalRadius(w) * 1.6 + 1.0);
+        return DRAW.pull(farthest);
     }
 
     /** The bbmodel, scaled and placed (far-plane pull applied), with relaxed fog so a far ship stays visible. */
@@ -287,15 +330,22 @@ public final class MothershipVisuals {
         RenderSystem.setShaderFogEnd(fogEnd);
     }
 
-    /** No model: a dark lens-shaped saucer of stacked discs with blinking rim lights. */
-    private static void fallbackShip(Vec3 pos, float t, float w) {
+    /**
+     * No model: a dark lens-shaped saucer of stacked discs with blinking rim lights. {@code side}: 0 = every part, 1 =
+     * only the parts at or above {@code splitY}, -1 = only those below it (painter's order around the portal plane).
+     */
+    private static void fallbackShip(Vec3 pos, float t, float w, double splitY, int side) {
         RenderType disc = smoke(FxTextures.BOMB_DISC);
-        DRAW.flat(disc, pos.add(0.0, -w * 0.06, 0.0), w * 0.36f, 0.0f, 0.16f, 0.17f, 0.2f, 1.0f);
-        DRAW.flat(disc, pos, w * 0.5f, 0.0f, 0.22f, 0.24f, 0.28f, 1.0f);
-        DRAW.flat(disc, pos.add(0.0, w * 0.05, 0.0), w * 0.4f, 0.0f, 0.3f, 0.32f, 0.36f, 1.0f);
-        DRAW.flat(disc, pos.add(0.0, w * 0.1, 0.0), w * 0.2f, 0.0f, 0.35f, 0.38f, 0.42f, 1.0f);
+        double[] dy = {-w * 0.06, 0.0, w * 0.05, w * 0.1};
+        float[] half = {w * 0.36f, w * 0.5f, w * 0.4f, w * 0.2f};
+        float[][] rgb = {{0.16f, 0.17f, 0.2f}, {0.22f, 0.24f, 0.28f}, {0.3f, 0.32f, 0.36f}, {0.35f, 0.38f, 0.42f}};
+        for (int i = 0; i < dy.length; i++) {
+            if (!keep(pos.y + dy[i], splitY, side)) continue;
+            DRAW.flat(disc, pos.add(0.0, dy[i], 0.0), half[i], 0.0f, rgb[i][0], rgb[i][1], rgb[i][2], 1.0f);
+        }
         RenderType light = glow(FxTextures.BOMB_GLOW);
-        DRAW.sprite(light, pos.add(0.0, w * 0.13, 0.0), w * 0.12f, 0.0f, 0.4f, 1.0f, 0.6f, 0.5f);
+        if (keep(pos.y + w * 0.13, splitY, side)) DRAW.sprite(light, pos.add(0.0, w * 0.13, 0.0), w * 0.12f, 0.0f, 0.4f, 1.0f, 0.6f, 0.5f);
+        if (!keep(pos.y, splitY, side)) return;
         for (int i = 0; i < 24; i++) {
             float a = Mth.TWO_PI * i / 24 + t * 0.01f;
             float on = 0.5f + 0.5f * Mth.sin(t * 0.25f + i * 0.9f);
@@ -303,6 +353,10 @@ public final class MothershipVisuals {
             boolean green = (i & 1) == 0;
             DRAW.sprite(light, p, w * 0.025f, 0.0f, green ? 0.3f : 0.8f, green ? 1.0f : 0.35f, green ? 0.5f : 1.0f, 0.4f + 0.6f * on);
         }
+    }
+
+    private static boolean keep(double y, double splitY, int side) {
+        return side == 0 || (side > 0) == (y >= splitY);
     }
 
     /** Light rings turning under the core, tighter and faster as it charges, with beads running round them. */

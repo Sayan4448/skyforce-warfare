@@ -14,8 +14,10 @@ import org.jetbrains.annotations.Nullable;
  * Opens a black hole above the target: it pulls everything in, then collapses. Item {@code skyforce:black_hole_remote}
  * (registry.SkyItems). Everything shared (power 1-5, targeting, persisted recharge, durability, danger zone, tooltip,
  * action bar) is in {@link SpaceRemoteItem}; {@link #launch} spawns a {@link BlackHoleEntity} owned by the user.
- * <p>The danger zone ({@link #blastRadius}) is the PULL radius, larger than the crater: a user standing outside it is
- * never dragged in (he may get the cinematic, which holds him still).
+ * <p>The danger zone ({@link #inDangerZone}) is the PULL sphere around the core (which sits {@link
+ * BlackHoleEntity#coreHeight} above the target) plus the same radius around the target (the implosion's reach, smaller):
+ * a user standing outside it, even up a hill or a tower, is never dragged in (he may get the cinematic, which holds him
+ * still). {@link #blastRadius} stays the pull radius (tooltip, action bar; at ground level the zone ends there + margin).
  */
 public class BlackHoleRemoteItem extends SpaceRemoteItem {
     /** Collapse crater radius at power 5, before SkyConfig.EXPLOSION_SCALE. */
@@ -31,7 +33,24 @@ public class BlackHoleRemoteItem extends SpaceRemoteItem {
 
     @Override
     public float blastRadius(int power) {
+        return pullRadius(power);
+    }
+
+    /** Pull radius at this power (EXPLOSION_SCALE included), never below the implosion's reach (crater x 1.4). */
+    public static float pullRadius(int power) {
         return Math.max(SpaceBlast.radius(PULL_AT_MAX_POWER, power), SpaceBlast.radius(RADIUS_AT_MAX_POWER, power) * 1.4f);
+    }
+
+    /** Danger zone of a launch: the pull sphere around the raised core, and the implosion around the target. */
+    @Override
+    public boolean inDangerZone(Vec3 pos, Vec3 target, int power) {
+        float pull = pullRadius(power);
+        return inDanger(pos, target, target.add(0.0, BlackHoleEntity.coreHeight(pull), 0.0), pull);
+    }
+
+    /** Same, from a known core and pull radius (clients: the values sent with the visual). */
+    public static boolean inDanger(Vec3 pos, Vec3 target, Vec3 core, float pull) {
+        return withinDanger(pos, target, pull) || withinDanger(pos, core, pull);
     }
 
     @Override

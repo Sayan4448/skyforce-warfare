@@ -35,6 +35,11 @@ public class MothershipRemoteItem extends SpaceRemoteItem {
     /** Damage reach (crater x {@link #REACH}): danger zone, tooltip, client danger check. */
     @Override
     public float blastRadius(int power) {
+        return dangerRadius(power);
+    }
+
+    /** Same, without the item (a summoned mothership sets itself up with it). */
+    public static float dangerRadius(int power) {
         return SpaceBlast.radius(RADIUS_AT_MAX_POWER, power) * REACH;
     }
 

@@ -44,6 +44,11 @@ public class MothershipEntity extends SpaceEntity {
     private int hoverHeight = 60;
     private float blastRadius = 20.0f;
     private boolean blasted, beamDisarmed;
+    /**
+     * Set up by its remote ({@link #init}) or from saved data. False for a {@code /summon} or a spawn egg (no target nor
+     * portal in the data): it then sets itself up on its first tick ({@link #selfSetup}).
+     */
+    private boolean initialized;
     /** The beam's protection veto (not saved: asked again after a reload). */
     @Nullable private Explosion beam;
 
@@ -53,6 +58,7 @@ public class MothershipEntity extends SpaceEntity {
 
     /** Portal centre, hover height and the remote's blast radius; call before {@code addFreshEntity}. */
     public MothershipEntity init(Vec3 portal, int hoverHeight, float blastRadius) {
+        this.initialized = true;
         this.portal = portal;
         this.hoverHeight = Mth.clamp(hoverHeight, 16, 160);
         this.blastRadius = Mth.clamp(blastRadius, SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
@@ -81,10 +87,22 @@ public class MothershipEntity extends SpaceEntity {
 
     // ---- tick ----------------------------------------------------------------------------------
 
+    /**
+     * Summoned, not launched (vanilla loads the data, with no target, before moving it to the summoned spot): the
+     * summoned spot is the aimed point, the portal opens straight above it (same column: the ship ticks wherever the
+     * spot does). No owner: cosmetic, as always without one.
+     */
+    private void selfSetup() {
+        initialized = true;
+        target = position();
+        portal = target.add(0.0, hoverHeight + MothershipTimeline.PORTAL_LIFT, 0.0);
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level) || isRemoved()) return;
+        if (!initialized) selfSetup();
         int t = age - 1;
         float width = MothershipTimeline.width(getPower());
         Vec3 ship = MothershipTimeline.shipPosition(portal, hover(), t, width);
@@ -210,9 +228,12 @@ public class MothershipEntity extends SpaceEntity {
             portal = target.add(0.0, MothershipTimeline.hoverHeight(getPower()) + MothershipTimeline.PORTAL_LIFT, 0.0);
         }
         hoverHeight = Mth.clamp(tag.contains("HoverHeight") ? tag.getInt("HoverHeight") : MothershipTimeline.hoverHeight(getPower()), 16, 160);
-        blastRadius = Mth.clamp(tag.contains("BlastRadius") ? tag.getFloat("BlastRadius") : 20.0f, SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
+        blastRadius = Mth.clamp(tag.contains("BlastRadius") ? tag.getFloat("BlastRadius") : MothershipRemoteItem.dangerRadius(getPower()),
+                SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
         blasted = tag.getBoolean("Blasted");
         beamDisarmed = tag.getBoolean("BeamDisarmed");
+        // saved ones carry "Init" (false = summoned but never ticked yet); summon data giving a target counts as set up
+        initialized = tag.contains("Init") ? tag.getBoolean("Init") : tag.contains("TargetX");
     }
 
     @Override
@@ -225,5 +246,6 @@ public class MothershipEntity extends SpaceEntity {
         tag.putFloat("BlastRadius", blastRadius);
         tag.putBoolean("Blasted", blasted);
         tag.putBoolean("BeamDisarmed", beamDisarmed);
+        tag.putBoolean("Init", initialized);
     }
 }

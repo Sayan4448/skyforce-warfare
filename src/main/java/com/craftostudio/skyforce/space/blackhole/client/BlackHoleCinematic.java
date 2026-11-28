@@ -5,8 +5,8 @@ import com.craftostudio.skyforce.cinema.client.Cinematic;
 import com.craftostudio.skyforce.cinema.client.CinematicDirector;
 import com.craftostudio.skyforce.cinema.client.Shot;
 import com.craftostudio.skyforce.cinema.client.ShotMath;
-import com.craftostudio.skyforce.space.SpaceRemoteItem;
 import com.craftostudio.skyforce.space.blackhole.BlackHoleEntity;
+import com.craftostudio.skyforce.space.blackhole.BlackHoleRemoteItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -27,7 +27,7 @@ public final class BlackHoleCinematic {
     public static void start(BlackHoleVisuals.Hole hole) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
-        if (SpaceRemoteItem.withinDanger(player.position(), hole.target, hole.radius)) return; // defence in depth
+        if (BlackHoleRemoteItem.inDanger(player.position(), hole.target, hole.core, hole.radius)) return; // defence in depth
         Vec3 dir = ShotMath.horizontalDir(player.position(), hole.target, player.getYRot());
         CinematicDirector.play(Cinematic.of(
                 new OpenShot(hole, dir),

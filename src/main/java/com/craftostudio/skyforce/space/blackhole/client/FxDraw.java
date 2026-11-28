@@ -19,6 +19,10 @@ import org.joml.Vector3f;
  * projection's far plane would be clipped, so it is scaled toward the eye as a whole: a scaling centred on the eye keeps
  * every vertex on the same pixel, so it looks the same, only its depth moves (still past all terrain, which is drawn to a
  * quarter of the far plane). Near quads are never moved. {@link #focus} gives the same pull for a whole model.
+ * <p>Group pull: shapes that overlap a depth-writing model (or each other) must all be pulled by the SAME factor, else
+ * their depth order changes (a ring under a far hull lands behind it, a far portal in front of the ship). {@link #fix}
+ * sets one factor (from {@link #pull} on the group's farthest point) for every quad until {@link #unfix}; a quad still
+ * reaching past the limit then is pulled alone, as in the free mode.
  * Vertex format: position, colour, uv (the {@code bombs.client.BombRenderTypes} glow/smoke types).
  */
 public final class FxDraw {
@@ -30,6 +34,8 @@ public final class FxDraw {
     private Vec3 cam = Vec3.ZERO;
     private final Vector3f left = new Vector3f(), up = new Vector3f();
     private float limit = Float.MAX_VALUE;
+    /** Group pull factor set by {@link #fix} (0 = free mode: each quad pulled on its own). */
+    private float fixed;
     private boolean drew;
     /** The quad being written: x, y, z, r, g, b, a, u, v per corner. */
     private final float[] quad = new float[36];
@@ -45,6 +51,7 @@ public final class FxDraw {
         this.limit = far > 1.0f ? far * 0.9f : Float.MAX_VALUE;
         this.drew = false;
         this.corner = 0;
+        this.fixed = 0.0f;
     }
 
     /** Flushes the last batch (call once at the end of the frame). */
@@ -72,6 +79,21 @@ public final class FxDraw {
     public float focus(Vec3 center, float extent) {
         double d = center.distanceTo(cam) + Math.max(0.0f, extent);
         return d > limit ? (float) (limit / d) : 1.0f;
+    }
+
+    /** Far-plane pull for a group whose farthest point is {@code farthest} blocks from the eye: 1 when it fits. */
+    public float pull(double farthest) {
+        return farthest > limit ? (float) (limit / farthest) : 1.0f;
+    }
+
+    /** Group mode: every following quad is pulled by {@code scale} (the factor its model is drawn with), see the class doc. */
+    public void fix(float scale) {
+        this.fixed = scale > 0.0f ? Math.min(1.0f, scale) : 0.0f;
+    }
+
+    /** Back to the free mode (each quad pulled on its own). */
+    public void unfix() {
+        this.fixed = 0.0f;
     }
 
     /**
@@ -118,9 +140,11 @@ public final class FxDraw {
             max2 = Math.max(max2, l2);
             min2 = Math.min(min2, l2);
         }
-        float scale = 1.0f;
+        float base = fixed > 0.0f ? fixed : 1.0f; // group factor (or none)
+        float scale = base;
         boolean perCorner = false;
-        if (limit != Float.MAX_VALUE && max2 > limit * limit) {
+        if (limit != Float.MAX_VALUE && max2 * base * base > limit * limit) {
+            // still past the limit (free mode, or a quad bigger than its group's extent): pulled on its own
             scale = limit / Mth.sqrt(max2);
             perCorner = Mth.sqrt(min2) * scale < MIN_PULLED_DISTANCE;
         }
@@ -129,7 +153,7 @@ public final class FxDraw {
             float s = scale;
             if (perCorner) {
                 float l2 = quad[i] * quad[i] + quad[i + 1] * quad[i + 1] + quad[i + 2] * quad[i + 2];
-                s = l2 > limit * limit ? limit / Mth.sqrt(l2) : 1.0f;
+                s = l2 * base * base > limit * limit ? limit / Mth.sqrt(l2) : base;
             }
             vc.vertex(pose, quad[i] * s, quad[i + 1] * s, quad[i + 2] * s).color(quad[i + 3], quad[i + 4], quad[i + 5], quad[i + 6])
                     .uv(quad[i + 7], quad[i + 8]).endVertex();

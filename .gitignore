@@ -34,3 +34,4 @@ screenshots/
 
 # agent worktrees / local tooling
 .claude/
+dist/

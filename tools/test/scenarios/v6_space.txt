@@ -1,0 +1,58 @@
+# V6: each space remote fired at the hill 110 blocks away from the ground (outside every danger zone): the cinematic must play
+wait 40
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:jupiter_cannon_remote
+wait 60
+key use down
+wait 2
+key use up
+burst c6_cannon 12 15
+wait 400
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:meteor_remote
+wait 60
+key use down
+wait 2
+key use up
+burst c6_meteor 12 15
+wait 400
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:black_hole_remote
+wait 60
+key use down
+wait 2
+key use up
+burst c6_blackhole 12 15
+wait 400
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:mothership_remote
+wait 60
+key use down
+wait 2
+key use up
+burst c6_mothership 16 20
+wait 500
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:mirv_remote
+wait 60
+key use down
+wait 2
+key use up
+burst c6_mirv 12 15
+wait 400
+quit

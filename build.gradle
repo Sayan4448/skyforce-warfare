@@ -9,7 +9,7 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = mod_id
+    archivesName = "${mod_id}-${minecraft_version}-forge"
 }
 
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
@@ -197,6 +197,9 @@ tasks.named('jar', Jar).configure {
 
     // dev-only scripted test driver never ships
     exclude 'com/craftostudio/skyforce/devtest/**'
+    // GPL-3.0 text + third-party credits (CC0 models/sounds) travel with the jar
+    from('LICENSE') { rename { "LICENSE_${mod_id}" } }
+    from('docs') { include 'CREDITS-MODELS.md', 'CREDITS-SOUNDS.md' }
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'

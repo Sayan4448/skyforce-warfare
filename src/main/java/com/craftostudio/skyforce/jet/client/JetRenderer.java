@@ -23,6 +23,14 @@ public class JetRenderer extends AircraftEntityRenderer<FauconEntity> {
     private static final float GEAR_TUCK = 0.2f;        // blocks the retracted gear moves up into the fuselage
     private static final float CANOPY_OPEN_DEG = 40.0f;
 
+    // Afterburner cone. The "flame" mesh runs 26.6 px from the group pivot (the nozzle) to the tip, 6.8 px across;
+    // it is scaled around that pivot, so it shortens toward the nozzle.
+    private static final float FLAME_MODEL_LENGTH = 26.6f / 16.0f;  // blocks at scale 1
+    private static final float FLAME_MIN_LENGTH = 1.1f;   // blocks at the weakest afterburner (engine at 50 %)
+    private static final float FLAME_MAX_LENGTH = 1.45f;  // blocks at full thrust; the flicker adds or takes up to 9 %
+    private static final float FLAME_MIN_WIDTH = 0.9f;    // times the model's diameter
+    private static final float FLAME_MAX_WIDTH = 1.1f;
+
     private float tickDelta;  // AnimationConsumers get seconds, not the partial tick
 
     private final ModelPartRenderHandler<FauconEntity> model = new ModelPartRenderHandler<FauconEntity>()
@@ -39,10 +47,13 @@ public class JetRenderer extends AircraftEntityRenderer<FauconEntity> {
             // Hinge at the rear of the canopy: a negative X rotation lifts the front.
             .add("canopy", (e, yaw, time, pose) ->
                     pose.mulPose(Axis.XP.rotationDegrees(-CANOPY_OPEN_DEG * Mth.lerp(tickDelta, e.prevCanopy, e.canopy))))
-            // Flame: flickers in length around its pivot, drawn full bright, only while the afterburner burns.
+            // Flame: 1.0-1.6 blocks, longer and wider with thrust, flickering around its pivot, drawn full bright,
+            // only while the afterburner burns.
             .add("afterburner", (e, yaw, time, pose) -> {
-                        float flicker = 0.9f + 0.12f * Mth.sin(time * 90.0f) + 0.06f * Mth.sin(time * 37.0f);
-                        pose.scale(0.95f + 0.05f * flicker, 0.95f + 0.05f * flicker, flicker);
+                        float thrust = flameThrust(e);
+                        float flicker = flicker(e, time);
+                        float width = Mth.lerp(thrust, FLAME_MIN_WIDTH, FLAME_MAX_WIDTH) * (1.0f + 0.5f * (flicker - 1.0f));
+                        pose.scale(width, width, flameLength(thrust) * flicker / FLAME_MODEL_LENGTH);
                     },
                     (bbModel, object, buffers, e, pose, light, time, handler) -> {
                         if (e.isAfterburnerActive()) {
@@ -61,6 +72,27 @@ public class JetRenderer extends AircraftEntityRenderer<FauconEntity> {
     public JetRenderer(EntityRendererProvider.Context context) {
         super(context);
         shadowRadius = 2.0f;
+    }
+
+    /** 0 at the weakest afterburner (engine at 50 %), 1 at full power. Afterburner thrust grows with power². */
+    static float flameThrust(FauconEntity e) {
+        float power = e.getEnginePower();
+        return Mth.clamp((power * power - 0.25f) / 0.75f, 0.0f, 1.0f);
+    }
+
+    /** Cone length in blocks, before the flicker. */
+    static float flameLength(float thrust) {
+        return Mth.lerp(thrust, FLAME_MIN_LENGTH, FLAME_MAX_LENGTH);
+    }
+
+    /**
+     * 1 ± 9 %: three incommensurate sines (3.7, 6.5 and 10.7 Hz), so the cone pulses by a few % per frame at 60 fps
+     * instead of jumping. Phase-shifted per jet. {@code time} is in seconds and wraps every 1200 s; the arguments stay
+     * far below the range where Mth.sin's table index overflows.
+     */
+    private static float flicker(FauconEntity e, float time) {
+        float t = time + (e.getId() & 63) * 0.71f;
+        return 1.0f + 0.045f * Mth.sin(t * 23.0f) + 0.03f * Mth.sin(t * 41.0f + 1.3f) + 0.015f * Mth.sin(t * 67.0f + 2.1f);
     }
 
     private void retract(FauconEntity e, PoseStack pose, float direction) {

@@ -1,14 +1,14 @@
 # Recettes SkyForce Warfare
 
 Toutes les recettes se font sur une **table de craft** (3×3). Chaque lettre de la grille correspond à un objet de la légende ; `.` = case vide.
-Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés sont marquées **(V2)** et **(V3)**.
+Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés sont marquées **(V2)**, **(V3)** et **(V4)**.
 Toutes les recettes apparaissent dans le livre de recettes dès que tu ramasses un lingot de fer. Les recettes de 2 lignes marchent dans n'importe quelles 2 lignes de la grille.
 
 Progression conseillée :
 1. **Début** : pièces de base → Jeep Mule.
-2. **Milieu** : Char Rhino, puis le Module radar pour le Char anti-aérien Hydre, et le Tube d'obusier pour l'Obusier automoteur Taureau. Dès que tu as un Ordinateur de visée : la Télécommande de missile guidé (V3, avec une longue-vue) ; avec un Module radar et 2 diamants : la Télécommande de frappe de missiles (V3).
-3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon et Hélicoptère de combat Frelon (V3), puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom).
-4. **Fin de partie** (Wither + cristaux de l'End pour le Cœur orbital) : Télécommande orbitale, Lanceur de balise orbitale et Balises orbitales.
+2. **Milieu** : Char Rhino, puis le Module radar pour le Char anti-aérien Hydre, et le Tube d'obusier pour l'Obusier automoteur Taureau. Dès que tu as un Ordinateur de visée : la Télécommande de missile guidé (V3, avec une longue-vue) ; avec un Module radar et 2 diamants : la Télécommande de frappe de missiles (V3). Les premières bombes spéciales (V4) se font aussi sans aller dans le Nether : fumigène, à fragmentation, cryogénique, sismique, anti-bunker, IEM, Tesla et Titan.
+3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon et Hélicoptère de combat Frelon (V3), puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom). Avec la poudre de Blaze et les larmes de Ghast : les bombes au napalm et thermobarique (V4) ; avec un Réacteur : la Télécommande de frappe aérienne (V4).
+4. **Fin de partie** (Wither + cristaux de l'End pour le Cœur orbital) : Télécommande orbitale, Lanceur de balise orbitale et Balises orbitales. Avec des yeux de l'Ender et un cristal de l'End : la Bombe à singularité (V4). Et la plus chère de toutes : la **Bombe nucléaire** (V4), avec 2 étoiles du Nether, un Cœur orbital et 2 lingots de netherite.
 
 ## Pièces de fabrication
 
@@ -426,6 +426,145 @@ C T C
 - **C** = Lingot de cuivre
 - **T** = TNT
 
+## Bombes spéciales (munitions du Pylône à bombes et de la Télécommande de frappe aérienne ; chacune se fabrique autour d'une Bombe normale)
+
+### Bombe fumigène ×2 (V4)
+
+```
+C W C
+. B .
+. . .
+```
+
+- **C** = Charbon
+- **W** = Feu de camp
+- **B** = Bombe (SkyForce)
+
+### Bombe à fragmentation (V4)
+
+```
+N F N
+N B N
+N F N
+```
+
+- **N** = Pépite de fer
+- **F** = Silex
+- **B** = Bombe (SkyForce)
+
+### Bombe cryogénique (V4)
+
+```
+. P .
+S B S
+. P .
+```
+
+- **P** = Glace compactée
+- **S** = Bloc de neige
+- **B** = Bombe (SkyForce)
+
+### Bombe sismique (V4)
+
+```
+. P .
+O B O
+. P .
+```
+
+- **P** = Piston
+- **O** = Obsidienne
+- **B** = Bombe (SkyForce)
+
+### Bombe anti-bunker (V4)
+
+```
+. D .
+I B I
+. T .
+```
+
+- **D** = Diamant
+- **I** = Bloc de fer
+- **B** = Bombe (SkyForce)
+- **T** = TNT
+
+### Bombe IEM (V4)
+
+```
+. R .
+C B C
+. R .
+```
+
+- **R** = Bloc de redstone
+- **C** = Bloc de cuivre
+- **B** = Bombe (SkyForce)
+
+### Bombe Tesla (V4)
+
+```
+L . L
+C B C
+C R C
+```
+
+- **L** = Paratonnerre
+- **C** = Bloc de cuivre
+- **B** = Bombe (SkyForce)
+- **R** = Bloc de redstone
+
+### Bombe Titan (V4)
+
+```
+T I T
+T B T
+T I T
+```
+
+- **T** = TNT
+- **I** = Bloc de fer
+- **B** = Bombe (SkyForce)
+
+### Bombe au napalm (V4)
+
+```
+. F .
+S B S
+. M .
+```
+
+- **F** = Charge de feu
+- **S** = Boule de slime
+- **B** = Bombe (SkyForce)
+- **M** = Crème de magma
+
+### Bombe thermobarique (V4)
+
+```
+. F .
+P B P
+. G .
+```
+
+- **F** = Charge de feu
+- **P** = Poudre de Blaze
+- **B** = Bombe (SkyForce)
+- **G** = Larme de Ghast
+
+### Bombe à singularité (V4)
+
+```
+E X E
+O B O
+E O E
+```
+
+- **E** = Oeil de l'Ender
+- **X** = Cristal de l'End
+- **O** = Obsidienne pleureuse
+- **B** = Bombe (SkyForce)
+
 ## Télécommandes (à utiliser à pied, clic droit)
 
 ### Télécommande de missile guidé (V3)
@@ -453,6 +592,20 @@ M M M
 - **D** = Diamant
 - **R** = Module radar (SkyForce)
 - **M** = Missile (SkyForce)
+
+### Télécommande de frappe aérienne (V4)
+
+```
+. L .
+D R D
+I J I
+```
+
+- **L** = Paratonnerre
+- **D** = Diamant
+- **R** = Module radar (SkyForce)
+- **I** = Lingot de fer
+- **J** = Réacteur (SkyForce)
 
 ## Super-armes (il faut un Cœur orbital)
 
@@ -497,6 +650,21 @@ I T I
 - **I** = Lingot de fer
 - **T** = Ordinateur de visée (SkyForce)
 
+### Bombe nucléaire (V4)
+
+```
+N T N
+K C K
+I B I
+```
+
+- **N** = Étoile du Nether
+- **T** = TNT
+- **K** = Lingot de netherite
+- **C** = Cœur orbital (SkyForce)
+- **I** = Bloc de fer
+- **B** = Bombe (SkyForce)
+
 ## Notes d'équilibrage (V2)
 
 - Les trois biréacteurs coûtent **2 Réacteurs** (donc 4 bâtons de Blaze) contre 1 pour le Faucon, plus une pièce spéciale chacun : Module radar (Gerfaut), Renforcement de la coque (Marteau, ×3 de solidité), 4 Panneaux furtifs (Corbeau).
@@ -506,3 +674,12 @@ I T I
 - Frelon (V3) : 1 Réacteur (comme le Faucon, donc le Nether) + 2 Hélices améliorées (rotor principal et rotor de queue), des Engrenages industriels, un Gyroscope (vol stationnaire stabilisé), 2 Coques et 2 Plaques de blindage : un peu plus cher que le Faucon, mais il décolle sans piste.
 - Télécommande de missile guidé (V3) : 16 utilisations, et chaque tir consomme 1 Missile (gratuit en créatif). Le missile se pilote depuis sa caméra pendant 15 s.
 - Télécommande de frappe de missiles (V3) : 8 utilisations de 6 missiles chacune (recharge 30 s), sans munitions à chaque tir. Elle coûte un Module radar, 2 diamants et 3 missiles : beaucoup moins cher qu'un Cœur orbital, mais aussi beaucoup moins destructeur que la frappe orbitale.
+
+## Notes d'équilibrage (V4)
+
+- Chaque bombe spéciale se fabrique **autour d'une Bombe normale** (donc 1 TNT et 1,5 lingot de fer) et en donne **une seule**, sauf la Bombe fumigène (×2, elle ne fait aucun dégât).
+- **Sans le Nether** : fumigène (charbon + feu de camp), fragmentation (pépites de fer + silex), cryogénique (glace compactée + neige), sismique (pistons + obsidienne), anti-bunker (pointe en diamant + 2 blocs de fer + TNT), IEM (blocs de redstone + blocs de cuivre), Tesla (2 paratonnerres + 4 blocs de cuivre + bloc de redstone) et Titan (7 TNT au total + 2 blocs de fer : la plus grosse bombe « classique »).
+- **Nether** : napalm (boule de feu + boules de slime + crème de magma) et thermobarique (boule de feu + poudre de Blaze + larme de Ghast).
+- **Fin de partie** : la Bombe à singularité demande 4 yeux de l'Ender, un cristal de l'End et 3 obsidiennes pleureuses. La **Bombe nucléaire** demande 2 étoiles du Nether **plus** un Cœur orbital (une 3e étoile, 4 blocs de diamant, 4 cristaux de l'End), 2 lingots de netherite et 2 blocs de fer : il faut battre 3 Wither pour une seule bombe. Elle ne s'empile pas (1 par case).
+- Côté serveur, la Bombe nucléaire se règle dans `config/skyforce-server.toml` (section `bombs`) : `nukeRadius` (rayon, 40 blocs par défaut), `nukeBreakBlocks` (casser les blocs ou non) et `nukeRadiation` (zone radioactive ou non). Les zones protégées et les règles PvP du serveur sont respectées par toutes les bombes.
+- Télécommande de frappe aérienne : 12 utilisations. Elle ne contient pas de bombe : **chaque frappe utilise une bombe de ton inventaire** (normale ou spéciale). Elle coûte un Réacteur (donc le Nether), un Module radar, 2 diamants, 2 lingots de fer et un paratonnerre (l'antenne).

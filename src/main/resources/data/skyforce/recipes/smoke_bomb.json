@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CWC",
+    " B "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:coal"
+    },
+    "W": {
+      "item": "minecraft:campfire"
+    },
+    "B": {
+      "item": "skyforce:bomb"
+    }
+  },
+  "result": {
+    "item": "skyforce:smoke_bomb",
+    "count": 2
+  }
+}

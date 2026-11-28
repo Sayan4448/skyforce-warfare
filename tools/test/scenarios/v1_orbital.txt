@@ -1,0 +1,43 @@
+# V1 orbital strike: remote right-click -> rings -> beam -> dome -> crater
+wait 40
+cmd function sft:reset
+cmd difficulty normal
+cmd function sft:orbital_scene
+cmd tp @s 0 -40 -62 0 18.4
+cmd item replace entity @s weapon.mainhand with skyforce:orbital_remote
+wait 60
+hud off
+shot o_00_before
+hud on
+key use down
+wait 2
+key use up
+wait 3
+shot o_01_fired
+wait 15
+hud off
+shot o_02_charge_t20
+wait 20
+shot o_03_charge_t40
+wait 17
+shot o_04_charge_t57
+wait 8
+shot o_05_beam_t65
+wait 15
+shot o_06_beam_t80
+wait 25
+shot o_07_dome_t105
+wait 10
+shot o_08_dome_t115
+wait 15
+shot o_09_dome_t130
+wait 20
+shot o_10_fade_t150
+wait 60
+shot o_11_after_t210
+cmd tp @s 0 -35 -30 0 50
+wait 20
+shot o_12_crater
+hud on
+wait 5
+quit

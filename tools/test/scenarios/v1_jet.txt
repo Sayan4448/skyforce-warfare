@@ -1,0 +1,71 @@
+# V1 jet: take off (mouse arcade), climb, afterburner, mode toggle, gun, missiles, bombs
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_jet
+cmd function sft:spawn_targets_far
+cmd forceload add -16 300 16 380
+cmd tp @s 0 -60 9 0 0
+wait 40
+cmd ride @s mount @e[tag=jet,limit=1]
+wait 30
+persp 3
+look 0 0
+key jump down
+wait 15
+key jump up
+shot j_01_start
+wait 40
+pos
+shot j_02_roll
+wait 30
+pos
+look 0 -12
+wait 30
+pos
+shot j_03_takeoff
+wait 40
+pos
+shot j_04_climb
+key sprint down
+wait 20
+burst j_05_afterburner 3 5
+wait 15
+pos
+key sprint up
+look 0 0
+wait 30
+pos
+press key.skyforce.control_mode
+wait 10
+shot j_06_mode_keyboard
+press key.skyforce.control_mode
+wait 10
+look 0 4
+key attack down
+burst j_07_gun 3 3
+wait 10
+key attack up
+pos
+look 0 22
+wait 30
+pos
+shot j_08_aim_targets
+key use down
+wait 30
+burst j_09_missile 4 6
+wait 10
+key use up
+press key.skyforce.next_weapon
+wait 5
+key use down
+wait 20
+key use up
+burst j_10_bomb 4 8
+pos
+look 0 0
+wait 30
+persp 1
+shot j_11_cockpit
+pos
+wait 5
+quit

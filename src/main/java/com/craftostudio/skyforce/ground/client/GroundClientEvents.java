@@ -1,6 +1,7 @@
 package com.craftostudio.skyforce.ground.client;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.client.SkyKeys;
 import com.craftostudio.skyforce.ground.ArtilleryShellEntity;
 import com.craftostudio.skyforce.ground.GroundFireMessage;
 import com.craftostudio.skyforce.ground.GroundVehicleEntity;
@@ -9,6 +10,7 @@ import com.craftostudio.skyforce.ground.TaureauEntity;
 import com.craftostudio.skyforce.ground.TurretVehicleEntity;
 import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.cobalt.network.NetworkHandler;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -32,7 +34,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Ground vehicle input (clicks become turret guns), Hydre lock tones, Taureau zoom and impact prediction, engine loops.
+ * Ground vehicle input (SkyKeys F / C / H drive the turret guns; mouse clicks are cancelled aboard), Hydre lock tones,
+ * Taureau zoom and impact prediction, engine loops.
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class GroundClientEvents {
@@ -43,14 +46,15 @@ public final class GroundClientEvents {
     /** FOV multiplier at full zoom (Taureau, right click held), and the zoom change per tick. */
     private static final float ZOOM_FOV = 0.3f, ZOOM_STEP = 0.25f;
     private static final int LOCK_TONE_TICKS = 20; // lock_tone.ogg lasts 1 s: a steady tone while locked
+    private static final int CYCLE_COOLDOWN = 5;   // ticks between two next-target requests (the server allows one per 4)
 
-    private static int ridingTicks, primaryCooldown, secondaryCooldown, lockToneTimer;
+    private static int ridingTicks, primaryCooldown, secondaryCooldown, cycleCooldown, lockToneTimer;
     private static boolean wasLocked;
     private static float zoom, prevZoom;
     /** Taureau gunner: where a shell fired now would land (read by the HUD). */
     @Nullable static ArtilleryShellEntity.Impact prediction;
 
-    /** Driving one of our vehicles, or manning a turret: clicks never break blocks, hit or use items. */
+    /** Driving one of our vehicles, or manning a turret: clicks never fire, break blocks, hit or use items. */
     @SubscribeEvent
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         Player player = Minecraft.getInstance().player;
@@ -70,6 +74,7 @@ public final class GroundClientEvents {
         }
         if (primaryCooldown > 0) primaryCooldown--;
         if (secondaryCooldown > 0) secondaryCooldown--;
+        if (cycleCooldown > 0) cycleCooldown--;
         prevZoom = zoom;
 
         Minecraft mc = Minecraft.getInstance();
@@ -83,10 +88,14 @@ public final class GroundClientEvents {
             startEngineSounds(mc);
         }
         boolean zooming = false;
-        if (mc.player.getVehicle() instanceof TurretVehicleEntity vehicle && vehicle.getGunner(0) == mc.player) {
-            zooming = gunnerTick(mc, vehicle);
+        TurretVehicleEntity manned = mc.player.getVehicle() instanceof TurretVehicleEntity v && v.getGunner(0) == mc.player ? v : null;
+        if (manned != null) {
+            zooming = gunnerTick(mc, manned);
         } else {
             resetGunner();
+        }
+        if (mc.player.getVehicle() instanceof GroundVehicleEntity) {
+            drainKeys(manned != null);
         }
         zoom = Mth.approach(zoom, zooming ? 1.0f : 0.0f, ZOOM_STEP);
     }
@@ -97,7 +106,10 @@ public final class GroundClientEvents {
         wasLocked = false;
     }
 
-    /** Returns whether the view should zoom. */
+    /**
+     * Keyboard triggers (SkyKeys): F = main gun, C = secondary (Taureau: zoom while held), H = next target.
+     * Returns whether the view should zoom.
+     */
     private static boolean gunnerTick(Minecraft mc, TurretVehicleEntity vehicle) {
         prediction = vehicle instanceof TaureauEntity gun ? gun.predictImpact() : null;
         if (vehicle instanceof HydreEntity aa) {
@@ -105,17 +117,33 @@ public final class GroundClientEvents {
         } else {
             wasLocked = false;
         }
+        // presses are consumed every tick, so a tap shorter than a tick still fires and none is kept for later
+        boolean cycle = pressed(SkyKeys.CYCLE_TARGET);
+        boolean primary = pressed(SkyKeys.FIRE_PRIMARY) || SkyKeys.FIRE_PRIMARY.isDown();
+        boolean secondaryTap = pressed(SkyKeys.FIRE_SECONDARY);
         if (++ridingTicks < MOUNT_GRACE_TICKS || mc.screen != null) {
             return false;
         }
-        // The server re-checks gunner, rate, reload, ammo and aims from the turret; these timers only limit traffic.
-        boolean secondary = mc.options.keyUse.isDown();
-        trigger(vehicle, true, mc.options.keyAttack.isDown());
-        if (vehicle.zoomsOnSecondary()) {
-            return secondary;
+        // The server re-checks gunner, rate, reload, ammo, lock and aims from the turret; these timers only limit traffic.
+        if (cycle && vehicle.cyclesTargets() && cycleCooldown <= 0) {
+            NetworkHandler.sendToServer(new GroundFireMessage(GroundFireMessage.Action.CYCLE_TARGET));
+            cycleCooldown = CYCLE_COOLDOWN;
         }
-        trigger(vehicle, false, secondary);
+        trigger(vehicle, true, primary);
+        if (vehicle.zoomsOnSecondary()) {
+            return SkyKeys.FIRE_SECONDARY.isDown(); // zoom while held
+        }
+        trigger(vehicle, false, secondaryTap || SkyKeys.FIRE_SECONDARY.isDown());
         return false;
+    }
+
+    /** Consumes every press of a key since the last tick; true if there was one. */
+    private static boolean pressed(KeyMapping key) {
+        boolean any = false;
+        while (key.consumeClick()) {
+            any = true;
+        }
+        return any;
     }
 
     private static void trigger(TurretVehicleEntity vehicle, boolean primary, boolean held) {
@@ -128,6 +156,20 @@ public final class GroundClientEvents {
             primaryCooldown = interval;
         } else {
             secondaryCooldown = interval;
+        }
+    }
+
+    /**
+     * Aboard a ground vehicle, drops the presses of the SkyKeys nothing reads there (X always; F, C, H when not the
+     * gunner: jeep, passenger), so they do not pile up and fire once later in an aircraft. The gunner's F, C and H are
+     * consumed by {@link #gunnerTick}.
+     */
+    private static void drainKeys(boolean gunner) {
+        pressed(SkyKeys.NEXT_WEAPON);
+        if (!gunner) {
+            pressed(SkyKeys.FIRE_PRIMARY);
+            pressed(SkyKeys.FIRE_SECONDARY);
+            pressed(SkyKeys.CYCLE_TARGET);
         }
     }
 

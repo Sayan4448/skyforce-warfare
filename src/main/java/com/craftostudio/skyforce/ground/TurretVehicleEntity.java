@@ -77,7 +77,7 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
     /** Server, every 10 ticks: counts the ammo shown on the HUD ({@link #setAmmo}). */
     protected abstract void countAmmo();
 
-    /** Server: the gunner pulled a trigger (left click = primary). The sender is already checked to be the gunner. */
+    /** Server: the gunner pulled a trigger (SkyKeys F = primary, C = secondary). The sender is already checked to be the gunner. */
     protected abstract void pullTrigger(ServerPlayer gunner, boolean primary);
 
     /** Client: ticks between two fire requests while the trigger is held; 0 = this trigger never fires. */
@@ -88,8 +88,17 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
         return true;
     }
 
-    /** Client: holding the secondary trigger zooms the view instead of firing. */
+    /** Client: holding the secondary trigger (C) zooms the view instead of firing. */
     public boolean zoomsOnSecondary() {
+        return false;
+    }
+
+    /** Server: the gunner asked for the next target (H). The sender is already checked to be the gunner. */
+    protected void cycleTarget(ServerPlayer gunner) {
+    }
+
+    /** Client: whether {@link #cycleTarget} does anything on this vehicle (no request is sent otherwise). */
+    public boolean cyclesTargets() {
         return false;
     }
 
@@ -108,14 +117,15 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
         return 0.7f;
     }
 
+    // Tracks sit ~1.3 blocks (V2) from the hull axis: that much track per radian of pivot turn.
     @Override
     protected float turnTravel() {
-        return 1.3f;
+        return GroundScale.TANK * 1.3f;
     }
 
     @Override
     public double getZoom() {
-        return 4.0;
+        return GroundScale.TANK * 4.0;
     }
 
     @Override
@@ -195,6 +205,13 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
     public final void serverFire(ServerPlayer player, boolean primary) {
         if (getGunner(0) == player && !isRemoved()) {
             pullTrigger(player, primary);
+        }
+    }
+
+    /** Server: a next-target request from {@link GroundFireMessage}. Only the gunner may cycle; the vehicle limits the rate. */
+    public final void serverCycleTarget(ServerPlayer player) {
+        if (getGunner(0) == player && !isRemoved()) {
+            cycleTarget(player);
         }
     }
 

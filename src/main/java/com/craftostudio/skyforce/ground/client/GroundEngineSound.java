@@ -70,7 +70,7 @@ public class GroundEngineSound extends AbstractTickableSoundInstance {
             return;
         }
         x = vehicle.getX();
-        y = vehicle.getY() + 1.0;
+        y = vehicle.getY() + vehicle.getBbHeight() * 0.5;
         z = vehicle.getZ();
         float speed = (float) Math.min(1.0, Math.hypot(vehicle.getX() - vehicle.xo, vehicle.getZ() - vehicle.zo) / topSpeed);
         volume = power * (0.45f + 0.55f * speed);

@@ -44,12 +44,13 @@ public class TankCannon extends BuiltInGun {
 
     @Override
     protected Vector4f getBarrelOffset() {
-        return new Vector4f(0.0f, 0.0f, 2.8f, 1.0f);
+        return new Vector4f(0.0f, 0.0f, RhinoEntity.BARREL_LENGTH, 1.0f);
     }
 
+    // spawn point past the muzzle
     @Override
     protected float getBarrelLength() {
-        return 0.6f;
+        return GroundScale.TANK * 0.6f;
     }
 
     @Override

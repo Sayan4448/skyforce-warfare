@@ -28,7 +28,7 @@ public class SamLauncher extends BuiltInGun {
     private static final Map<String, Integer> AMMO = Map.of(SkyForce.MOD_ID + ":missile", 1);
     public static final int RELOAD_TICKS = MissileLauncher.COOLDOWN;
     /** Rail offset from the launcher mount, along the turret's X axis (+X = left). */
-    public static final float RAIL_X = 1.0f;
+    public static final float RAIL_X = GroundScale.TANK * 1.0f;
     private static final float LAUNCH_SPEED = 1.6f;
     private static final float DAMAGE = 8.0f;
     private static final Holder<SoundEvent> LAUNCH_SOUND = farSound(SkySounds.MISSILE_LAUNCH, 48.0f);
@@ -82,7 +82,7 @@ public class SamLauncher extends BuiltInGun {
 
     @Override
     protected float getBarrelLength() {
-        return 0.8f;
+        return GroundScale.TANK * 0.8f;
     }
 
     @Override

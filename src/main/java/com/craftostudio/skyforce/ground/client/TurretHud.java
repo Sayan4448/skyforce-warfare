@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.ground.client;
 
+import com.craftostudio.skyforce.client.SkyKeys;
 import com.craftostudio.skyforce.ground.ArtilleryShellEntity;
 import com.craftostudio.skyforce.ground.HydreEntity;
 import com.craftostudio.skyforce.ground.Howitzer;
@@ -8,6 +9,7 @@ import com.craftostudio.skyforce.ground.SamLauncher;
 import com.craftostudio.skyforce.ground.TaureauEntity;
 import com.craftostudio.skyforce.ground.TurretVehicleEntity;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,14 +25,40 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.util.Map;
+
 /**
- * Turret vehicle HUD, bottom left, for whoever rides it: reload bar, ammo, turret heading and the fire buttons.
+ * Turret vehicle HUD, bottom left, for whoever rides it: reload bar, ammo, turret heading and the fire keys (SkyKeys,
+ * shown with their current bindings). Every text is a translation key.
  * Hydre: missile reload, radar lock state and a lock box on the target. Taureau: elevation, predicted range and flight
  * time, an impact marker in the world, and a fine reticle while zoomed.
  */
 public final class TurretHud {
     private static final int WHITE = 0xFFFFFF, RED = 0xFF5555, GREY = 0xA0A0A0, YELLOW = 0xFFD23C, ORANGE = 0xFFAA00;
     private static final int BOX_RED = 0xFFFF3030, BOX_YELLOW = 0xFFFFD23C;
+
+    /** English text used when a key is missing from every language file: the HUD never shows a raw key. */
+    private static final Map<String, String> FALLBACK = Map.ofEntries(
+            Map.entry("hud.skyforce.rhino.ready", "Cannon ready"),
+            Map.entry("hud.skyforce.rhino.reloading", "Reloading…"),
+            Map.entry("hud.skyforce.rhino.ammo", "Shells: %s  •  Rounds: %s"),
+            Map.entry("hud.skyforce.rhino.turret", "Turret: %s°"),
+            Map.entry("hud.skyforce.rhino.keys", "%s: cannon  |  %s: machine gun"),
+            Map.entry("hud.skyforce.hydre.sam_ready", "Missile ready"),
+            Map.entry("hud.skyforce.hydre.ammo", "Rounds: %s  •  Missiles: %s"),
+            Map.entry("hud.skyforce.hydre.keys", "%s: autocannons  |  %s: SAM missile  |  %s: next target"),
+            Map.entry("hud.skyforce.lock.locked", "LOCKED"),
+            Map.entry("hud.skyforce.lock.locking", "LOCKING %s%%"),
+            Map.entry("hud.skyforce.lock.search", "SEARCH"),
+            Map.entry("hud.skyforce.turret.elevation", "Elevation: %s°"),
+            Map.entry("hud.skyforce.taureau.ready", "Howitzer ready"),
+            Map.entry("hud.skyforce.taureau.ammo", "Artillery shells: %s"),
+            Map.entry("hud.skyforce.taureau.range", "Range: %s m"),
+            Map.entry("hud.skyforce.taureau.range_estimate", "Range: ≈ %s m"),
+            Map.entry("hud.skyforce.taureau.range_none", "Range: —"),
+            Map.entry("hud.skyforce.taureau.flight", "Flight: %s s"),
+            Map.entry("hud.skyforce.taureau.keys", "%s: fire  |  hold %s: zoom"),
+            Map.entry("hud.skyforce.distance", "%s m"));
 
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f PROJECTION = new Matrix4f();
@@ -68,12 +96,12 @@ public final class TurretHud {
         boolean free = mc.player.getAbilities().instabuild;
         String shells = free ? "∞" : String.valueOf(tank.getShells());
         String rounds = free ? "∞" : String.valueOf(tank.getRounds());
-        g.drawString(font, Component.translatable("hud.skyforce.rhino.ammo", shells, rounds), x, y + 20,
+        g.drawString(font, tr("hud.skyforce.rhino.ammo", shells, rounds), x, y + 20,
                 !free && tank.getShells() == 0 ? RED : WHITE);
 
         turretDial(g, x + 96, y + 13, tank.turretYaw);
-        g.drawString(font, Component.translatable("hud.skyforce.rhino.turret", Math.round(tank.turretYaw)), x, y + 32, WHITE);
-        g.drawString(font, Component.translatable("hud.skyforce.rhino.controls"), x, y + 44, GREY);
+        g.drawString(font, tr("hud.skyforce.rhino.turret", Math.round(tank.turretYaw)), x, y + 32, WHITE);
+        g.drawString(font, tr("hud.skyforce.rhino.keys", key(SkyKeys.FIRE_PRIMARY), key(SkyKeys.FIRE_SECONDARY)), x, y + 44, GREY);
     }
 
     // ---- Hydre ----
@@ -86,22 +114,23 @@ public final class TurretHud {
         reloadBar(g, font, x, y, aa.samReload, SamLauncher.RELOAD_TICKS, partialTick, "hud.skyforce.hydre.sam_ready");
 
         boolean free = mc.player.getAbilities().instabuild;
-        g.drawString(font, Component.translatable("hud.skyforce.hydre.ammo", count(free, aa.getPrimaryAmmo()), count(free, aa.getSecondaryAmmo())),
+        g.drawString(font, tr("hud.skyforce.hydre.ammo", count(free, aa.getPrimaryAmmo()), count(free, aa.getSecondaryAmmo())),
                 x, y + 20, WHITE);
 
         long now = aa.level().getGameTime();
         if (aa.isLocked()) {
-            g.drawString(font, Component.translatable("hud.skyforce.lock.locked"), x, y + 32, (now / 5) % 2 == 0 ? RED : 0xB02020);
+            g.drawString(font, tr("hud.skyforce.lock.locked"), x, y + 32, (now / 5) % 2 == 0 ? RED : 0xB02020);
         } else if (aa.getLockTargetId() >= 0 && aa.getLockProgress() > 0) {
             int pct = aa.getLockProgress() * 100 / HydreEntity.LOCK_FULL;
-            g.drawString(font, Component.translatable("hud.skyforce.lock.locking", pct), x, y + 32, YELLOW);
+            g.drawString(font, tr("hud.skyforce.lock.locking", pct), x, y + 32, YELLOW);
         } else {
-            g.drawString(font, Component.translatable("hud.skyforce.lock.search"), x, y + 32, GREY);
+            g.drawString(font, tr("hud.skyforce.lock.search"), x, y + 32, GREY);
         }
 
         turretDial(g, x + 96, y + 13, aa.turretYaw);
         g.drawString(font, turretLine(aa), x, y + 44, WHITE);
-        g.drawString(font, Component.translatable("hud.skyforce.hydre.controls"), x, y + 56, GREY);
+        g.drawString(font, tr("hud.skyforce.hydre.keys", key(SkyKeys.FIRE_PRIMARY), key(SkyKeys.FIRE_SECONDARY),
+                key(SkyKeys.CYCLE_TARGET)), x, y + 56, GREY);
     }
 
     /** Brackets around the radar target, closing in while the lock builds; red with LOCK and the distance once locked. */
@@ -144,9 +173,9 @@ public final class TurretHud {
         g.fill(r - len, b - 1, r, b, color);
         g.fill(r - 1, b - len, r, b, color);
         if (locked) {
-            g.drawCenteredString(mc.font, Component.translatable("hud.skyforce.lock.locked"), (l + r) / 2, t - 10, BOX_RED);
+            g.drawCenteredString(mc.font, tr("hud.skyforce.lock.locked"), (l + r) / 2, t - 10, BOX_RED);
             double dist = mc.player.position().distanceTo(target.position());
-            g.drawCenteredString(mc.font, String.format("%.0f m", dist), (l + r) / 2, b + 2, BOX_RED);
+            g.drawCenteredString(mc.font, tr("hud.skyforce.distance", Math.round(dist)), (l + r) / 2, b + 2, BOX_RED);
         }
     }
 
@@ -169,22 +198,22 @@ public final class TurretHud {
         reloadBar(g, font, x, y, gun.reload, Howitzer.RELOAD_TICKS, partialTick, "hud.skyforce.taureau.ready");
 
         boolean free = mc.player.getAbilities().instabuild;
-        g.drawString(font, Component.translatable("hud.skyforce.taureau.ammo", count(free, gun.getPrimaryAmmo())), x, y + 20, WHITE);
+        g.drawString(font, tr("hud.skyforce.taureau.ammo", count(free, gun.getPrimaryAmmo())), x, y + 20, WHITE);
 
         turretDial(g, x + 96, y + 13, gun.turretYaw);
         g.drawString(font, turretLine(gun), x, y + 32, WHITE);
 
         MutableComponent range;
         if (!gunner || impact == null) {
-            range = Component.translatable("hud.skyforce.taureau.range_none");
+            range = tr("hud.skyforce.taureau.range_none");
         } else {
             long meters = Math.round(horizontal(gun.position(), impact.pos()));
-            range = Component.translatable(impact.onTerrain() ? "hud.skyforce.taureau.range" : "hud.skyforce.taureau.range_estimate", meters)
+            range = tr(impact.onTerrain() ? "hud.skyforce.taureau.range" : "hud.skyforce.taureau.range_estimate", meters)
                     .append("  •  ")
-                    .append(Component.translatable("hud.skyforce.taureau.flight", String.format("%.1f", impact.ticks() / 20.0f)));
+                    .append(tr("hud.skyforce.taureau.flight", String.format("%.1f", impact.ticks() / 20.0f)));
         }
         g.drawString(font, range, x, y + 44, impact != null && !impact.onTerrain() ? ORANGE : WHITE);
-        g.drawString(font, Component.translatable("hud.skyforce.taureau.controls"), x, y + 56, GREY);
+        g.drawString(font, tr("hud.skyforce.taureau.keys", key(SkyKeys.FIRE_PRIMARY), key(SkyKeys.FIRE_SECONDARY)), x, y + 56, GREY);
     }
 
     /** A diamond where the shell would land, red on known terrain, orange for an estimate past the loaded chunks. */
@@ -201,7 +230,7 @@ public final class TurretHud {
             g.fill(cx - 5 + i, cy + i, cx - 4 + i, cy + i + 1, color);
             g.fill(cx + 4 - i, cy + i, cx + 5 - i, cy + i + 1, color);
         }
-        g.drawCenteredString(mc.font, Math.round(horizontal(gun.position(), impact.pos())) + " m", cx, cy + 8, color);
+        g.drawCenteredString(mc.font, tr("hud.skyforce.distance", Math.round(horizontal(gun.position(), impact.pos()))), cx, cy + 8, color);
     }
 
     /** Thin crosshair with a centre gap, drawn while zoomed. */
@@ -220,7 +249,7 @@ public final class TurretHud {
     private static void reloadBar(GuiGraphics g, Font font, int x, int y, int reload, int total, float partialTick, String readyKey) {
         float ready = 1.0f - Mth.clamp((reload - partialTick) / total, 0.0f, 1.0f);
         boolean loaded = reload <= 0;
-        g.drawString(font, Component.translatable(loaded ? readyKey : "hud.skyforce.rhino.reloading"), x, y, loaded ? 0x55FF55 : ORANGE);
+        g.drawString(font, tr(loaded ? readyKey : "hud.skyforce.rhino.reloading"), x, y, loaded ? 0x55FF55 : ORANGE);
         g.fill(x, y + 10, x + 82, y + 16, 0x90000000);
         g.fill(x + 1, y + 11, x + 1 + Math.round(80 * ready), y + 15, loaded ? 0xFF55FF55 : 0xFFFFAA00);
     }
@@ -236,9 +265,19 @@ public final class TurretHud {
     }
 
     private static Component turretLine(TurretVehicleEntity v) {
-        return Component.translatable("hud.skyforce.rhino.turret", Math.round(v.turretYaw))
+        return tr("hud.skyforce.rhino.turret", Math.round(v.turretYaw))
                 .append("   ")
-                .append(Component.translatable("hud.skyforce.turret.elevation", Math.round(v.elevation)));
+                .append(tr("hud.skyforce.turret.elevation", Math.round(v.elevation)));
+    }
+
+    /** A translated HUD text (English fallback from {@link #FALLBACK}). */
+    private static MutableComponent tr(String key, Object... args) {
+        return Component.translatableWithFallback(key, FALLBACK.get(key), args);
+    }
+
+    /** The key a SkyKeys mapping is bound to, highlighted. */
+    private static Component key(KeyMapping mapping) {
+        return mapping.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.YELLOW);
     }
 
     /** An ammo count, red when empty, "∞" for a creative pilot. */

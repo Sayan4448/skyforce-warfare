@@ -36,19 +36,20 @@ public class MuleEntity extends GroundVehicleEntity {
         return getProperties().get(VehicleStat.YAW_SPEED) * (float) Mth.clamp(forwardSpeed / 0.25, -1.0, 1.0);
     }
 
+    // Wheel contact points (V1 contract §4, x S): (±0.85, 0, ±1.15)
     @Override
     protected float tiltHalfLength() {
-        return 1.15f;
+        return GroundScale.JEEP * 1.15f;
     }
 
     @Override
     protected float tiltHalfWidth() {
-        return 0.85f;
+        return GroundScale.JEEP * 0.85f;
     }
 
     @Override
     public double getZoom() {
-        return 2.0;
+        return GroundScale.JEEP * 2.0;
     }
 
     @Override

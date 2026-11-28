@@ -23,3 +23,8 @@ def models():
     g.box("tracer", (-0.75, -0.75, -3.5), (0.75, 0.75, -3), "glow", faces={"south": None})
     out.append(s)
     return out
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

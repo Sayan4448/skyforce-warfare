@@ -120,3 +120,8 @@ def models():
     flame(ab, "flame_l", NZ, NY, -64)
     flame(ab, "flame_r", -NZ, NY, -64)
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

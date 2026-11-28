@@ -541,3 +541,8 @@ def jupiter_station():
 
 def models():
     return [mothership(), meteor_rock(), cruise_missile(), mirv_missile(), mirv_warhead(), jupiter_station()]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

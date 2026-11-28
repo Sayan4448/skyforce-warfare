@@ -102,3 +102,8 @@ def models():
     ab = m.group("afterburner", (0, 16, -56))
     ab.taper_z("flame", (-1.2, 1.2, 14.8, 17.2, -81.6), (-3.4, 3.4, 12.6, 19.4, -55), "flame")
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

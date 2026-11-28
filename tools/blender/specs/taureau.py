@@ -71,3 +71,8 @@ def models():
     bar.box("muzzle_brake", (-3.2, 27.4, 66), (3.2, 33.4, 73.6), "metal_dark",
             faces={"south": "bore", "east": "brake", "west": "brake"}, params={"rim": "metal"})
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

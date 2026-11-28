@@ -146,3 +146,8 @@ def models():
         sk.box(f"strut_{k}", (12, 1.6, z), (13.6, top, z + 2), "metal", mirror=True)
         sk.box(f"cross_tube_{k}", (-12, top - 1.6, z), (12, top, z + 2), "metal", faces={"east": None, "west": None})
     return [m]
+
+
+# V6 detail pass (child cubes only, see specs/detail_v6.py)
+from specs import detail_v6 as _v6  # noqa: E402
+models = _v6.wrap(models)

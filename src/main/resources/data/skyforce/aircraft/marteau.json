@@ -1,0 +1,94 @@
+{
+  "properties": {
+    "engineSpeed": 0.0279,
+    "friction": 0.008,
+    "horizontalDecay": 0.994,
+    "verticalDecay": 0.99,
+    "lift": 0.2,
+    "glideFactor": 0.006,
+    "yawSpeed": 2.6,
+    "pitchSpeed": 3.0,
+    "rollFactor": 50.0,
+    "pushSpeed": 0.025,
+    "brakeFactor": 0.96,
+    "groundPitch": 2.5,
+    "groundFriction": 0.96,
+    "rotationDecay": 0.97,
+    "acceleration": 1.25,
+    "durability": 7.5,
+    "fuel": 1.6,
+    "wind": 0.003,
+    "mass": 6.0
+  },
+  "inventorySlots": [
+    {"type": "weapon", "x": 50, "y": 24},
+    {"type": "weapon", "x": 72, "y": 24},
+    {"type": "weapon", "x": 50, "y": 46},
+    {"type": "weapon", "x": 72, "y": 46},
+    {"type": "weapon", "x": 50, "y": 68},
+    {"type": "upgrade", "x": 72, "y": 68},
+    {"type": "upgrade", "x": 17, "y": 88},
+    {"type": "booster", "x": 17, "y": 66},
+    {"type": "boiler", "x": 17, "y": 40},
+    {"type": "inventory", "x": 98, "y": 18, "cols": 3, "rows": 3}
+  ],
+  "weaponMounts": [
+    {
+      "FRONT": [{"x": 0.0, "y": 0.7, "z": 3.6}],
+      "ROTATING": [{"x": 0.0, "y": 1.6, "z": 0.8}],
+      "DROP": [{"x": 0.0, "y": 0.5, "z": 1.0}]
+    },
+    {
+      "FRONT": [{"x": 2.6, "y": 0.5, "z": 0.2}, {"x": -2.6, "y": 0.5, "z": 0.2}],
+      "ROTATING": [{"x": 0.0, "y": 1.6, "z": 0.0}],
+      "DROP": [{"x": 2.6, "y": 0.5, "z": 0.2}, {"x": -2.6, "y": 0.5, "z": 0.2}]
+    },
+    {
+      "FRONT": [{"x": 1.5, "y": 0.5, "z": 0.0}, {"x": -1.5, "y": 0.5, "z": 0.0}],
+      "ROTATING": [{"x": 0.0, "y": 1.6, "z": -0.8}],
+      "DROP": [{"x": 1.5, "y": 0.5, "z": 0.0}, {"x": -1.5, "y": 0.5, "z": 0.0}]
+    },
+    {
+      "FRONT": [{"x": 1.5, "y": 0.5, "z": -0.4}, {"x": -1.5, "y": 0.5, "z": -0.4}],
+      "ROTATING": [{"x": 0.0, "y": 1.6, "z": -1.2}],
+      "DROP": [{"x": 1.5, "y": 0.5, "z": -0.4}, {"x": -1.5, "y": 0.5, "z": -0.4}]
+    },
+    {
+      "FRONT": [{"x": 0.0, "y": 0.5, "z": 1.8}],
+      "ROTATING": [{"x": 0.0, "y": 1.6, "z": -1.6}],
+      "DROP": [{"x": 0.0, "y": 0.8, "z": -3.2}]
+    }
+  ],
+  "passengerPositions": [
+    [
+      {"x": 0.0, "y": 1.1, "z": 2.0}
+    ]
+  ],
+  "boundingBoxes": [
+    {"width": 1.1, "height": 1.0, "x": 0.0, "y": 1.05, "z": 3.2},
+    {"width": 1.4, "height": 1.3, "x": 0.0, "y": 1.25, "z": 2.2},
+    {"width": 1.4, "height": 1.2, "x": 0.0, "y": 1.2, "z": 1.2},
+    {"width": 1.4, "height": 1.1, "x": 0.0, "y": 1.15, "z": 0.2},
+    {"width": 1.3, "height": 1.0, "x": 0.0, "y": 1.1, "z": -0.8},
+    {"width": 1.2, "height": 0.9, "x": 0.0, "y": 1.1, "z": -1.8},
+    {"width": 1.0, "height": 0.8, "x": 0.0, "y": 1.1, "z": -2.8},
+    {"width": 1.1, "height": 0.5, "x": 1.4, "y": 0.9, "z": 0.0},
+    {"width": 1.1, "height": 0.5, "x": -1.4, "y": 0.9, "z": 0.0},
+    {"width": 1.1, "height": 0.45, "x": 2.5, "y": 0.9, "z": -0.1},
+    {"width": 1.1, "height": 0.45, "x": -2.5, "y": 0.9, "z": -0.1},
+    {"width": 0.8, "height": 0.4, "x": 3.2, "y": 0.9, "z": -0.2},
+    {"width": 0.8, "height": 0.4, "x": -3.2, "y": 0.9, "z": -0.2},
+    {"width": 0.8, "height": 0.8, "x": 0.9, "y": 1.7, "z": -1.8},
+    {"width": 0.8, "height": 0.8, "x": -0.9, "y": 1.7, "z": -1.8},
+    {"width": 0.8, "height": 0.8, "x": 0.9, "y": 1.7, "z": -2.6},
+    {"width": 0.8, "height": 0.8, "x": -0.9, "y": 1.7, "z": -2.6},
+    {"width": 1.0, "height": 0.3, "x": 0.9, "y": 1.3, "z": -3.4},
+    {"width": 1.0, "height": 0.3, "x": -0.9, "y": 1.3, "z": -3.4},
+    {"width": 0.5, "height": 1.2, "x": 1.6, "y": 1.6, "z": -3.4},
+    {"width": 0.5, "height": 1.2, "x": -1.6, "y": 1.6, "z": -3.4}
+  ],
+  "trails": [
+    {"x": 3.5, "y": 0.9, "z": -0.4, "size": 0.06, "rotate": 0.0, "gray": 1.0, "length": 30},
+    {"x": -3.5, "y": 0.9, "z": -0.4, "size": 0.06, "rotate": 0.0, "gray": 1.0, "length": 30}
+  ]
+}

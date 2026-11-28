@@ -3,7 +3,11 @@ package com.craftostudio.skyforce.jet.client;
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.jet.AfterburnerMessage;
 import com.craftostudio.skyforce.jet.ControlMode;
+import com.craftostudio.skyforce.jet.CorbeauEntity;
 import com.craftostudio.skyforce.jet.FauconEntity;
+import com.craftostudio.skyforce.jet.GerfautEntity;
+import com.craftostudio.skyforce.jet.JetEntity;
+import com.craftostudio.skyforce.jet.MarteauEntity;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import com.mojang.blaze3d.platform.InputConstants;
 import immersive_aircraft.cobalt.network.NetworkHandler;
@@ -18,14 +22,17 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Client registration (MOD bus) for the Faucon: renderer, V key, flight HUD. */
+/** Client registration (MOD bus) for the jets: one shared renderer per jet type, V key, flight HUD. */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class JetClient {
     public static final KeyMapping CONTROL_MODE = new KeyMapping("key.skyforce.control_mode", InputConstants.KEY_V, "key.categories.skyforce");
 
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(SkyEntities.FAUCON.get(), JetRenderer::new);
+        event.<JetEntity>registerEntityRenderer(SkyEntities.FAUCON.get(), ctx -> new JetRenderer(ctx, FauconEntity.TYPE));
+        event.<JetEntity>registerEntityRenderer(SkyEntities.GERFAUT.get(), ctx -> new JetRenderer(ctx, GerfautEntity.TYPE));
+        event.<JetEntity>registerEntityRenderer(SkyEntities.MARTEAU.get(), ctx -> new JetRenderer(ctx, MarteauEntity.TYPE));
+        event.<JetEntity>registerEntityRenderer(SkyEntities.CORBEAU.get(), ctx -> new JetRenderer(ctx, CorbeauEntity.TYPE));
     }
 
     @SubscribeEvent
@@ -35,7 +42,7 @@ public final class JetClient {
 
     @SubscribeEvent
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("faucon_hud", JetHud::render);
+        event.registerAboveAll("faucon_hud", JetHud::render);  // id kept from V1; draws for every jet
     }
 
     /** Game events (FORGE bus): control-mode toggle, afterburner key, engine loops. */
@@ -52,7 +59,7 @@ public final class JetClient {
                 return;
             }
 
-            FauconEntity jet = mc.player.getVehicle() instanceof FauconEntity j && j.getControllingPassenger() == mc.player ? j : null;
+            JetEntity jet = mc.player.getVehicle() instanceof JetEntity j && j.getControllingPassenger() == mc.player ? j : null;
 
             while (CONTROL_MODE.consumeClick()) {
                 if (jet != null) {
@@ -62,7 +69,7 @@ public final class JetClient {
                 }
             }
 
-            if (jet != null) {
+            if (jet != null && jet.hasAfterburner()) {
                 // Left Ctrl (sprint) held = afterburner. Set locally for instant feedback; the server re-syncs it to everyone.
                 boolean want = mc.options.keySprint.isDown() && mc.screen == null;
                 if (want != jet.isAfterburnerOn()) {

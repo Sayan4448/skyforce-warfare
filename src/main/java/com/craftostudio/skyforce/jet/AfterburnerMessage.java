@@ -23,8 +23,10 @@ public class AfterburnerMessage extends Message {
 
     @Override
     public void receive(Player player) {
-        // Server side only (player is null on the client); only the pilot of a Faucon may toggle it.
-        if (player != null && player.getVehicle() instanceof FauconEntity jet && jet.getControllingPassenger() == player) {
+        // Server side only (player is null on the client); only the pilot of a skyforce jet may toggle it,
+        // and setAfterburner keeps it off on jets that have no afterburner.
+        if (player != null && player.isAlive() && player.getVehicle() instanceof JetEntity jet && !jet.isRemoved()
+                && jet.getControllingPassenger() == player && jet.isAfterburnerOn() != (on && jet.hasAfterburner())) {
             jet.setAfterburner(on);
         }
     }

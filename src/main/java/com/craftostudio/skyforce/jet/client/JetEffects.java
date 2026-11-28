@@ -1,6 +1,6 @@
 package com.craftostudio.skyforce.jet.client;
 
-import com.craftostudio.skyforce.jet.FauconEntity;
+import com.craftostudio.skyforce.jet.JetEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.particle.Particle;
@@ -9,27 +9,38 @@ import net.minecraft.util.RandomSource;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/** Client-only nozzle effects of the Faucon. Called from FauconEntity's client tick only. */
+/** Client-only nozzle effects of the jets. Called from JetEntity's client tick only. */
 public final class JetEffects {
     private static final double MAX_DISTANCE_SQR = 32.0 * 32.0;  // same cut-off as vanilla particles
 
     /**
-     * Short flame licks around the tip of the afterburner cone (JetRenderer draws the cone itself).
+     * Short flame licks around the tip of one afterburner cone (JetRenderer draws the cone itself).
      * Vanilla flames live 12-44 ticks with 0.96 friction: shed by a jet flying 2-7 b/t they piled up into a solid column
      * many blocks long behind it. These live 3-5 ticks, start with the jet's own velocity and drift back slowly.
+     *
+     * @param nozzleIndex index of this nozzle in the jet type's nozzle list
+     * @param nozzleCount nozzles lit this tick: twin-engine jets share the single-nozzle particle budget (2 licks per tick,
+     *                    1 on DECREASED). The remainder goes to the nozzles in turn, starting one further along each tick,
+     *                    so a twin jet on DECREASED alternates its single lick between both nozzles.
      */
-    public static void afterburnerFlames(FauconEntity jet, RandomSource random, Vector4f nozzle, Vector3f back) {
+    public static void afterburnerFlames(JetEntity jet, RandomSource random, Vector4f nozzle, Vector3f back,
+                                         int nozzleIndex, int nozzleCount) {
         Minecraft mc = Minecraft.getInstance();
         ParticleStatus status = mc.options.particles().get();
         if (status == ParticleStatus.MINIMAL
                 || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(nozzle.x(), nozzle.y(), nozzle.z()) > MAX_DISTANCE_SQR) {
             return;
         }
+        int total = status == ParticleStatus.DECREASED ? 1 : 2;
+        int nozzles = Math.max(1, nozzleCount);
+        int count = total / nozzles + (Math.floorMod(nozzleIndex - jet.tickCount, nozzles) < total % nozzles ? 1 : 0);
+        if (count == 0) {
+            return;  // this nozzle's turn comes on another tick
+        }
         double vx = jet.getX() - jet.xo;
         double vy = jet.getY() - jet.yo;
         double vz = jet.getZ() - jet.zo;
         float length = JetRenderer.flameLength(JetRenderer.flameThrust(jet));
-        int count = status == ParticleStatus.DECREASED ? 1 : 2;
         for (int i = 0; i < count; i++) {
             float along = length * (0.6f + random.nextFloat() * 0.45f);  // blocks behind the nozzle
             float push = 0.04f + random.nextFloat() * 0.08f;            // b/t backward, relative to the jet

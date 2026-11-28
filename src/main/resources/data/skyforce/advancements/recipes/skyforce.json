@@ -51,7 +51,13 @@
       "skyforce:seismic_bomb",
       "skyforce:smoke_bomb",
       "skyforce:shrapnel_bomb",
-      "skyforce:airstrike_remote"
+      "skyforce:airstrike_remote",
+      "skyforce:cruise_missile_remote",
+      "skyforce:mirv_remote",
+      "skyforce:jupiter_cannon_remote",
+      "skyforce:black_hole_remote",
+      "skyforce:mothership_remote",
+      "skyforce:meteor_remote"
     ]
   },
   "criteria": {

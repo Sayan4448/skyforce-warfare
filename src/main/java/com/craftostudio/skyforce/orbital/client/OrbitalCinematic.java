@@ -20,16 +20,26 @@ import org.joml.Vector3f;
 import static com.craftostudio.skyforce.orbital.OrbitalTimeline.smoothstep;
 
 /**
- * The shooter's orbital strike cinematic (client config "cinematicOrbital"), timed on the strike's own age:
+ * The shooter's orbital strike cinematic (client config "cinematicOrbital"), timed on the strike's own age (see
+ * {@link SpaceScene} for the scene and its timeline):
  * <ol>
- *   <li>age 0-22: zoom through space on the giant planet, the satellite above it;</li>
- *   <li>age 22-54: a ring forms around the satellite, then more, spinning faster and faster;</li>
- *   <li>age 54-64: it fires, the beam goes down into the planet (white flash);</li>
- *   <li>then the ground: the beam hitting and the dome explosion seen from a safe distance, until it fades.</li>
+ *   <li>age 0-57, one camera move: close on Jupiter's ring where sparks gather into an energy core (0-11), a pull-back
+ *   revealing Jupiter and its whole ring (5-20), then the wide view while the core races around Jupiter, 7 laps and a
+ *   quarter, faster and faster (12-54); it leaves the ring at 54 and the shot holds 3 ticks on it flying off toward the
+ *   small blue planet, the aim leaning after it;</li>
+ *   <li>age 57-66: from beside the small blue Minecraft planet, Jupiter far behind: the core streaks in and hits it at
+ *   {@link OrbitalTimeline#BEAM_LAND}, when the beam lands in the world (flash, shake, a shockwave over its surface),
+ *   then a white fade;</li>
+ *   <li>then the ground: the beam and the dome seen from a safe distance, until it fades.</li>
  * </ol>
+ * {@code docs/orbital-v5-preview.py} ray-traces these cameras for framing checks: keep it in sync.
  */
 public final class OrbitalCinematic {
-    private static final int SPACE_END = 22, CHARGE_SHOT_END = 54, FIRE_END = 64;
+    /**
+     * End of the ring shot (3 ticks after the core leaves the ring, so its departure is seen) and of the impact shot
+     * (3 ticks after the hit, so the flash and the shockwave play out before the white fade).
+     */
+    private static final int RING_SHOT_END = (int) SpaceScene.RELEASE + 3, IMPACT_SHOT_END = (int) SpaceScene.IMPACT + 3;
 
     public static void start(OrbitalVisual strike) {
         if (!enabled()) return;
@@ -39,9 +49,8 @@ public final class OrbitalCinematic {
         if (OrbitalRemoteItem.withinRadiusDanger(player.position(), strike.position(), strike.radius)) return;
         SpaceScene scene = new SpaceScene(strike);
         CinematicDirector.play(Cinematic.of(
-                new ApproachShot(strike, scene),
-                new ChargeShot(strike, scene),
-                new FireShot(strike, scene),
+                new RingShot(strike, scene),
+                new ImpactShot(strike, scene),
                 new GroundShot(strike, player.position(), player.getYRot())));
     }
 
@@ -62,6 +71,7 @@ public final class OrbitalCinematic {
         final OrbitalVisual strike;
         final SpaceScene scene;
         private final int endAge;
+        final Vector3f p = new Vector3f(), q = new Vector3f();
 
         SpaceShot(OrbitalVisual strike, SpaceScene scene, int endAge) {
             this.strike = strike;
@@ -79,114 +89,121 @@ public final class OrbitalCinematic {
         public SceneRenderer scene() {
             return scene;
         }
-
-        static void at(CameraState out, Vector3f p) {
-            out.pos(p.x, p.y, p.z);
-        }
     }
 
-    /** 1: from far away to the satellite, the planet's limb filling the bottom of the frame. */
-    private static final class ApproachShot extends SpaceShot {
-        ApproachShot(OrbitalVisual strike, SpaceScene scene) {
-            super(strike, scene, SPACE_END);
+    // ---- 1: the ring ----------------------------------------------------------------------------------
+
+    /** Where the wide view aims: Jupiter's centre, a little up and back, so the whole ring is framed. */
+    private static final Vector3f WIDE_LOOK = new Vector3f(0f, 120f, 250f);
+    /** Close-up on the core's birth point: from the camera side of the ring, a little above it, Jupiter behind. */
+    private static final Vector3f CLOSE_DIR = new Vector3f(0.15f, 0.30f, -0.94f).normalize();
+    private static final float CLOSE_DIST = 380f;
+    /** Once released, how far the aim leans from the ring's centre toward the departing core (the blue planet's way). */
+    private static final float FOLLOW = 0.15f;
+
+    /** Direction from the aim point to the wide camera: 22-27 degrees above the ring side, sweeping 28 degrees around. */
+    static Vector3f wideDir(float age, Vector3f out) {
+        float k = smoothstep(6f, RING_SHOT_END, age);
+        float az = (-18f + 28f * k) * Mth.DEG_TO_RAD, el = (22f + 5f * k) * Mth.DEG_TO_RAD;
+        float ce = (float) Math.cos(el);
+        return out.set((float) -Math.sin(az) * ce, (float) Math.sin(el), (float) -Math.cos(az) * ce);
+    }
+
+    static float wideDist(float age) {
+        return 5000f - 600f * smoothstep(6f, RING_SHOT_END, age);
+    }
+
+    /** Sparks and birth close up, pull back to the whole ring (constant-ratio zoom), then the laps in a slow arc. */
+    private static final class RingShot extends SpaceShot {
+        RingShot(OrbitalVisual strike, SpaceScene scene) {
+            super(strike, scene, RING_SHOT_END);
         }
 
         @Override
         public int maxTicks() {
-            return 50;
+            return 150; // 57 ages: still whole on a server down to about 8 TPS
         }
 
         @Override
         public void camera(float t, float partialTick, CameraState out) {
             float age = scene.time(partialTick);
-            float u = Mth.clamp(age / (SPACE_END + 2f), 0f, 1f);
-            float e = smoothstep(0f, 1f, u);
-            float dist = 700f * (float) Math.pow(18f / 700f, e);       // constant-ratio zoom
-            Vector3f w = new Vector3f(Mth.lerp(e, -0.45f, -0.25f), Mth.lerp(e, 0.30f, 0.12f), -1f).normalize().mul(dist);
-            at(out, w);
-            out.lookAt(0, dist * 0.03f, 0).fov(Mth.lerp(e, 45f, 60f)).roll(6f * (1f - e));
+            float pull = smoothstep(5f, 20f, age), aim = smoothstep(8f, 22f, age);
+            SpaceScene.corePos(age, p);
+            // aim: from the core (still at its birth point until 12) to the ring's centre
+            p.lerp(WIDE_LOOK, aim);
+            wideDir(age, q).mul(pull).add(CLOSE_DIR.x * (1f - pull), CLOSE_DIR.y * (1f - pull), CLOSE_DIR.z * (1f - pull)).normalize();
+            float dist = CLOSE_DIST * (float) Math.pow(wideDist(age) / CLOSE_DIST, pull);
+            out.pos(p.x + q.x * dist, p.y + q.y * dist, p.z + q.z * dist);
+            // once released, the aim leans after the core flying off toward the small blue planet (camera stays on its arc)
+            float follow = FOLLOW * smoothstep(SpaceScene.RELEASE, RING_SHOT_END, age);
+            if (follow > 0f) p.lerp(SpaceScene.corePos(age, q), follow);
+            out.lookAt(p.x, p.y, p.z).fov(56f + 6f * (1f - pull)).roll(0f);
         }
 
         @Override
         public Component caption() {
-            return Component.translatableWithFallback("hud.skyforce.cinema.orbital.link", "SATELLITE UPLINK");
+            int age = strike.age();
+            if (age < SpaceScene.RACE_START) {
+                return Component.translatableWithFallback("hud.skyforce.cinema.orbital.form", "JUPITER'S RING - CORE FORMING");
+            }
+            int lap = Math.min((int) SpaceScene.lapsDone(age) + 1, Mth.ceil(SpaceScene.LAPS));
+            return Component.translatableWithFallback("hud.skyforce.cinema.orbital.laps", "CHARGING - POWER %s/5 - LAP %s",
+                    strike.timeline.level, lap);
         }
 
         @Override
         public int fadeInTicks() {
-            return 8;
+            return 3; // short: the sparks start gathering at age 0.5
         }
 
         @Override
         public int fadeOutTicks() {
-            return 3;
+            return 0; // hard cut once the core is on its way
         }
     }
 
-    /** 2: slow orbit around the satellite while the rings form and spin up. */
-    private static final class ChargeShot extends SpaceShot {
-        ChargeShot(OrbitalVisual strike, SpaceScene scene) {
-            super(strike, scene, CHARGE_SHOT_END);
+    // ---- 2: the impact on the blue planet --------------------------------------------------------------
+
+    /** Camera offsets from the blue planet's centre: past it along the flight, to its side, above the ring plane. */
+    private static final float IMPACT_BEYOND = 620f, IMPACT_SIDE = 700f, IMPACT_UP = 120f;
+
+    /**
+     * Beside and a little past the blue planet, looking back between it and Jupiter: the core streaks in from Jupiter
+     * and hits the planet's face seen by the camera.
+     */
+    private static final class ImpactShot extends SpaceShot {
+        ImpactShot(OrbitalVisual strike, SpaceScene scene) {
+            super(strike, scene, IMPACT_SHOT_END);
         }
 
         @Override
         public int maxTicks() {
-            return 60;
+            return 40;
         }
 
         @Override
         public void camera(float t, float partialTick, CameraState out) {
             float age = scene.time(partialTick);
-            float k = Mth.clamp((age - SPACE_END) / (CHARGE_SHOT_END - SPACE_END), 0f, 1f);
-            float theta = Mth.lerp(k, -40f, 22f) * Mth.DEG_TO_RAD;
-            float r = Mth.lerp(k, 16f, 11.5f);
-            out.pos(Mth.sin(theta) * r, 2.6f + 1.2f * k, -Mth.cos(theta) * r);
-            Vector3f c = SpaceScene.EMITTER;
-            out.lookAt(c.x, c.y + 0.6f, c.z).fov(58f).roll(-4f * Mth.sin(k * Mth.PI));
-        }
-
-        @Override
-        public Component caption() {
-            return Component.translatableWithFallback("hud.skyforce.cinema.orbital.charge", "CHARGING - POWER %s/5",
-                    strike.timeline.level);
-        }
-
-        @Override
-        public int fadeInTicks() {
-            return 3;
-        }
-
-        @Override
-        public int fadeOutTicks() {
-            return 2;
-        }
-    }
-
-    /** 3: behind the satellite, looking down the beam into the planet. */
-    private static final class FireShot extends SpaceShot {
-        FireShot(OrbitalVisual strike, SpaceScene scene) {
-            super(strike, scene, FIRE_END);
-        }
-
-        @Override
-        public int maxTicks() {
-            return 30;
-        }
-
-        @Override
-        public void camera(float t, float partialTick, CameraState out) {
-            float age = scene.time(partialTick);
-            Vector3f d = SpaceScene.D, up = SpaceScene.E2, side = SpaceScene.E1;
-            float punch = smoothstep(OrbitalTimeline.CHARGE_END - 1f, OrbitalTimeline.CHARGE_END + 2f, age);
-            float back = 9f + 2f * punch;
-            out.pos(-d.x * back + up.x * 3.2f + side.x * 1.8f, -d.y * back + up.y * 3.2f + side.y * 1.8f,
-                    -d.z * back + up.z * 3.2f + side.z * 1.8f);
-            out.lookAt(d.x * 80f, d.y * 80f, d.z * 80f);
-            // recoil shake when it fires
-            float kick = punch * (float) Math.exp(-Math.max(0f, age - OrbitalTimeline.CHARGE_END) / 4f);
-            out.yaw += kick * 1.5f * Mth.sin(age * 7.1f);
-            out.pitch += kick * 1.2f * Mth.sin(age * 5.3f + 1f);
-            out.fov(Mth.lerp(punch, 60f, 78f)).roll(-3f * punch);
+            float k = smoothstep(RING_SHOT_END, SpaceScene.IMPACT + 1f, age);
+            Vector3f blue = SpaceScene.BLUE;
+            float beyond = IMPACT_BEYOND - 250f * k;
+            float cx = blue.x + SpaceScene.U2.x * beyond + SpaceScene.U1.x * IMPACT_SIDE + SpaceScene.N.x * IMPACT_UP;
+            float cy = blue.y + SpaceScene.U2.y * beyond + SpaceScene.U1.y * IMPACT_SIDE + SpaceScene.N.y * IMPACT_UP;
+            float cz = blue.z + SpaceScene.U2.z * beyond + SpaceScene.U1.z * IMPACT_SIDE + SpaceScene.N.z * IMPACT_UP;
+            out.pos(cx, cy, cz);
+            // aim between the blue planet and Jupiter (origin), drifting toward the planet
+            p.set(SpaceScene.BLUE).sub(cx, cy, cz).normalize().mul(0.5f + 0.1f * k);
+            q.set(-cx, -cy, -cz).normalize().mul(0.5f - 0.1f * k);
+            p.add(q).normalize().mul(1000f);
+            out.lookAt(cx + p.x, cy + p.y, cz + p.z).fov(64f).roll(0f);
+            // the hit shakes the camera
+            float since = age - SpaceScene.IMPACT;
+            if (since > 0f) {
+                float kick = (float) Math.exp(-since / 3f);
+                out.yaw += kick * 1.6f * Mth.sin(age * 7.1f);
+                out.pitch += kick * 1.2f * Mth.sin(age * 5.3f + 1f);
+                out.fov(64f + 6f * (1f - kick));
+            }
         }
 
         @Override
@@ -196,7 +213,7 @@ public final class OrbitalCinematic {
 
         @Override
         public int fadeInTicks() {
-            return 2;
+            return 0;
         }
 
         @Override
@@ -206,11 +223,13 @@ public final class OrbitalCinematic {
 
         @Override
         public int fadeOutTicks() {
-            return 4;
+            return 3;
         }
     }
 
-    /** 4: the impact from the ground, at a safe distance, until the dome fades. */
+    // ---- 3: the ground ----------------------------------------------------------------------------------
+
+    /** The impact from the ground, at a safe distance, until the dome fades. */
     private static final class GroundShot implements Shot {
         private final OrbitalVisual strike;
         private final Vec3 dir, side;

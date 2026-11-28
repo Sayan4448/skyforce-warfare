@@ -1,14 +1,15 @@
 # Recettes SkyForce Warfare
 
 Toutes les recettes se font sur une **table de craft** (3×3). Chaque lettre de la grille correspond à un objet de la légende ; `.` = case vide.
-Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés sont marquées **(V2)**, **(V3)** et **(V4)**.
+Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés sont marquées **(V2)**, **(V3)**, **(V4)** et **(V5)**.
 Toutes les recettes apparaissent dans le livre de recettes dès que tu ramasses un lingot de fer. Les recettes de 2 lignes marchent dans n'importe quelles 2 lignes de la grille.
 
 Progression conseillée :
 1. **Début** : pièces de base → Jeep Mule.
 2. **Milieu** : Char Rhino, puis le Module radar pour le Char anti-aérien Hydre, et le Tube d'obusier pour l'Obusier automoteur Taureau. Dès que tu as un Ordinateur de visée : la Télécommande de missile guidé (V3, avec une longue-vue) ; avec un Module radar et 2 diamants : la Télécommande de frappe de missiles (V3). Les premières bombes spéciales (V4) se font aussi sans aller dans le Nether : fumigène, à fragmentation, cryogénique, sismique, anti-bunker, IEM, Tesla et Titan.
-3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon et Hélicoptère de combat Frelon (V3), puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom). Avec la poudre de Blaze et les larmes de Ghast : les bombes au napalm et thermobarique (V4) ; avec un Réacteur : la Télécommande de frappe aérienne (V4).
-4. **Fin de partie** (Wither + cristaux de l'End pour le Cœur orbital) : Télécommande orbitale, Lanceur de balise orbitale et Balises orbitales. Avec des yeux de l'Ender et un cristal de l'End : la Bombe à singularité (V4). Et la plus chère de toutes : la **Bombe nucléaire** (V4), avec 2 étoiles du Nether, un Cœur orbital et 2 lingots de netherite.
+3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon et Hélicoptère de combat Frelon (V3), puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom). Avec la poudre de Blaze et les larmes de Ghast : les bombes au napalm et thermobarique (V4) ; avec un Réacteur : la Télécommande de frappe aérienne (V4). Avec un Réacteur, 2 Ordinateurs de visée, 2 missiles et un oeil de l'Ender : le **Missile de croisière piloté** (V5), la seule arme spatiale sans étoile du Nether.
+4. **Fin de partie** (Wither + cristaux de l'End pour le Cœur orbital) : Télécommande orbitale, Lanceur de balise orbitale et Balises orbitales. Avec des yeux de l'Ender et un cristal de l'End : la Bombe à singularité (V4). La **Bombe nucléaire** (V4) demande 2 étoiles du Nether, un Cœur orbital et 2 lingots de netherite.
+5. **Armes spatiales (V5)** : le Missile à têtes multiples (1 étoile du Nether) et le Canon de Jupiter (1 Cœur orbital), puis les trois plus chères : le Trou noir (Cœur orbital + 1 étoile), le Vaisseau-mère alien (Cœur orbital + une balise + des carapaces de Shulker des cités de l'End) et la Frappe planétaire (Cœur orbital + 2 étoiles + 2 lingots de netherite).
 
 ## Pièces de fabrication
 
@@ -665,6 +666,94 @@ I B I
 - **I** = Bloc de fer
 - **B** = Bombe (SkyForce)
 
+## Armes spatiales (V5 : télécommandes à utiliser à pied, clic droit, puissance 1 à 5 ; de la moins chère à la plus chère)
+
+### Missile de croisière piloté (V5)
+
+```
+D S D
+T J T
+M E M
+```
+
+- **D** = Diamant
+- **S** = Longue-vue
+- **T** = Ordinateur de visée (SkyForce)
+- **J** = Réacteur (SkyForce)
+- **M** = Missile (SkyForce)
+- **E** = Oeil de l'Ender
+
+### Missile à têtes multiples (V5)
+
+```
+M N M
+T J T
+M R M
+```
+
+- **M** = Missile (SkyForce)
+- **N** = Étoile du Nether
+- **T** = Ordinateur de visée (SkyForce)
+- **J** = Réacteur (SkyForce)
+- **R** = Module radar (SkyForce)
+
+### Canon de Jupiter (V5)
+
+```
+. L .
+B C B
+D T D
+```
+
+- **L** = Paratonnerre
+- **B** = Bâton de Blaze
+- **C** = Cœur orbital (SkyForce)
+- **D** = Diamant
+- **T** = Ordinateur de visée (SkyForce)
+
+### Trou noir (V5)
+
+```
+E N E
+O C O
+E T E
+```
+
+- **E** = Oeil de l'Ender
+- **N** = Étoile du Nether
+- **O** = Obsidienne pleureuse
+- **C** = Cœur orbital (SkyForce)
+- **T** = Ordinateur de visée (SkyForce)
+
+### Vaisseau-mère alien (V5)
+
+```
+S B S
+X C X
+S T S
+```
+
+- **S** = Carapace de Shulker
+- **B** = Balise (le bloc vanilla qui fait un rayon de lumière)
+- **X** = Cristal de l'End
+- **C** = Cœur orbital (SkyForce)
+- **T** = Ordinateur de visée (SkyForce)
+
+### Frappe planétaire (V5)
+
+```
+N P N
+K C K
+M T M
+```
+
+- **N** = Étoile du Nether
+- **P** = Piston
+- **K** = Lingot de netherite
+- **C** = Cœur orbital (SkyForce)
+- **M** = Bloc de magma
+- **T** = Ordinateur de visée (SkyForce)
+
 ## Notes d'équilibrage (V2)
 
 - Les trois biréacteurs coûtent **2 Réacteurs** (donc 4 bâtons de Blaze) contre 1 pour le Faucon, plus une pièce spéciale chacun : Module radar (Gerfaut), Renforcement de la coque (Marteau, ×3 de solidité), 4 Panneaux furtifs (Corbeau).
@@ -681,5 +770,17 @@ I B I
 - **Sans le Nether** : fumigène (charbon + feu de camp), fragmentation (pépites de fer + silex), cryogénique (glace compactée + neige), sismique (pistons + obsidienne), anti-bunker (pointe en diamant + 2 blocs de fer + TNT), IEM (blocs de redstone + blocs de cuivre), Tesla (2 paratonnerres + 4 blocs de cuivre + bloc de redstone) et Titan (7 TNT au total + 2 blocs de fer : la plus grosse bombe « classique »).
 - **Nether** : napalm (boule de feu + boules de slime + crème de magma) et thermobarique (boule de feu + poudre de Blaze + larme de Ghast).
 - **Fin de partie** : la Bombe à singularité demande 4 yeux de l'Ender, un cristal de l'End et 3 obsidiennes pleureuses. La **Bombe nucléaire** demande 2 étoiles du Nether **plus** un Cœur orbital (une 3e étoile, 4 blocs de diamant, 4 cristaux de l'End), 2 lingots de netherite et 2 blocs de fer : il faut battre 3 Wither pour une seule bombe. Elle ne s'empile pas (1 par case).
-- Côté serveur, la Bombe nucléaire se règle dans `config/skyforce-server.toml` (section `bombs`) : `nukeRadius` (rayon, 40 blocs par défaut), `nukeBreakBlocks` (casser les blocs ou non) et `nukeRadiation` (zone radioactive ou non). Les zones protégées et les règles PvP du serveur sont respectées par toutes les bombes.
+- Côté serveur, la Bombe nucléaire se règle dans `skyforce-server.toml` (dans le dossier `serverconfig` du monde), section `bombs` : `nukeRadius` (rayon, 40 blocs par défaut), `nukeBreakBlocks` (casser les blocs ou non) et `nukeRadiation` (zone radioactive ou non). Les zones protégées et les règles PvP du serveur sont respectées par toutes les bombes.
 - Télécommande de frappe aérienne : 12 utilisations. Elle ne contient pas de bombe : **chaque frappe utilise une bombe de ton inventaire** (normale ou spéciale). Elle coûte un Réacteur (donc le Nether), un Module radar, 2 diamants, 2 lingots de fer et un paratonnerre (l'antenne).
+
+## Notes d'équilibrage (V5)
+
+- Les 6 armes spatiales ont chacune **8 utilisations** et une **recharge de 60 s** par défaut (par joueur, gardée quand tu te reconnectes). Elles ne consomment aucune munition. La **puissance** (1 à 5, Maj + molette ou Maj + clic droit) règle la taille de l'explosion ; elle ne change pas le coût.
+- Le coût suit la destruction. Rayon à la puissance 5 (avant le réglage `explosionScale` du serveur) : missile de croisière 8 blocs, missile à têtes multiples 16 (un anneau de 6 à 14 ogives), trou noir 14 (plus l'aspiration), canon de Jupiter 20, vaisseau-mère 26, frappe planétaire 30. À la puissance 1, le rayon est 5 fois plus petit (3 blocs minimum).
+- **Missile de croisière piloté** : 0 étoile du Nether. Un Réacteur (le Nether), 2 Ordinateurs de visée, 2 missiles, une longue-vue (la caméra), un oeil de l'Ender (la liaison longue portée) et 2 diamants.
+- **Missile à têtes multiples** : 1 étoile du Nether, 4 missiles (les ogives), un Réacteur, 2 Ordinateurs de visée et un Module radar.
+- **Canon de Jupiter** : 1 Cœur orbital (1 étoile), 2 bâtons de Blaze (le plasma), 2 diamants, un paratonnerre et un Ordinateur de visée : à peine plus cher que la Télécommande orbitale.
+- **Trou noir** : 2 étoiles en tout (Cœur orbital + 1), 4 yeux de l'Ender et 2 obsidiennes pleureuses, comme une Bombe à singularité en beaucoup plus gros.
+- **Vaisseau-mère alien** : 2 étoiles en tout (Cœur orbital + la balise), 4 carapaces de Shulker (il faut aller dans les cités de l'End) et 2 cristaux de l'End (le portail).
+- **Frappe planétaire** : la plus chère, 3 étoiles en tout (Cœur orbital + 2), 2 lingots de netherite, 2 blocs de magma et un piston (pour pousser la lune hors de son orbite).
+- Côté serveur, dans `skyforce-server.toml` (dans le dossier `serverconfig` du monde) : `explosionScale` (section `explosions`, de 0,25 à 4, 1 par défaut) multiplie le rayon de **toutes** les explosions SkyForce (bombes, missiles, obus, frappe orbitale, armes spatiales) ; `spaceCooldownTicks` (section `space`, 1200 ticks = 60 s par défaut) règle la recharge des armes spatiales ; `spaceBreakBlocks` (section `space`) les empêche de casser des blocs. Les zones protégées et les règles PvP du serveur sont respectées.

@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MNM",
+    "TJT",
+    "MRM"
+  ],
+  "key": {
+    "M": {
+      "item": "skyforce:missile"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "T": {
+      "item": "skyforce:targeting_computer"
+    },
+    "J": {
+      "item": "skyforce:jet_engine"
+    },
+    "R": {
+      "item": "skyforce:radar_unit"
+    }
+  },
+  "result": {
+    "item": "skyforce:mirv_remote"
+  }
+}

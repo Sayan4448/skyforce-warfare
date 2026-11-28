@@ -68,6 +68,10 @@ public final class OrbitalClientEvents {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         graphics.fill(0, 0, width, height, ((int) (flash * 0.8f * 255f) << 24) | 0xF4FAFF);
+        // fill() flushes through RenderType.gui(), whose clear state disables blending: without this the vignette blit
+        // ignores its alpha and paints the whole screen opaque pale blue for as long as the flash lasts.
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         graphics.setColor(0.85f, 0.95f, 1f, flash);
         graphics.blit(VIGNETTE, 0, 0, width, height, 0f, 0f, 128, 128, 128, 128);
         graphics.setColor(1f, 1f, 1f, 1f);

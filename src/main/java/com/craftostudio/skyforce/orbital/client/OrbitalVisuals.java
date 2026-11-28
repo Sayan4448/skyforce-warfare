@@ -107,7 +107,10 @@ public final class OrbitalVisuals {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || VISUALS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
+        // At AFTER_WEATHER vanilla has already multiplied the camera rotation into RenderSystem's model-view matrix
+        // (pushed for the clouds, still applied here); the event's pose holds it too. Using it would rotate twice and
+        // throw every vertex off screen, so build from identity: camera-relative translation only, like renderSnowAndRain.
+        PoseStack pose = new PoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         float partialTick = event.getPartialTick();
         for (OrbitalVisual v : VISUALS.values()) {

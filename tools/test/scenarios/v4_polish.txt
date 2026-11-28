@@ -1,0 +1,56 @@
+# V4 polish: bright jet gun tracers (3rd + 1st person), tank 3rd-person camera looking up (no collapse onto the hull)
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_jet
+cmd function sft:spawn_tank
+cmd function sft:spawn_hydre
+cmd tp @s 0 -60 9 0 0
+wait 40
+cmd ride @s mount @e[tag=jet,limit=1]
+wait 30
+persp 3
+look 0 8
+hold key.skyforce.fire_primary down
+wait 4
+burst p4_00_tracers_3rd 4 3
+hold key.skyforce.fire_primary up
+wait 10
+look 75 5
+wait 5
+hold key.skyforce.fire_primary down
+wait 3
+burst p4_02_tracers_side 4 2
+hold key.skyforce.fire_primary up
+wait 10
+persp 1
+look 0 0
+hold key.skyforce.fire_primary down
+wait 4
+burst p4_01_tracers_1st 3 3
+hold key.skyforce.fire_primary up
+wait 10
+persp 1
+cmd ride @s dismount
+cmd ride @s mount @e[tag=tank,limit=1]
+wait 30
+persp 3
+look 0 10
+wait 10
+shot p4_10_rhino_level
+look 0 -35
+wait 10
+shot p4_11_rhino_up35
+look 0 -70
+wait 10
+shot p4_12_rhino_up70
+cmd ride @s dismount
+cmd ride @s mount @e[tag=hydre,limit=1]
+wait 30
+look 0 -45
+wait 10
+shot p4_13_hydre_up45
+hold key.skyforce.fire_primary down
+burst p4_14_hydre_fire 3 3
+hold key.skyforce.fire_primary up
+persp 1
+quit

@@ -1,0 +1,54 @@
+# V4 orbital: power level in sneak (sneak + right click cycles 5 -> 1 -> 5), Jupiter cinematic for the shooter, far visibility
+wait 40
+cmd function sft:reset
+cmd difficulty normal
+cmd function sft:orbital_hill
+cmd tp @s 0 -20 -70 0 20.1
+cmd item replace entity @s weapon.mainhand with skyforce:orbital_remote
+wait 60
+key sneak down
+wait 5
+key use down
+wait 2
+key use up
+wait 6
+shot o4_00_power1
+key use down
+wait 2
+key use up
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+shot o4_01_power3
+key use down
+wait 2
+key use up
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+shot o4_02_power5
+key sneak up
+wait 30
+key use down
+wait 2
+key use up
+burst o4_10_cine 24 8
+wait 60
+shot o4_20_after_view
+cmd tp @s 0 -10 -36 0 45
+wait 20
+shot o4_21_crater
+# far visibility: strike 400 blocks east, forceloaded, no owner (no damage)
+wait 120
+cmd forceload add 400 -70
+cmd tp @s 0 -20 -70 -90 -5
+wait 20
+look -90 -3
+wait 20
+cmd summon skyforce:orbital_strike 400 -60 -70
+burst o4_30_far 10 15
+quit

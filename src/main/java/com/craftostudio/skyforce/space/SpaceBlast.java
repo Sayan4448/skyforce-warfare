@@ -505,13 +505,11 @@ public final class SpaceBlast {
         return list;
     }
 
-    /** True if the owner may affect this entity at all (PvP for players and for vehicles carrying players). */
+    /** True if the owner may affect this entity at all (PvP for players and for any mount carrying players: boats, horses, vehicles). */
     public static boolean mayAffect(ServerPlayer owner, Entity target) {
         if (target instanceof Player player) return player == owner || owner.canHarmPlayer(player);
-        if (target instanceof VehicleEntity) {
-            for (Entity passenger : target.getIndirectPassengers()) {
-                if (passenger instanceof Player p && p != owner && !owner.canHarmPlayer(p)) return false;
-            }
+        for (Entity passenger : target.getIndirectPassengers()) {
+            if (passenger instanceof Player p && p != owner && !owner.canHarmPlayer(p)) return false;
         }
         return true;
     }

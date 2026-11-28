@@ -13,8 +13,16 @@ public final class OrbitalTimeline {
     public static final int BEAM_END = 100;             // beam collapses, the dome bursts
     public static final int DOME_END = 140;             // dome reaches full radius
     public static final int FADE_END = 170;             // dome gone; entity then only finishes block work
-    /** Hard cap so a strike can never linger (block work for radius 64 at the minimum budget fits easily). */
-    public static final int MAX_AGE = FADE_END + 20 * 120;
+    /**
+     * Hard cap so a strike can never linger, sized from the real block work so the crater is never cut short:
+     * {@link SphereShellCursor} spends one unit per ball offset (about 4/3 pi r^3) plus one per column
+     * (sum of (2s+1)^2 < 4/3 r^3), at least {@code budget} units per tick once the front is full (from DOME_END).
+     */
+    public static int maxAge(float radius, int budget) {
+        double r = Math.ceil(radius);
+        double work = 4.0 / 3.0 * (Math.PI + 1) * r * r * r;
+        return FADE_END + (int) Math.ceil(work / Math.max(1, budget)) + 200;
+    }
 
     public static final int RING_COUNT = 4;
     public static final float FOCUS_HEIGHT = 35f;   // where the rings converge into the core

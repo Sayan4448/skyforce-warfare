@@ -3,12 +3,12 @@ package com.craftostudio.skyforce.orbital;
 import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.registry.SkySounds;
+import com.craftostudio.skyforce.util.FarEffects;
+import immersive_aircraft.cobalt.network.NetworkHandler;
 import immersive_aircraft.entity.VehicleEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -41,23 +41,25 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Orbital strike: charge rings -> beam -> dome -> fade (timings in {@link OrbitalTimeline}).
- * The server owns damage, block destruction and sounds; clients only receive the age and radius
- * and draw everything from them (renderer and particles live in orbital.client).
+ * Orbital strike: charge rings -> beam -> dome -> fade (timings in {@link OrbitalTimeline}, per power level 1-5).
+ * The server owns damage, block destruction and sounds. Visuals do NOT depend on entity tracking (V4): every
+ * {@link #VISUAL_SYNC_TICKS} ticks the strike sends its state ({@link OrbitalVisualMessage}) to every player of the level
+ * within {@link #VISUAL_RANGE} blocks, and clients draw it from that (orbital.client.OrbitalVisuals). Far players also get
+ * fixed-range copies of the strike sounds.
  */
 public class OrbitalStrikeEntity extends Entity {
-    private static final EntityDataAccessor<Integer> DATA_AGE = SynchedEntityData.defineId(OrbitalStrikeEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Float> DATA_RADIUS = SynchedEntityData.defineId(OrbitalStrikeEntity.class, EntityDataSerializers.FLOAT);
-    private static final float BEAM_DAMAGE = 20f;
-    private static final float DOME_DAMAGE = 100_000f;
+    public static final double VISUAL_RANGE = 512.0;
+    private static final int VISUAL_SYNC_TICKS = 10;
     private static final int MIN_RADIUS = 4, MAX_RADIUS = 64;
 
-    /** Ticks since spawn. Authoritative on the server; on clients a local counter re-synced from DATA_AGE. */
+    /** Ticks since spawn (server). */
     private int age;
-    /** Client: tickCount of the last DATA_AGE update (the server sends one every tick while the strike ticks). */
-    private int lastSyncTick;
+    private float radius = 22f;
+    private int power = OrbitalTimeline.MAX_LEVEL;
     /** Only a player UUID, resolved through the player list each tick: no online owner means fail closed. */
     @Nullable private UUID ownerId;
+    /** Player who gets the cinematic cue with the first visual message (remote shots only). Not saved. */
+    @Nullable private UUID cinematicFor;
     private final SphereShellCursor breaker = new SphereShellCursor();
     private boolean breakDone;
     /**
@@ -74,33 +76,47 @@ public class OrbitalStrikeEntity extends Entity {
         setNoGravity(true);
     }
 
-    /** Spawns a strike at {@code pos} (server side). The radius comes from the server config. */
+    /** Spawns a full-power strike at {@code pos} (server side; orbital beacon). The radius comes from the server config. */
     public static OrbitalStrikeEntity spawn(ServerLevel level, Vec3 pos, @Nullable Entity owner) {
+        return spawn(level, pos, owner, OrbitalTimeline.MAX_LEVEL, false);
+    }
+
+    /**
+     * Spawns a strike of power {@code power} (1-5): radius = config radius x power / 5, longer beam and dome and more
+     * damage with power. {@code cinematic}: the owner (a player) gets the cinematic cue.
+     */
+    public static OrbitalStrikeEntity spawn(ServerLevel level, Vec3 pos, @Nullable Entity owner, int power, boolean cinematic) {
         OrbitalStrikeEntity strike = new OrbitalStrikeEntity(SkyEntities.ORBITAL_STRIKE.get(), level);
         strike.setPos(pos.x, pos.y, pos.z);
-        strike.setRadius(SkyConfig.ORBITAL_RADIUS.get());
-        if (owner != null) strike.ownerId = owner.getUUID();
+        strike.power = OrbitalTimeline.clampLevel(power);
+        strike.setRadius(OrbitalTimeline.radiusFor(strike.power, SkyConfig.ORBITAL_RADIUS.get()));
+        if (owner != null) {
+            strike.ownerId = owner.getUUID();
+            if (cinematic && owner instanceof Player) strike.cinematicFor = owner.getUUID();
+        }
         level.addFreshEntity(strike);
         return strike;
     }
 
     @Override
     protected void defineSynchedData() {
-        entityData.define(DATA_AGE, 0);
-        entityData.define(DATA_RADIUS, 22f);
+        // Nothing synced through the entity: clients get OrbitalVisualMessage instead (works beyond tracking range).
     }
 
     public float getRadius() {
-        return entityData.get(DATA_RADIUS);
+        return radius;
+    }
+
+    public int getPower() {
+        return power;
+    }
+
+    public OrbitalTimeline timeline() {
+        return OrbitalTimeline.of(power);
     }
 
     private void setRadius(float radius) {
-        entityData.set(DATA_RADIUS, (float) Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, radius)));
-    }
-
-    /** Smooth age for rendering ({@code partialTick} in 0..1). */
-    public float getRenderAge(float partialTick) {
-        return age + partialTick;
+        this.radius = (float) Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, radius));
     }
 
     public int getAge() {
@@ -108,57 +124,71 @@ public class OrbitalStrikeEntity extends Entity {
     }
 
     @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-        super.onSyncedDataUpdated(key);
-        if (DATA_AGE.equals(key) && level().isClientSide) {
-            lastSyncTick = tickCount;
-            // Keep the local counter (smooth) unless it drifted, e.g. when this client started tracking mid-strike.
-            if (Math.abs(entityData.get(DATA_AGE) - age) > 2) age = entityData.get(DATA_AGE);
-        }
-    }
-
-    @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
-            // No update for a few ticks: the server stopped ticking the strike (outside the simulation distance), so freeze.
-            if (tickCount - lastSyncTick <= 3) age++;
-            return;
-        }
+        if (level().isClientSide) return; // drawn from OrbitalVisualMessage, not from this entity
         ServerLevel level = (ServerLevel) level();
+        OrbitalTimeline t = timeline();
         Vec3 c = position();
-        float radius = getRadius();
         ServerPlayer owner = getOwner(level);
 
-        if (age == 0) sound(level, SkySounds.ORBITAL_CHARGE.get(), c.add(0, 20, 0), 8f, 1f);
-        if (age == OrbitalTimeline.CHARGE_END) sound(level, SkySounds.ORBITAL_BEAM.get(), c, 10f, 1f);
-        if (age == OrbitalTimeline.BEAM_END) {
-            sound(level, SkySounds.ORBITAL_DOME.get(), c, 16f, 1f);
-            sound(level, SoundEvents.GENERIC_EXPLODE, c, 8f, 0.5f);
+        if (age == 0) sound(level, SkySounds.ORBITAL_CHARGE.get(), SkySounds.ORBITAL_CHARGE.getId(), c.add(0, 20, 0), 8f, 1f);
+        if (age == OrbitalTimeline.CHARGE_END) sound(level, SkySounds.ORBITAL_BEAM.get(), SkySounds.ORBITAL_BEAM.getId(), c, 10f, 1f);
+        if (age == t.beamEnd) {
+            sound(level, SkySounds.ORBITAL_DOME.get(), SkySounds.ORBITAL_DOME.getId(), c, 16f, 1f);
+            sound(level, SoundEvents.GENERIC_EXPLODE, SoundEvents.GENERIC_EXPLODE.getLocation(), c, 8f, 0.5f);
         }
 
         // One gate for entities and blocks, decided when the beam lands, before any damage (null: nothing is hurt or broken).
         Explosion blast = armedExplosion(level, owner);
         if (blast != null) {
-            if (age < OrbitalTimeline.BEAM_END && (age - OrbitalTimeline.BEAM_LAND) % 5 == 0) {
+            if (age < t.beamEnd && (age - OrbitalTimeline.BEAM_LAND) % 5 == 0) {
                 damageBeam(level, blast, c, owner);
             }
-            if (age >= OrbitalTimeline.BEAM_END && age <= OrbitalTimeline.DOME_END + 4) {
+            if (age >= t.beamEnd && age <= t.domeEnd + 4) {
                 // +1: the front a client sees at the end of this tick
-                damageDome(level, blast, c, OrbitalTimeline.domeRadius(age + 1, radius) + 0.5f, owner);
+                damageDome(level, blast, c, t.domeRadius(age + 1, radius) + 0.5f, owner);
             }
-            breakBlocks(level, OrbitalTimeline.breakFront(age, radius), (int) Math.ceil(radius), owner);
+            breakBlocks(level, t.breakFront(age, radius), (int) Math.ceil(radius), owner);
         }
 
+        if (age <= t.fadeEnd && age % VISUAL_SYNC_TICKS == 0) broadcastVisual(level, 0);
+
         age++;
-        entityData.set(DATA_AGE, age);
-        if ((age >= OrbitalTimeline.FADE_END && breakDone)
-                || age > OrbitalTimeline.maxAge(radius, SkyConfig.ORBITAL_MAX_BLOCKS_PER_TICK.get())) discard();
+        if ((age >= t.fadeEnd && breakDone) || age > t.maxAge(radius, SkyConfig.ORBITAL_MAX_BLOCKS_PER_TICK.get())) discard();
     }
 
-    private static void sound(ServerLevel level, SoundEvent sound, Vec3 at, float volume, float pitch) {
-        // volume > 1 widens the broadcast range (16 * volume blocks)
+    /** Sends the visual state to every player of the level within VISUAL_RANGE (the cinematic cue only on the first send). */
+    private void broadcastVisual(ServerLevel level, int extraFlags) {
+        double r2 = VISUAL_RANGE * VISUAL_RANGE;
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(getX(), getY(), getZ()) > r2) continue;
+            int flags = extraFlags;
+            if (age == 0 && cinematicFor != null && cinematicFor.equals(player.getUUID())) flags |= OrbitalVisualMessage.SHOOTER;
+            NetworkHandler.sendToPlayer(new OrbitalVisualMessage(getId(), getX(), getY(), getZ(), radius, power, age, flags), player);
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        // Killed early (commands...): clients drop the visual now instead of playing it out. Unloaded: it resumes later.
+        if (!level().isClientSide && reason.shouldDestroy() && age < timeline().fadeEnd) {
+            broadcastVisual((ServerLevel) level(), OrbitalVisualMessage.END);
+        }
+        super.remove(reason);
+    }
+
+    /**
+     * Normal broadcast (16 x volume blocks), plus a fixed-range copy for players up to VISUAL_RANGE: it fades linearly
+     * over volume x 16 blocks on the client (sounds.json has no attenuation_distance for these), hence VISUAL_RANGE / 16.
+     */
+    private static void sound(ServerLevel level, SoundEvent sound, ResourceLocation id, Vec3 at, float volume, float pitch) {
         level.playSound(null, at.x, at.y, at.z, sound, SoundSource.BLOCKS, volume, pitch);
+        double near = 16.0 * volume;
+        if (near < VISUAL_RANGE) {
+            FarEffects.sound(level, FarEffects.fixedRange(id, (float) VISUAL_RANGE), SoundSource.BLOCKS, at.x, at.y, at.z,
+                    (float) (VISUAL_RANGE / 16.0), pitch, near, VISUAL_RANGE);
+        }
     }
 
     /** Online owner, or null (offline, unknown, not a player): the strike then fails closed. */
@@ -229,24 +259,26 @@ public class OrbitalStrikeEntity extends Entity {
             return isTarget(e) && dx * dx + dz * dz <= rr * rr;
         });
         if (!detonate(level, blast, targets, 2 * r)) return;
+        float damage = OrbitalTimeline.beamDamage(power);
         for (Entity e : targets) {
             DamageSource source = sourceFor(e, owner);
             if (source == null) continue;
             boolean living = e instanceof LivingEntity;
             if (living) e.invulnerableTime = 0; // 5-tick pulses: the 10-tick hurt cooldown would drop every other one
-            e.hurt(source, BEAM_DAMAGE);
-            if (living) e.setSecondsOnFire(6);
+            e.hurt(source, damage);
+            if (living) e.setSecondsOnFire(2 + power);
         }
     }
 
-    /** Kills everything touching the dome (IA vehicles break through their own hurt(), with drops per IA config). */
+    /** Hurts everything touching the dome (level 5 kills; IA vehicles break through their own hurt(), with drops per IA config). */
     private void damageDome(ServerLevel level, Explosion blast, Vec3 c, float r, @Nullable ServerPlayer owner) {
         List<Entity> targets = level.getEntities(this, new AABB(c, c).inflate(r),
                 e -> isTarget(e) && distSqToBox(c, e.getBoundingBox()) <= r * r);
         if (!detonate(level, blast, targets, 2 * r)) return;
+        float damage = OrbitalTimeline.domeDamage(power);
         for (Entity e : targets) {
             DamageSource source = sourceFor(e, owner);
-            if (source != null) e.hurt(source, DOME_DAMAGE);
+            if (source != null) e.hurt(source, damage);
         }
     }
 
@@ -321,14 +353,9 @@ public class OrbitalStrikeEntity extends Entity {
     }
 
     @Override
-    public boolean shouldRenderAtSqrDistance(double distanceSq) {
-        return true; // the beam is 150 blocks tall: visible as long as the entity is tracked
-    }
-
-    @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         age = Math.max(0, tag.getInt("Age"));
-        entityData.set(DATA_AGE, age);
+        power = tag.contains("Power") ? OrbitalTimeline.clampLevel(tag.getInt("Power")) : OrbitalTimeline.MAX_LEVEL;
         setRadius(tag.contains("Radius") ? tag.getFloat("Radius") : 22f);
         ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         breaker.shell = Math.max(0, tag.getInt("BreakShell"));
@@ -340,6 +367,7 @@ public class OrbitalStrikeEntity extends Entity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Age", age);
+        tag.putInt("Power", power);
         tag.putFloat("Radius", getRadius());
         if (ownerId != null) tag.putUUID("Owner", ownerId);
         tag.putInt("BreakShell", breaker.shell);

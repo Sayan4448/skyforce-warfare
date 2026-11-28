@@ -1,28 +1,25 @@
 package com.craftostudio.skyforce.orbital.client;
 
 import com.craftostudio.skyforce.SkyForce;
-import com.craftostudio.skyforce.orbital.OrbitalStrikeEntity;
 import com.craftostudio.skyforce.orbital.OrbitalTimeline;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import static com.craftostudio.skyforce.orbital.OrbitalTimeline.*;
 
 /**
- * Draws the whole strike in code from the synced age: target marker, converging rings and core,
- * the layered beam, then the fresnel dome with its edge glow and ground shockwave.
- * Everything uses {@link OrbitalRenderTypes#glow} (additive, full bright).
+ * Draws one whole strike in code from its {@link OrbitalVisual} (V4: no entity involved): target marker, converging
+ * rings and core, the layered beam, then the fresnel dome with its edge glow and ground shockwave.
+ * Everything uses {@link OrbitalRenderTypes#glow} (additive, full bright). The pose is at the strike origin.
  */
-public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
+public class OrbitalEffectRenderer {
     static final ResourceLocation RING = tex("ring"), BEAM = tex("beam"), SWIRL = tex("swirl"), GLOW = tex("glow"),
             DOME = tex("dome"), SHOCKWAVE = tex("shockwave"), MARKER = tex("marker");
     private static final int RING_SEGMENTS = 72, BEAM_SEGMENTS = 16, DOME_STACKS = 18, DOME_SLICES = 36;
@@ -30,54 +27,40 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
 
     private final OrbitalTimeline.Ring ring = new OrbitalTimeline.Ring();
     private final float[] p0 = new float[3], p1 = new float[3];
+    private Quaternionf cameraRotation = new Quaternionf();
 
-    public OrbitalStrikeRenderer(EntityRendererProvider.Context context) {
-        super(context);
-        shadowRadius = 0f;
-    }
-
-    private static ResourceLocation tex(String name) {
+    static ResourceLocation tex(String name) {
         return new ResourceLocation(SkyForce.MOD_ID, "textures/effect/" + name + ".png");
     }
 
-    @Override
-    public boolean shouldRender(OrbitalStrikeEntity entity, Frustum frustum, double x, double y, double z) {
-        return true; // huge effect around a tiny entity: never frustum-cull it
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(OrbitalStrikeEntity entity) {
-        return GLOW;
-    }
-
-    @Override
-    public void render(OrbitalStrikeEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        float age = entity.getRenderAge(partialTick);
-        if (age >= FADE_END) return;
-        float radius = entity.getRadius();
-        Vec3 cam = entityRenderDispatcher.camera.getPosition();
-        Vec3 origin = entity.getPosition(partialTick);
-        float cx = (float) (cam.x - origin.x), cy = (float) (cam.y - origin.y), cz = (float) (cam.z - origin.z);
+    /** {@code cam}: camera position (world), {@code cameraRotation}: the camera's rotation (billboards face it). */
+    public void render(OrbitalVisual v, float partialTick, PoseStack pose, MultiBufferSource buffers, Vec3 cam, Quaternionf cameraRotation) {
+        OrbitalTimeline t = v.timeline;
+        float age = v.renderAge(partialTick);
+        if (age >= t.fadeEnd) return;
+        this.cameraRotation = cameraRotation;
+        float radius = v.radius;
+        float cx = (float) (cam.x - v.x), cy = (float) (cam.y - v.y), cz = (float) (cam.z - v.z);
         Matrix4f m = pose.last().pose();
 
         // Grouped by texture: each getBuffer() switch flushes the shared buffer.
-        if (age < BEAM_END) renderMarker(buffers.getBuffer(OrbitalRenderTypes.glow(MARKER)), m, age, radius);
+        if (age < t.beamEnd) renderMarker(buffers.getBuffer(OrbitalRenderTypes.glow(MARKER)), m, t, age, radius);
         if (age < CHARGE_END + 2) renderRings(buffers.getBuffer(OrbitalRenderTypes.glow(RING)), m, age);
-        float power = beamPower(age);
-        if (age < CHARGE_END + 2 || power > 0) renderBeamLayers(buffers.getBuffer(OrbitalRenderTypes.glow(BEAM)), m, age, cx, cz);
+        float power = t.beamPower(age);
+        if (age < CHARGE_END + 2 || power > 0) renderBeamLayers(buffers.getBuffer(OrbitalRenderTypes.glow(BEAM)), m, t, age, cx, cz);
         if (power > 0) {
             cylinder(buffers.getBuffer(OrbitalRenderTypes.glow(SWIRL)), m, 1.1f * power, beamTip(age), BEAM_TOP, 3f, age * 0.04f,
                     1f / 6f, age * 0.3f, 0.6f, 0.95f, 1f, 0.6f);
         }
-        if (age < BEAM_END + 10f) renderSprites(buffers.getBuffer(OrbitalRenderTypes.glow(GLOW)), pose, age, radius);
-        if (age >= BEAM_END) renderDome(buffers.getBuffer(OrbitalRenderTypes.glow(DOME)), m, age, radius, cx, cy, cz);
-        if (age >= BEAM_LAND) renderShockwaves(buffers.getBuffer(OrbitalRenderTypes.glow(SHOCKWAVE)), m, age, radius);
+        if (age < t.beamEnd + 10f) renderSprites(buffers.getBuffer(OrbitalRenderTypes.glow(GLOW)), pose, t, age, radius);
+        if (age >= t.beamEnd) renderDome(buffers.getBuffer(OrbitalRenderTypes.glow(DOME)), m, t, age, radius, cx, cy, cz);
+        if (age >= BEAM_LAND) renderShockwaves(buffers.getBuffer(OrbitalRenderTypes.glow(SHOCKWAVE)), m, t, age, radius);
     }
 
     // ---- charge ------------------------------------------------------------------------------
 
-    private void renderMarker(VertexConsumer vc, Matrix4f m, float age, float radius) {
-        float a = smoothstep(0f, 10f, age) * (1f - smoothstep(BEAM_END - 8f, BEAM_END, age));
+    private void renderMarker(VertexConsumer vc, Matrix4f m, OrbitalTimeline t, float age, float radius) {
+        float a = smoothstep(0f, 10f, age) * (1f - smoothstep(t.beamEnd - 8f, t.beamEnd, age));
         float pulse = 0.55f + 0.45f * Mth.square(Mth.sin(age * 0.25f));
         flatQuad(vc, m, 0.15f, radius, age * 0.6f, 1f, 1f, 1f, a * pulse);          // blast zone
         flatQuad(vc, m, 0.2f, 3.5f, -age * 4f, 1f, 1f, 1f, a * (0.6f + 0.4f * pulse)); // aim reticle
@@ -96,7 +79,7 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
 
     // ---- beam (and everything else on the beam texture) -----------------------------------------
 
-    private void renderBeamLayers(VertexConsumer vc, Matrix4f m, float age, float cx, float cz) {
+    private void renderBeamLayers(VertexConsumer vc, Matrix4f m, OrbitalTimeline t, float age, float cx, float cz) {
         // ring halos: soft glow bands (beam texture with U across the band)
         for (int i = 0; i < RING_COUNT && age < CHARGE_END + 2; i++) {
             if (!OrbitalTimeline.ring(i, age, ring)) continue;
@@ -109,7 +92,7 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
             float flicker = 0.35f + 0.25f * Mth.sin(age * 3.1f) * Mth.sin(age * 1.7f);
             ribbon(vc, m, cx, cz, 0f, FOCUS_HEIGHT, 0.18f, 1f, 0.25f, 0.2f, flicker, flicker, -age * 0.2f, 0.1f);
         }
-        float power = beamPower(age);
+        float power = t.beamPower(age);
         if (power <= 0f) return;
         float tip = beamTip(age), fadeStart = Mth.lerp(0.7f, tip, BEAM_TOP), scroll = age * 0.35f; // +V scroll: pattern flows down the beam
         float pulse = 1f + 0.15f * Mth.sin(age * 2.1f);
@@ -129,13 +112,13 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
 
     // ---- glow sprites --------------------------------------------------------------------------
 
-    private void renderSprites(VertexConsumer vc, PoseStack pose, float age, float radius) {
-        float core = coreSize(age);
+    private void renderSprites(VertexConsumer vc, PoseStack pose, OrbitalTimeline t, float age, float radius) {
+        float core = t.coreSize(age);
         if (core > 0f) {
             sprite(vc, pose, FOCUS_HEIGHT, core * 2.4f, age * 2f, 0.4f, 0.85f, 1f, 0.6f);
             sprite(vc, pose, FOCUS_HEIGHT, core, -age * 3f, 1f, 1f, 1f, 1f);
         }
-        float power = beamPower(age);
+        float power = t.beamPower(age);
         if (power > 0f && age >= BEAM_LAND - 1) {
             float land = 10f * (float) Math.exp(-(age - BEAM_LAND) / 3f);
             float size = (6f + 1.5f * Mth.sin(age * 1.9f)) * power + land;
@@ -143,18 +126,18 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
             sprite(vc, pose, 1f, size, -age * 7f, 0.85f, 0.97f, 1f, 0.95f);
         }
         // the impact point swells while the beam collapses, then bursts into the dome
-        if (age > BEAM_END - 10f && age < BEAM_END + 10f) {
-            float s = age < BEAM_END ? smoothstep(BEAM_END - 10f, BEAM_END, age) : 1f - (age - BEAM_END) / 10f;
+        if (age > t.beamEnd - 10f && age < t.beamEnd + 10f) {
+            float s = age < t.beamEnd ? smoothstep(t.beamEnd - 10f, t.beamEnd, age) : 1f - (age - t.beamEnd) / 10f;
             sprite(vc, pose, 1f, (4f + radius * 1.3f * s) * s, age * 4f, 1f, 1f, 1f, s);
         }
     }
 
     // ---- dome ----------------------------------------------------------------------------------
 
-    private void renderDome(VertexConsumer vc, Matrix4f m, float age, float maxRadius, float cx, float cy, float cz) {
-        float r = domeRadius(age, maxRadius), alpha = domeAlpha(age);
+    private void renderDome(VertexConsumer vc, Matrix4f m, OrbitalTimeline t, float age, float maxRadius, float cx, float cy, float cz) {
+        float r = t.domeRadius(age, maxRadius), alpha = t.domeAlpha(age);
         if (r <= 0f || alpha <= 0f) return;
-        float cool = smoothstep(BEAM_END, BEAM_END + 10f, age); // white-hot burst cooling to cyan
+        float cool = smoothstep(t.beamEnd, t.beamEnd + 10f, age); // white-hot burst cooling to cyan
         float cr = Mth.lerp(cool, 1f, 0.45f), cg = Mth.lerp(cool, 1f, 0.85f), cb = 1f;
         float vScroll = age * 0.01f;
         for (int i = 0; i < DOME_STACKS; i++) {
@@ -183,18 +166,18 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
         vert(vc, m, x, y, z, cr, cg, cb, alpha * (0.08f + 0.92f * rim), u, v);
     }
 
-    private void renderShockwaves(VertexConsumer vc, Matrix4f m, float age, float radius) {
+    private void renderShockwaves(VertexConsumer vc, Matrix4f m, OrbitalTimeline t, float age, float radius) {
         // beam landing scorch ring
         if (age >= BEAM_LAND && age < BEAM_LAND + 12f) {
-            float t = (age - BEAM_LAND) / 12f, s = 2f + 14f * easeOut(t);
-            flatAnnulus(vc, m, 0.3f, s - 3f, s, 0.8f, 0.95f, 1f, 1f - t);
+            float f = (age - BEAM_LAND) / 12f, s = 2f + 14f * easeOut(f);
+            flatAnnulus(vc, m, 0.3f, s - 3f, s, 0.8f, 0.95f, 1f, 1f - f);
         }
-        if (age < BEAM_END || age >= FADE_END) return;
-        float r = domeRadius(age, radius), alpha = domeAlpha(age);
+        if (age < t.beamEnd || age >= t.fadeEnd) return;
+        float r = t.domeRadius(age, radius), alpha = t.domeAlpha(age);
         flatAnnulus(vc, m, 0.15f, r - 2.5f, r + 0.3f, 0.6f, 0.95f, 1f, alpha);  // dome edge glow on the ground
-        if (age < BEAM_END + 30f) {                                              // fast ground shockwave
-            float t = (age - BEAM_END) / 30f, s = 1.7f * radius * easeOut(t), w = 4f + 0.1f * s;
-            flatAnnulus(vc, m, 0.4f, s - w, s, 1f, 0.95f, 0.85f, (float) Math.pow(1f - t, 1.5f));
+        if (age < t.beamEnd + 30f) {                                            // fast ground shockwave
+            float f = (age - t.beamEnd) / 30f, s = 1.7f * radius * easeOut(f), w = 4f + 0.1f * s;
+            flatAnnulus(vc, m, 0.4f, s - w, s, 1f, 0.95f, 0.85f, (float) Math.pow(1f - f, 1.5f));
         }
     }
 
@@ -293,7 +276,7 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
         if (size <= 0f || a <= 0f) return;
         pose.pushPose();
         pose.translate(0f, y, 0f);
-        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        pose.mulPose(cameraRotation);
         pose.mulPose(Axis.ZP.rotationDegrees(rollDeg));
         Matrix4f m = pose.last().pose();
         vert(vc, m, -size, -size, 0f, r, g, b, a, 0f, 1f);
@@ -303,7 +286,7 @@ public class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrikeEntity> {
         pose.popPose();
     }
 
-    private static void vert(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b, float a, float u, float v) {
+    static void vert(VertexConsumer vc, Matrix4f m, float x, float y, float z, float r, float g, float b, float a, float u, float v) {
         vc.vertex(m, x, y, z).color(Mth.clamp(r, 0f, 1f), Mth.clamp(g, 0f, 1f), Mth.clamp(b, 0f, 1f), Mth.clamp(a, 0f, 1f)).uv(u, v).endVertex();
     }
 }

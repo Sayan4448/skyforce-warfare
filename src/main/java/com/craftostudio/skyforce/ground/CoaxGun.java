@@ -39,9 +39,9 @@ public class CoaxGun extends BulletWeapon {
     public void clientFire(int index) {
     }
 
+    // IA's FireMessage entry point: ignored, so a forged packet can neither fire nor pick the direction.
     @Override
     public void fire(Vector3f direction) {
-        tryFire(direction);
     }
 
     /** Server only. Fires one round if the rate and gunpowder allow it. */

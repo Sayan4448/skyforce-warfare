@@ -6,7 +6,9 @@ import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
 import immersive_aircraft.entity.weapon.BulletWeapon;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
@@ -19,6 +21,12 @@ public class TankCannon extends BulletWeapon {
     private static final Map<String, Integer> AMMO = Map.of(SkyForce.MOD_ID + ":tank_shell", 1);
     private static final float SHELL_SPEED = 3.0f;
     private static final float SHELL_DAMAGE = 15.0f;
+    /**
+     * SkySounds registers variable-range events, which the server only sends to players within 16 blocks.
+     * A direct fixed-range copy (same id, so the same sounds.json entry) reaches the 64 blocks of its attenuation_distance.
+     */
+    private static final float SOUND_RANGE = 64.0f;
+    private static final Holder<SoundEvent> CANNON_SOUND = Holder.direct(SoundEvent.createFixedRangeEvent(SkySounds.TANK_CANNON.getId(), SOUND_RANGE));
 
     private long lastFire = -1000;
 
@@ -35,9 +43,9 @@ public class TankCannon extends BulletWeapon {
     public void clientFire(int index) {
     }
 
+    // IA's FireMessage entry point: ignored, so a forged packet can neither fire nor pick the direction.
     @Override
     public void fire(Vector3f direction) {
-        tryFire(direction);
     }
 
     /** Server only. Fires if reloaded and a shell is available; returns whether it fired. */
@@ -52,6 +60,10 @@ public class TankCannon extends BulletWeapon {
         }
         lastFire = now;
         super.fire(new Vector3f(direction).normalize()); // super mutates the vector
+        if (!vehicle.isSilent()) {
+            vehicle.level().playSeededSound(null, vehicle.getX(), vehicle.getY(), vehicle.getZ(), CANNON_SOUND, vehicle.getSoundSource(),
+                    1.0f, 0.9f + vehicle.level().getRandom().nextFloat() * 0.2f, vehicle.level().getRandom().nextLong());
+        }
         return true;
     }
 
@@ -75,8 +87,9 @@ public class TankCannon extends BulletWeapon {
         return shell;
     }
 
+    // BulletWeapon's own sound has the 16-block reach; tryFire plays the cannon sound instead.
     @Override
     public SoundEvent getSound() {
-        return SkySounds.TANK_CANNON.get();
+        return SoundEvents.EMPTY;
     }
 }

@@ -7,34 +7,52 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
 /**
  * Engine loop that follows a ground vehicle; louder and higher with speed.
- * The sounds stream (few channels), so a loop only lives while the engine runs near the listener.
+ * The sounds stream (few channels), so a loop only lives while the engine runs where it can be heard.
  */
 public class GroundEngineSound extends AbstractTickableSoundInstance {
-    /** Start radius around the local player; loops stop a bit further out. */
-    public static final double RANGE = 32.0;
-    private static final double STOP_RANGE_SQR = (RANGE + 8.0) * (RANGE + 8.0);
+    /** Minecraft's attenuation distance when sounds.json gives none. */
+    private static final int DEFAULT_RANGE = 16;
+    /** A loop starts inside its audible range and stops this much further out, so it does not restart at the edge. */
+    private static final double STOP_MARGIN = 4.0;
 
     private final GroundVehicleEntity vehicle;
     private final float topSpeed, basePitch;
+    private final double stopRangeSqr;
     private int idleTicks;
 
     public GroundEngineSound(GroundVehicleEntity vehicle) {
-        super(vehicle instanceof RhinoEntity ? SkySounds.TANK_ENGINE.get() : SkySounds.CAR_ENGINE.get(),
-                SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+        super(engineSound(vehicle), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.vehicle = vehicle;
         boolean tank = vehicle instanceof RhinoEntity;
         topSpeed = tank ? 0.4f : 1.0f;
         basePitch = tank ? 0.7f : 0.8f;
+        double stop = audibleRange(engineSound(vehicle)) + STOP_MARGIN;
+        stopRangeSqr = stop * stop;
         looping = true;
         delay = 0;
         volume = 0.0f;
         x = vehicle.getX();
         y = vehicle.getY();
         z = vehicle.getZ();
+    }
+
+    public static SoundEvent engineSound(GroundVehicleEntity vehicle) {
+        return vehicle instanceof RhinoEntity ? SkySounds.TANK_ENGINE.get() : SkySounds.CAR_ENGINE.get();
+    }
+
+    /**
+     * Distance at which the loop fades to silence: the attenuation_distance of its sounds.json entry
+     * (the volume never exceeds 1, so it is not scaled up). Follows sounds.json if that value changes.
+     */
+    public static double audibleRange(SoundEvent event) {
+        WeighedSoundEvents events = Minecraft.getInstance().getSoundManager().getSoundEvent(event.getLocation());
+        return events == null ? DEFAULT_RANGE : events.getSound(SoundInstance.createUnseededRandom()).getAttenuationDistance();
     }
 
     @Override
@@ -46,8 +64,10 @@ public class GroundEngineSound extends AbstractTickableSoundInstance {
     public void tick() {
         float power = vehicle.getEnginePower();
         idleTicks = power < 0.01f ? idleTicks + 1 : 0;
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (vehicle.isRemoved() || idleTicks > 20 || player == null || player.distanceToSqr(vehicle) > STOP_RANGE_SQR) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (vehicle.isRemoved() || vehicle.level() != mc.level || idleTicks > 20 || player == null
+                || player.distanceToSqr(vehicle) > stopRangeSqr) {
             stop();
             return;
         }

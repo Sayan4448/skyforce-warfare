@@ -59,7 +59,8 @@ final class FxPool {
 
     /** New sprite, or null when the pool is full (callers just skip it). */
     P add(Kind kind, double x, double y, double z, float size0, float size1, int life, float alpha) {
-        if (size() >= CAP) return null;
+        // keep the last 200 slots for short-lived glows so long smoke/scorch cannot starve them
+        if (size() >= CAP || (life > 40 && full(200))) return null;
         P p = new P();
         p.kind = kind;
         p.x = p.ox = x;

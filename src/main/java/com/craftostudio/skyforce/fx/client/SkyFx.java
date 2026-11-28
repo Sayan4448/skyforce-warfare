@@ -259,8 +259,6 @@ public final class SkyFx {
         long now = mc.level.getGameTime();
         RECENT.removeIf(b -> now - b.time > 5);
         SHAKES.removeIf(s -> now - s.start > 120);
-        POOL.tick();
-
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         Set<Integer> seen = new HashSet<>();
         for (Entity e : mc.level.entitiesForRendering()) {
@@ -287,6 +285,8 @@ public final class SkyFx {
             it.remove();
             impact(mc.level, en.getValue(), cam);
         }
+        // last, so sprites spawned above go live this tick instead of trailing one tick behind their entity
+        POOL.tick();
     }
 
     private static void motorTrail(Entity e, float lod, boolean rocket) {

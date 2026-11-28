@@ -61,6 +61,21 @@ public abstract class GroundVehicleEntity extends EngineVehicle {
         return 0.0f;
     }
 
+    /** Engine loop: tracked vehicles use the tank engine, wheeled ones the car engine. */
+    public boolean isTracked() {
+        return false;
+    }
+
+    /** Engine loop: speed (blocks/tick) at which pitch and volume peak. */
+    public float engineLoopTopSpeed() {
+        return 1.0f;
+    }
+
+    /** Engine loop: pitch when idling. */
+    public float engineLoopPitch() {
+        return 0.8f;
+    }
+
     @Override
     public boolean isPushedByFluid() {
         return false;

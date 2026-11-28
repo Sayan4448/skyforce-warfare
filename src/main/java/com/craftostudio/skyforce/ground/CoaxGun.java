@@ -6,7 +6,6 @@ import immersive_aircraft.config.Config;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.bullet.BulletEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
-import immersive_aircraft.entity.weapon.BulletWeapon;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -18,12 +17,11 @@ import org.joml.Vector4f;
  * Built-in coaxial machine gun: fast IA bullets fed by gunpowder, like IA's rotary cannon
  * (Config gunpowderAmmunition: 1 gunpowder = 100 units = 25 rounds). Free for creative pilots.
  */
-public class CoaxGun extends BulletWeapon {
+public class CoaxGun extends BuiltInGun {
     public static final int COST = 4;     // ammo units per round
     public static final int INTERVAL = 3; // ticks between rounds (client rate)
     private static final int SOUND_EVERY = 6; // the sound is a ~1 s burst: replay it every few rounds
 
-    private long lastFire = -1000;
     private int shots;
 
     public CoaxGun(VehicleEntity entity, ItemStack stack, WeaponMount mount, int slot) {
@@ -31,37 +29,25 @@ public class CoaxGun extends BulletWeapon {
     }
 
     @Override
-    public void tick() {
+    protected int minInterval() {
+        return INTERVAL - 1; // one tick of slack for network jitter
     }
 
-    // Fired through GroundFireMessage, never by IA's use key.
     @Override
-    public void clientFire(int index) {
+    protected boolean takeAmmo() {
+        return spentAmmo(Config.getInstance().gunpowderAmmunition, COST);
     }
 
-    // IA's FireMessage entry point: ignored, so a forged packet can neither fire nor pick the direction.
     @Override
-    public void fire(Vector3f direction) {
-    }
-
-    /** Server only. Fires one round if the rate and gunpowder allow it. */
-    public boolean tryFire(Vector3f direction) {
-        VehicleEntity vehicle = getEntity();
-        if (vehicle.level().isClientSide) {
-            return false;
-        }
-        long now = vehicle.level().getGameTime();
-        // one tick of slack for network jitter
-        if (now - lastFire < INTERVAL - 1 || !spentAmmo(Config.getInstance().gunpowderAmmunition, COST)) {
-            return false;
-        }
-        if (now - lastFire > INTERVAL + 2) {
+    protected void beforeShot(long sinceLast) {
+        if (sinceLast > INTERVAL + 2) {
             shots = 0; // new burst: start with the sound
         }
-        lastFire = now;
-        super.fire(new Vector3f(direction).normalize());
+    }
+
+    @Override
+    protected void afterShot() {
         shots++;
-        return true;
     }
 
     @Override

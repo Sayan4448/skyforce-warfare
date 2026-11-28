@@ -1,7 +1,6 @@
 package com.craftostudio.skyforce.ground.client;
 
 import com.craftostudio.skyforce.ground.GroundVehicleEntity;
-import com.craftostudio.skyforce.ground.RhinoEntity;
 import com.craftostudio.skyforce.registry.SkySounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -29,9 +28,8 @@ public class GroundEngineSound extends AbstractTickableSoundInstance {
     public GroundEngineSound(GroundVehicleEntity vehicle) {
         super(engineSound(vehicle), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.vehicle = vehicle;
-        boolean tank = vehicle instanceof RhinoEntity;
-        topSpeed = tank ? 0.4f : 1.0f;
-        basePitch = tank ? 0.7f : 0.8f;
+        topSpeed = vehicle.engineLoopTopSpeed();
+        basePitch = vehicle.engineLoopPitch();
         double stop = audibleRange(engineSound(vehicle)) + STOP_MARGIN;
         stopRangeSqr = stop * stop;
         looping = true;
@@ -43,7 +41,7 @@ public class GroundEngineSound extends AbstractTickableSoundInstance {
     }
 
     public static SoundEvent engineSound(GroundVehicleEntity vehicle) {
-        return vehicle instanceof RhinoEntity ? SkySounds.TANK_ENGINE.get() : SkySounds.CAR_ENGINE.get();
+        return vehicle.isTracked() ? SkySounds.TANK_ENGINE.get() : SkySounds.CAR_ENGINE.get();
     }
 
     /**

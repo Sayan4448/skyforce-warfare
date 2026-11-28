@@ -401,9 +401,10 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     /**
      * Switches to the other Euler triple of the same attitude, (yaw + 180, 180 - pitch, roll + 180). The start-of-tick
      * values (yRotO, xRotO, prevRoll) move to that triple too, so the renderer's and the camera's plain lerps stay
-     * continuous, and the riders' yaw turns with the jet's, so a rider keeps looking the same way relative to the
-     * cockpit (CockpitView convention). The half turn is taken toward yaw 0: inverted flight flips there and back
-     * every tick, and that keeps every yaw (the riders' too) from creeping up by 360° each time.
+     * continuous. The riders' look is a world direction (CockpitView convention) and does not change; only their seated
+     * body, which copyEntityData sets to the jet's yaw, turns with the triple so its render lerp does not spin. The half
+     * turn is taken toward yaw 0: inverted flight flips there and back every tick, and that keeps the yaws from creeping
+     * up by 360° each time.
      */
     private void flipFamily() {
         float turn = getYRot() > 0.0f ? -180.0f : 180.0f;
@@ -420,13 +421,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
             bankYaw += turn;
         }
         for (Entity passenger : getPassengers()) {
-            passenger.setYRot(passenger.getYRot() + turn);
-            passenger.yRotO += turn;
-            passenger.setYHeadRot(passenger.getYHeadRot() + turn);
             if (passenger instanceof LivingEntity living) {
                 living.yBodyRot += turn;
                 living.yBodyRotO += turn;
-                living.yHeadRotO += turn;
             }
         }
     }
@@ -532,16 +529,18 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
      * Euler triple of nearly the same attitude (yaw + 180, mirrored pitch): aim at whichever triple is closer to the
      * current one, so the jet keeps flying over the top instead of spinning half a turn around; the synced bank gets
      * the same half turn (see setZRot).
+     * <p>
+     * Yaw and pitch alone decide (the two triples are half a turn apart in yaw). Not the synced bank: ServerEntity
+     * sends the rotation packet before the entity data of the same tick, so at the flip BANK still holds the pre-flip
+     * value here. Its 180° term then cancelled the yaw term and the lagging pitch picked the wrong triple at both
+     * verticals of every loop: the remote jet twisted by up to ~35° for about a second.
      */
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean interpolate) {
         super.lerpTo(x, y, z, yaw, pitch, steps, interpolate);
-        float bank = entityData.get(BANK);
         float flipped = Attitude.flipPitch(pitch);
-        float direct = Math.abs(Mth.wrapDegrees(yaw - getYRot())) + Math.abs(Mth.wrapDegrees(pitch - getXRot()))
-                + Math.abs(Mth.wrapDegrees(bank - roll));
-        float other = Math.abs(Mth.wrapDegrees(yaw + 180.0f - getYRot())) + Math.abs(Mth.wrapDegrees(flipped - getXRot()))
-                + Math.abs(Mth.wrapDegrees(bank + 180.0f - roll));
+        float direct = Math.abs(Mth.wrapDegrees(yaw - getYRot())) + Math.abs(Mth.wrapDegrees(pitch - getXRot()));
+        float other = Math.abs(Mth.wrapDegrees(yaw + 180.0f - getYRot())) + Math.abs(Mth.wrapDegrees(flipped - getXRot()));
         remoteFlipped = other < direct;
         if (remoteFlipped) {
             serverYRot = yaw + 180.0f;
@@ -584,7 +583,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         if (isLocalArcade() && getControllingPassenger() instanceof Player pilot) {
             JetType t = getJetType();
             // Steer toward the pilot's view. A pressed key still wins on its axis (W/S taxi, A/D turn in place).
-            // In mouse mode the player's rotation is the world aim (CockpitCamera converts it when V is pressed).
+            // The player's rotation is the world aim (CockpitView convention, both modes).
             if (x == 0.0f) {
                 float yawError = Mth.wrapDegrees(pilot.getYRot() - getYRot());
                 float steer = onGround() ? (float) Mth.clamp(getDeltaMovement().length() / 0.3, 0.0, 1.0) : 1.0f;
@@ -608,11 +607,13 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
 
     @Override
     public void copyEntityData(Entity entity) {
-        if (entity == getControllingPassenger() && isLocalPilot()) {
-            entity.setYBodyRot(getYRot());  // free look: no ±105° clamp for the local pilot
+        if (level().isClientSide && entity instanceof Player player && player.isLocalPlayer()) {
+            // Free look, no ±105° clamp, for the local rider (any seat): its rotation is the world look that
+            // CockpitCamera writes every frame, IA's clamp would turn it against the jet's yaw.
+            entity.setYBodyRot(getYRot());
         } else if (level().isClientSide && remoteFlipped && !isControlledByLocalInstance()) {
-            // A remote rider's yaw is relative to the canonical attitude, and this client flies the other triple
-            // (yaw + 180): turn the head back by that half turn instead of letting IA clamp it sideways.
+            // A remote rider's yaw is its world look, which faces the canonical yaw (the nose heading), and this client
+            // flies the other triple (yaw + 180): turn the head back by that half turn instead of letting IA clamp it sideways.
             entity.setYBodyRot(getYRot());
             float relative = Mth.clamp(Mth.wrapDegrees(entity.getYRot() - getYRot() + 180.0f), -105.0f, 105.0f);
             entity.setYHeadRot(getYRot() + relative);
@@ -626,22 +627,14 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         return !(ControlMode.mouseAim && rider == getControllingPassenger());  // mouse mode: the view is the world aim
     }
 
-    /**
-     * Keyboard flight: the local pilot's look is relative to the cockpit (CockpitView), so its yaw turns with the
-     * jet's; its pitch is the head's own and the camera adds the jet's attitude every frame (jet.client.CockpitCamera).
-     * V3 wrote the jet's pitch change into the player's pitch here, once per tick, clamped to ±90: LocalPlayer's
-     * getViewXRot(partialTick) is not interpolated, so the view pitched in 20 Hz steps (the dive stutter).
-     * Runs during the passenger's tick, after the jet's: yRotO is this tick's start value and the player's own old
-     * yaw was saved just before, so the yaw interpolates like the jet's.
-     */
-    @Override
-    public void positionRider(Entity passenger, Entity.MoveFunction positionUpdater) {
-        super.positionRider(passenger, positionUpdater);
-        if (hasPassenger(passenger) && passenger == getControllingPassenger() && isLocalPilot() && cockpitFollows(passenger)) {
-            float yaw = Mth.wrapDegrees(getYRot() - yRotO);
-            passenger.setYRot(passenger.getYRot() + yaw);
-            passenger.setYHeadRot(passenger.getYHeadRot() + yaw);
+    /** The local player rides this jet (any seat). */
+    private boolean hasLocalRider() {
+        for (Entity passenger : getPassengers()) {
+            if (passenger instanceof Player player && player.isLocalPlayer()) {
+                return true;
+            }
         }
+        return false;
     }
 
     /** No pitch for IA's camera hook while CockpitCamera sets up this jet's camera (CockpitView.Window). */
@@ -721,7 +714,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     public void tick() {
         boolean client = level().isClientSide;
         if (client) {
-            adaptPlayerRotation = !isLocalPilot();  // CockpitCamera builds the pilot's view; positionRider turns its yaw
+            // A local rider's rotation is the world look, written every frame by CockpitCamera (keyboard flight) or
+            // turned by the mouse alone (mouse mode): IA must not add the jet's yaw to it. Other clients keep IA's follow.
+            adaptPlayerRotation = !hasLocalRider();
             if (!isControlledByLocalInstance() && interpolationSteps > 0) {
                 // IA wraps the current pitch at ±180 (inverted flight) but not its target: keep the target on the near side
                 serverXRot = getXRot() + Mth.wrapDegrees((float) serverXRot - getXRot());
@@ -782,8 +777,15 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         canopy = isVehicle() ? Math.max(0.0f, canopy - 0.05f) : Math.min(1.0f, canopy + 0.03f);
 
         // Control surfaces from the actual rotation rates: the same on the pilot's client and everywhere else.
-        float pitchCmd = Mth.clamp(Mth.wrapDegrees(getXRot() - xRotO) / Math.max(0.1f, getProperties().get(VehicleStat.PITCH_SPEED)), -1.0f, 1.0f); // + = nose down
-        float yawCmd = Mth.clamp(-Mth.wrapDegrees(getYRot() - yRotO) / Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED)), -1.0f, 1.0f); // + = left
+        // In the jet's own frame, whatever Euler triple this side holds (the pilot's canonical one has roll ±180 over
+        // the top of a loop, remote clients interpolate the continuous one): an Euler pitch rate is a body pitch rate
+        // times the sign of cos(roll), an Euler yaw rate a body yaw rate times the sign of cos(roll)·cos(pitch), and
+        // both signs come out the same in either triple. Head up (V3 flight) both are +1.
+        float rollCos = Mth.cos(roll * DEG);
+        float pitchSense = rollCos >= 0.0f ? 1.0f : -1.0f;
+        float yawSense = rollCos * Mth.cos(getXRot() * DEG) >= 0.0f ? 1.0f : -1.0f;
+        float pitchCmd = pitchSense * Mth.clamp(Mth.wrapDegrees(getXRot() - xRotO) / Math.max(0.1f, getProperties().get(VehicleStat.PITCH_SPEED)), -1.0f, 1.0f); // + = nose down
+        float yawCmd = yawSense * Mth.clamp(-Mth.wrapDegrees(getYRot() - yRotO) / Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED)), -1.0f, 1.0f); // + = left
         float rollCmd = Mth.clamp((roll - prevRoll) / 4.0f, -1.0f, 1.0f);  // + = rolling right
 
         // Elevators (elevons on a flying wing): pitch plus differential roll, like tailerons.

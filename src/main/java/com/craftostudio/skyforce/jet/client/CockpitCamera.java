@@ -9,7 +9,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -29,12 +28,20 @@ import java.lang.reflect.Method;
  * Per-frame cockpit camera (V4) for the local rider of a skyforce jet or of the Frelon, first and third person.
  * <p>
  * Every frame, in ViewportEvent.ComputeCameraAngles: the vehicle's attitude interpolated with the partial tick, exactly
- * as its model is drawn ({@link Attitude#interpolated}), times the rider's look relative to the cockpit (the player's
- * rotation, see {@link CockpitView}), gives the full view orientation, roll included. It goes into the event
- * (yaw/pitch/roll) and into the camera's own rotation and axes (billboards, sound, near plane), and the eye is put
- * where the seated head is: the rider's interpolated position plus the eye height turned with the vehicle. In third
- * person the camera sits behind that eye along the view, clipped like vanilla's.
- * Nothing rotates the player per tick for the view any more, and it works upside down, through loops.
+ * as its model is drawn ({@link Attitude#interpolated}), times the rider's look relative to the cockpit, gives the full
+ * view orientation, roll included. It goes into the event (yaw/pitch/roll) and into the camera's own rotation and axes
+ * (billboards, sound, near plane), and the eye is put where the seated head is: the rider's interpolated position plus
+ * the eye height turned with the vehicle. In third person the camera sits behind that eye along the view, clipped like
+ * vanilla's. It works upside down, through loops.
+ * <p>
+ * Look ({@link CockpitView} convention): the player's own rotation stays the world look direction, so the vanilla
+ * pick, bows, the remotes, IA's turret aim and the server all see where the screen centre points. The look relative to
+ * the cockpit is kept here ({@link #lookYaw}, {@link #lookPitch}) and the mouse turns it: at the start of every frame,
+ * after the mouse input and before the crosshair pick ({@link #syncLook}), the change of the player's rotation since
+ * the last write is the mouse input (Entity.turn). It is applied in the cockpit frame, so it moves across the rolled
+ * screen as expected, and the world look of the result is written back into the player. Entity.turn clamps the pitch
+ * at ±90: so that a mouse move past the vertical is not lost with the look straight up or down, the player's xRotO is
+ * parked at 0 between frames ({@link #parkLook}), where Entity.turn adds the same input far from that clamp.
  * <p>
  * Why: V3 turned the pilot's rotation with the jet in positionRider at 20 Hz, clamped to ±90°, and LocalPlayer does not
  * interpolate getViewXRot, so every pitch change of the nose reached the view as a 20 Hz step. On top of that IA's
@@ -53,6 +60,8 @@ public final class CockpitCamera {
     private static final float DEG = Mth.DEG_TO_RAD;
     /** Vanilla third-person distance; the vehicle's getZoom() is added on top, as IA's CameraMixin does. */
     private static final double THIRD_PERSON_DISTANCE = 4.0;
+    /** A mouse input larger than this in one frame is not one (see syncLook). */
+    private static final float MAX_FRAME_PITCH_INPUT = 45.0f;
 
     @Nullable private static final Method SET_POSITION = find("m_90581_", Vec3.class);   // Camera.setPosition(Vec3)
     @Nullable private static final Method MAX_ZOOM = find("m_90566_", double.class);      // Camera.getMaxZoom(double)
@@ -61,6 +70,13 @@ public final class CockpitCamera {
     private static boolean broken;
 
     private static final float[] ANGLES = new float[3];
+
+    // The local rider's look relative to the cockpit (degrees, player convention) and what it belongs to; null = none
+    @Nullable private static LocalPlayer lookRider;
+    @Nullable private static VehicleEntity lookVehicle;
+    private static float lookYaw, lookPitch;
+    private static float writtenYaw, writtenPitch;      // the player's rotation as last written by syncLook
+    private static boolean parked;                      // the player's xRotO is parked at 0 (parkLook)
 
     @Nullable
     private static Method find(String srgName, Class<?>... parameters) {
@@ -82,13 +98,33 @@ public final class CockpitCamera {
         return player.getVehicle() instanceof VehicleEntity v && v instanceof CockpitView ? v : null;
     }
 
-    /** Frame start (before the camera set-up): IA's eye pivot must not see our vehicle's pitch and roll this frame. */
+    /**
+     * Frame start: after the mouse input (Minecraft.runTick turns the player just before), before the crosshair pick
+     * and the camera set-up. The world look is written for this frame; IA's eye pivot must not see our vehicle's pitch
+     * and roll until the camera angles. Frame end: the xRotO channel is parked again for the next mouse input.
+     */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.START && SET_POSITION != null && !broken) {
-            CockpitView.Window.open(cockpitVehicle(Minecraft.getInstance()));
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.START) {
+            VehicleEntity vehicle = cockpitVehicle(mc);
+            if (vehicle != null && ((CockpitView) vehicle).cockpitFollows(mc.player)) {
+                syncLook(mc.player, vehicle, event.renderTickTime);
+            } else {
+                resetLook();
+            }
+            CockpitView.Window.open(SET_POSITION != null && !broken ? vehicle : null);
         } else {
             CockpitView.Window.close();
+            parkLook();
+        }
+    }
+
+    /** After every client tick: LivingEntity.baseTick has reset xRotO to xRot, park it again before the mouse input. */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            parkLook();
         }
     }
 
@@ -107,8 +143,8 @@ public final class CockpitCamera {
 
         Quaternionf view;
         if (((CockpitView) vehicle).cockpitFollows(player)) {
-            float lookYaw = Mth.wrapDegrees(player.getViewYRot(partialTick) - Mth.lerp(partialTick, vehicle.yRotO, vehicle.getYRot()));
-            view = new Quaternionf(attitude).mul(new Quaternionf().rotationYXZ(-lookYaw * DEG, player.getViewXRot(partialTick) * DEG, 0.0f));
+            syncLook(player, vehicle, partialTick);  // normally done at the frame start already: no input left, same values
+            view = new Quaternionf(attitude).mul(lookRotation(new Quaternionf()));
         } else {
             // Jet mouse mode: the player's rotation is the world aim, the horizon stays level (V2/V3 behaviour)
             view = new Quaternionf().rotationYXZ(-player.getViewYRot(partialTick) * DEG, player.getViewXRot(partialTick) * DEG, 0.0f);
@@ -168,32 +204,96 @@ public final class CockpitCamera {
         }
     }
 
-    // --- Mouse mode switch (V): keep looking the same way ---------------------------------------
+    // --- Look relative to the cockpit (see the class comment) --------------------------------------
 
-    /** Keyboard -> mouse mode: the player's rotation becomes the world direction the camera was looking at. */
-    public static void lookToWorld(LocalPlayer player, VehicleEntity vehicle) {
-        Quaternionf attitude = Attitude.of(vehicle.getYRot(), vehicle.getXRot(), vehicle.roll, new Quaternionf());
-        float lookYaw = Mth.wrapDegrees(player.getYRot() - vehicle.getYRot());
-        Quaternionf view = attitude.mul(new Quaternionf().rotationYXZ(-lookYaw * DEG, player.getXRot() * DEG, 0.0f));
-        Vector3f forward = Attitude.forward(view);
-        setLook(player, Attitude.yawOf(forward), Attitude.pitchOf(forward));
-    }
+    /**
+     * Takes the change of the player's rotation since the last write as mouse input, turns the cockpit-relative look by
+     * it, and writes the world look of the result (this frame's vehicle attitude) back into the player. A new rider or
+     * vehicle, or the return from mouse mode, starts from the player's world look, so the view does not jump.
+     */
+    private static void syncLook(LocalPlayer player, VehicleEntity vehicle, float partialTick) {
+        Quaternionf attitude = Attitude.interpolated(vehicle, partialTick, new Quaternionf());
+        if (player != lookRider || vehicle != lookVehicle) {
+            resetLook();
+            Vector3f local = new Quaternionf(attitude).conjugate().transform(direction(player.getYRot(), player.getXRot()));
+            lookYaw = Attitude.yawOf(local);
+            lookPitch = Mth.clamp(Attitude.pitchOf(local), -90.0f, 90.0f);
+            lookRider = player;
+            lookVehicle = vehicle;
+        } else {
+            float mousePitch = player.getXRot() - writtenPitch;
+            if (parked && Math.abs(player.getXRot()) >= 90.0f - 1.0e-3f && player.xRotO != player.getXRot()) {
+                // The pitch hit Entity.turn's clamp: the parked xRotO (0 + the same input) holds the whole input
+                float unclamped = player.xRotO;
+                if (Math.abs(unclamped) > Math.abs(mousePitch) && Math.abs(unclamped) < MAX_FRAME_PITCH_INPUT
+                        && unclamped * player.getXRot() > 0.0f) {
+                    mousePitch = unclamped;
+                }
+            }
+            lookYaw = Mth.wrapDegrees(lookYaw + player.getYRot() - writtenYaw);
+            lookPitch = Mth.clamp(lookPitch + mousePitch, -90.0f, 90.0f);
+        }
 
-    /** Mouse -> keyboard mode: the world aim becomes a look relative to the cockpit (CockpitView convention). */
-    public static void lookToCockpit(LocalPlayer player, VehicleEntity vehicle) {
-        Quaternionf attitude = Attitude.of(vehicle.getYRot(), vehicle.getXRot(), vehicle.roll, new Quaternionf());
-        Vector3f world = Attitude.forward(new Quaternionf().rotationYXZ(-player.getYRot() * DEG, player.getXRot() * DEG, 0.0f));
-        Vector3f local = attitude.conjugate().transform(world);
-        setLook(player, vehicle.getYRot() + Attitude.yawOf(local), Mth.clamp(Attitude.pitchOf(local), -90.0f, 90.0f));
-    }
-
-    private static void setLook(Entity player, float yaw, float pitch) {
+        Vector3f look = Attitude.forward(attitude.mul(lookRotation(new Quaternionf())));
+        // Straight up or down the yaw means nothing: keep the current one there
+        float yaw = look.x() * look.x() + look.z() * look.z() > 1.0e-8f ? Attitude.yawOf(look) : player.getYRot();
         yaw = player.getYRot() + Mth.wrapDegrees(yaw - player.getYRot());  // same turn count as before
+        float pitch = Mth.clamp(Attitude.pitchOf(look), -90.0f, 90.0f);
+
+        // The hand sway (LocalPlayer's bob) lags behind the mouse only, not behind the vehicle's own motion: the hands
+        // ride with the cockpit (and the look passing straight up in a loop turns the world yaw by half a turn at once).
+        float vehicleYaw = yaw - player.getYRot();
+        float vehiclePitch = pitch - player.getXRot();
+        player.yBob += vehicleYaw;
+        player.yBobO += vehicleYaw;
+        player.xBob += vehiclePitch;
+        player.xBobO += vehiclePitch;
+
         player.setYRot(yaw);
         player.yRotO = yaw;
         player.setXRot(pitch);
         player.xRotO = pitch;
         player.setYHeadRot(yaw);
+        player.yHeadRotO = yaw;
+        writtenYaw = yaw;
+        writtenPitch = pitch;
+        parked = false;
+    }
+
+    /** Between frames: xRotO is the mouse's unclamped pitch channel (nothing reads the local player's xRotO there). */
+    private static void parkLook() {
+        LocalPlayer rider = lookRider;
+        if (rider == null) {
+            return;
+        }
+        if (rider != Minecraft.getInstance().player || rider.getVehicle() != lookVehicle) {
+            resetLook();  // left the vehicle: the player keeps its world look
+            return;
+        }
+        rider.xRotO = 0.0f;
+        parked = true;
+    }
+
+    /**
+     * Forgets the cockpit-relative look; the player's rotation, already the world look, stays as it is. The next sync
+     * starts again from it (the jets' V key: mouse mode steers toward that same look).
+     */
+    public static void resetLook() {
+        if (lookRider != null && parked) {
+            lookRider.xRotO = lookRider.getXRot();
+        }
+        lookRider = null;
+        lookVehicle = null;
+        parked = false;
+    }
+
+    private static Quaternionf lookRotation(Quaternionf dest) {
+        return dest.rotationYXZ(-lookYaw * DEG, lookPitch * DEG, 0.0f);
+    }
+
+    /** World direction of a yaw/pitch look (vanilla convention). */
+    private static Vector3f direction(float yaw, float pitch) {
+        return Attitude.forward(new Quaternionf().rotationYXZ(-yaw * DEG, pitch * DEG, 0.0f));
     }
 
     private CockpitCamera() {}

@@ -56,9 +56,9 @@ import java.util.Map;
  * engineSpeed = horizontal acceleration at full tilt, verticalSpeed = climb rate, yawSpeed = deg/tick,
  * pitchSpeed = max tilt rate (deg/tick), rollFactor = bank in turns (deg).
  * <p>
- * V4: both seats get the per-frame cockpit camera (jet.client.CockpitCamera, {@link CockpitView}): the rider's own
- * rotation is the look relative to the cabin, its yaw turned with the helicopter's here, and the camera adds the
- * interpolated tilt and bank every frame instead of IA's camera hook.
+ * V4: both seats get the per-frame cockpit camera (jet.client.CockpitCamera, {@link CockpitView}): the camera builds
+ * the view from the interpolated tilt and bank times the rider's look relative to the cabin, every frame, instead of
+ * IA's camera hook, and keeps the rider's own rotation the world look (the gunner's turret aims along it).
  */
 public class FrelonEntity extends Rotorcraft implements CockpitView {
     private static final float DEG = (float) Math.PI / 180.0f;
@@ -376,27 +376,16 @@ public class FrelonEntity extends Rotorcraft implements CockpitView {
         return true;  // keyboard only: the view always rides with the cabin
     }
 
-    /** Free look for a local rider (no ±105° clamp); its yaw is turned with the helicopter's in positionRider. */
+    /**
+     * Free look for a local rider (no ±105° clamp): its rotation is the world look that CockpitCamera writes every
+     * frame (IA's yaw follow, adaptPlayerRotation, is off meanwhile, see tick).
+     */
     @Override
     public void copyEntityData(@NotNull Entity entity) {
         if (level().isClientSide && entity instanceof Player player && player.isLocalPlayer()) {
             entity.setYBodyRot(getYRot());
         } else {
             super.copyEntityData(entity);
-        }
-    }
-
-    /**
-     * IA's own yaw follow (adaptPlayerRotation) is off while a local player rides (see tick); this is the same follow
-     * for the local rider only, with the half-turn-safe delta. Runs in the rider's tick, after the helicopter's.
-     */
-    @Override
-    public void positionRider(@NotNull Entity passenger, @NotNull MoveFunction positionUpdater) {
-        super.positionRider(passenger, positionUpdater);
-        if (level().isClientSide && hasPassenger(passenger) && passenger instanceof Player player && player.isLocalPlayer()) {
-            float yaw = Mth.wrapDegrees(getYRot() - yRotO);
-            passenger.setYRot(passenger.getYRot() + yaw);
-            passenger.setYHeadRot(passenger.getYHeadRot() + yaw);
         }
     }
 
@@ -439,7 +428,7 @@ public class FrelonEntity extends Rotorcraft implements CockpitView {
     public void tick() {
         tickRotor();  // before the physics of this tick
         if (level().isClientSide) {
-            adaptPlayerRotation = !hasLocalRider();  // CockpitCamera builds a local rider's view
+            adaptPlayerRotation = !hasLocalRider();  // CockpitCamera keeps a local rider's world look
         }
         padWeaponSlots = true;
         try {

@@ -7,15 +7,18 @@ import org.jetbrains.annotations.Nullable;
  * A skyforce aircraft whose local riders get the per-frame cockpit camera (jets and the Frelon; client side in
  * jet.client.CockpitCamera). Common code: nothing here touches a client class.
  * <p>
- * Rider convention while aboard: the player's own rotation is the head's look RELATIVE to the cockpit. Its yaw is the
- * vehicle yaw plus the look-around offset (the vehicle turns it each tick, positionRider), its pitch is the head's own
- * pitch (mouse only, never the vehicle's). The camera adds the vehicle's interpolated attitude every frame.
- * Remote players therefore see the head turned and tilted relative to the seated body, as IA renders riders.
+ * Rider convention while aboard: the player's own rotation stays the WORLD look direction (the screen centre), as on
+ * foot and as in V3. Everything that reads it sees where the crosshair points: the vanilla pick (block outline, entity
+ * target, bows), the remotes' ray and the strike laser, IA's turret aim, and the server's copy of the player. The look
+ * relative to the cockpit, which the mouse turns and the camera rolls with the vehicle, is client state kept by
+ * CockpitCamera; every frame it writes the matching world look back into the player. Leaving the vehicle therefore
+ * keeps the view direction (only the roll returns to level), and the vehicles never turn their local rider per tick:
+ * IA's adaptPlayerRotation is off while a local player rides.
  */
 public interface CockpitView {
     /**
      * The camera of this local rider follows the vehicle attitude (keyboard flight, every seat). False: the view is
-     * the player's own world look and the vehicle steers toward it (the jets' optional mouse mode).
+     * the player's own world look with a level horizon and the vehicle steers toward it (the jets' optional mouse mode).
      */
     boolean cockpitFollows(Entity rider);
 

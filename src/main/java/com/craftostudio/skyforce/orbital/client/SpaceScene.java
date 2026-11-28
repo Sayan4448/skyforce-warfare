@@ -59,11 +59,11 @@ public final class SpaceScene implements SceneRenderer {
     /** Sparks gather from age 0; the core is fully born at CORE_BORN and starts racing at RACE_START. */
     static final float CORE_BORN = 11f, RACE_START = 12f;
     /** Leaves the ring (ring angle 0) and flies straight on; hits the blue planet when the beam lands in the world. */
-    static final float RELEASE = 56f, IMPACT = OrbitalTimeline.BEAM_LAND;
+    static final float RELEASE = 54f, IMPACT = OrbitalTimeline.BEAM_LAND;
     /** Laps between RACE_START and RELEASE (a quarter more than 7: it is born on the near side of the ring). */
     static final float LAPS = 7.25f;
     private static final float RACE = RELEASE - RACE_START;
-    /** Angular speed grows as e^(GROWTH u): the last lap is 3.5 times faster than the first (about 12 then 3.4 ticks). */
+    /** Angular speed grows as e^(GROWTH u): the last lap is 3.5 times faster than the first (about 12 then 3.2 ticks). */
     private static final double GROWTH = Math.log(3.5) / RACE;
     private static final float STEP = 0.05f;
     /** Integral of the speed profile on a STEP grid (Simpson per step). */
@@ -498,10 +498,13 @@ public final class SpaceScene implements SceneRenderer {
         }
     }
 
+    /** Shockwave duration: it spreads in the 3 ticks the impact shot holds before its white fade. */
+    private static final float SHOCK_TICKS = 7f;
+
     /** Shockwave racing over the blue planet from the impact point, hugging its surface (hidden past the limb). */
     private void impactShock(VertexConsumer vc, Matrix4f m, float t) {
-        if (t < IMPACT || t > IMPACT + 14f) return;
-        float p = (t - IMPACT) / 14f;
+        if (t < IMPACT || t > IMPACT + SHOCK_TICKS) return;
+        float p = (t - IMPACT) / SHOCK_TICKS;
         float front = 0.05f + 1.25f * OrbitalTimeline.easeOutCubic(p); // angle from the hit point, radians
         float alpha = (1f - p) * (1f - p);
         float shell = BLUE_RADIUS * 1.15f; // above the highest blocks

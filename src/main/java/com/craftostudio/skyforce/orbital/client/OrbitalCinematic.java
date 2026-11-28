@@ -25,16 +25,21 @@ import static com.craftostudio.skyforce.orbital.OrbitalTimeline.smoothstep;
  * <ol>
  *   <li>age 0-57, one camera move: close on Jupiter's ring where sparks gather into an energy core (0-11), a pull-back
  *   revealing Jupiter and its whole ring (5-20), then the wide view while the core races around Jupiter, 7 laps and a
- *   quarter, faster and faster (12-56); it leaves the ring at 56;</li>
- *   <li>age 57-64: from beside the small blue Minecraft planet, Jupiter far behind: the core streaks in and hits it at
- *   {@link OrbitalTimeline#BEAM_LAND}, when the beam lands in the world (white flash);</li>
+ *   quarter, faster and faster (12-54); it leaves the ring at 54 and the shot holds 3 ticks on it flying off toward the
+ *   small blue planet, the aim leaning after it;</li>
+ *   <li>age 57-66: from beside the small blue Minecraft planet, Jupiter far behind: the core streaks in and hits it at
+ *   {@link OrbitalTimeline#BEAM_LAND}, when the beam lands in the world (flash, shake, a shockwave over its surface),
+ *   then a white fade;</li>
  *   <li>then the ground: the beam and the dome seen from a safe distance, until it fades.</li>
  * </ol>
  * {@code docs/orbital-v5-preview.py} ray-traces these cameras for framing checks: keep it in sync.
  */
 public final class OrbitalCinematic {
-    /** End of the ring shot (one tick after the core leaves the ring) and of the impact shot. */
-    private static final int RING_SHOT_END = (int) SpaceScene.RELEASE + 1, IMPACT_SHOT_END = (int) SpaceScene.IMPACT + 1;
+    /**
+     * End of the ring shot (3 ticks after the core leaves the ring, so its departure is seen) and of the impact shot
+     * (3 ticks after the hit, so the flash and the shockwave play out before the white fade).
+     */
+    private static final int RING_SHOT_END = (int) SpaceScene.RELEASE + 3, IMPACT_SHOT_END = (int) SpaceScene.IMPACT + 3;
 
     public static void start(OrbitalVisual strike) {
         if (!enabled()) return;
@@ -93,17 +98,19 @@ public final class OrbitalCinematic {
     /** Close-up on the core's birth point: from the camera side of the ring, a little above it, Jupiter behind. */
     private static final Vector3f CLOSE_DIR = new Vector3f(0.15f, 0.30f, -0.94f).normalize();
     private static final float CLOSE_DIST = 380f;
+    /** Once released, how far the aim leans from the ring's centre toward the departing core (the blue planet's way). */
+    private static final float FOLLOW = 0.15f;
 
     /** Direction from the aim point to the wide camera: 22-27 degrees above the ring side, sweeping 28 degrees around. */
     static Vector3f wideDir(float age, Vector3f out) {
-        float k = smoothstep(6f, SpaceScene.RELEASE + 1f, age);
+        float k = smoothstep(6f, RING_SHOT_END, age);
         float az = (-18f + 28f * k) * Mth.DEG_TO_RAD, el = (22f + 5f * k) * Mth.DEG_TO_RAD;
         float ce = (float) Math.cos(el);
         return out.set((float) -Math.sin(az) * ce, (float) Math.sin(el), (float) -Math.cos(az) * ce);
     }
 
     static float wideDist(float age) {
-        return 5000f - 600f * smoothstep(6f, SpaceScene.RELEASE + 1f, age);
+        return 5000f - 600f * smoothstep(6f, RING_SHOT_END, age);
     }
 
     /** Sparks and birth close up, pull back to the whole ring (constant-ratio zoom), then the laps in a slow arc. */
@@ -127,6 +134,9 @@ public final class OrbitalCinematic {
             wideDir(age, q).mul(pull).add(CLOSE_DIR.x * (1f - pull), CLOSE_DIR.y * (1f - pull), CLOSE_DIR.z * (1f - pull)).normalize();
             float dist = CLOSE_DIST * (float) Math.pow(wideDist(age) / CLOSE_DIST, pull);
             out.pos(p.x + q.x * dist, p.y + q.y * dist, p.z + q.z * dist);
+            // once released, the aim leans after the core flying off toward the small blue planet (camera stays on its arc)
+            float follow = FOLLOW * smoothstep(SpaceScene.RELEASE, RING_SHOT_END, age);
+            if (follow > 0f) p.lerp(SpaceScene.corePos(age, q), follow);
             out.lookAt(p.x, p.y, p.z).fov(56f + 6f * (1f - pull)).roll(0f);
         }
 
@@ -143,12 +153,12 @@ public final class OrbitalCinematic {
 
         @Override
         public int fadeInTicks() {
-            return 8;
+            return 3; // short: the sparks start gathering at age 0.5
         }
 
         @Override
         public int fadeOutTicks() {
-            return 0; // hard cut on the release
+            return 0; // hard cut once the core is on its way
         }
     }
 
@@ -213,7 +223,7 @@ public final class OrbitalCinematic {
 
         @Override
         public int fadeOutTicks() {
-            return 4;
+            return 3;
         }
     }
 

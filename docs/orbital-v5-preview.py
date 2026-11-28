@@ -2,7 +2,8 @@
 constants, core path and camera math as orbital/client/SpaceScene.java and OrbitalCinematic.java (keep them in sync).
 It draws Jupiter (texture, sun, limb, ring shadow), the tilted ring (texture alpha, sunlit / back-lit side, Jupiter's
 shadow), the blue Minecraft planet (flat material colours, no voxels), the core, its trail and the sparks as additive
-splats, and the letterbox bars. Not the game renderer: for camera framing and timing only.
+splats, the CinematicDirector fades (black fade-in of the ring shot, white fade-out of the impact shot) and the letterbox
+bars. Not the game renderer: for camera framing and timing only.
 
 Run: python docs/orbital-v5-preview.py [out.png]   (default docs/shots_v5_orbital_preview.png)
 """
@@ -43,7 +44,8 @@ U1 = np.array([math.cos(TILT), math.sin(TILT), 0.0])
 U2 = np.array([0.0, 0.0, 1.0])
 SUN = norm([0.5, 0.5, -0.7])
 J_SPIN = -0.09
-SPARKS_START, CORE_BORN, RACE_START, RELEASE, IMPACT = 0.0, 11.0, 12.0, 56.0, 63.0
+SPARKS_START, CORE_BORN, RACE_START, RELEASE, IMPACT = 0.0, 11.0, 12.0, 54.0, 63.0
+SHOCK_TICKS = 7.0
 LAPS = 7.25
 RACE = RELEASE - RACE_START
 K = math.log(3.5) / RACE
@@ -148,6 +150,17 @@ def blue_surface(d):
 
 
 # ---- cameras (OrbitalCinematic) ----
+RING_SHOT_END, IMPACT_SHOT_END = int(RELEASE) + 3, int(IMPACT) + 3
+RING_FADE_IN, IMPACT_FADE_OUT = 3, 3
+FOLLOW = 0.15
+
+
+def fade(shot, age):
+    """CinematicDirector overlay: (alpha, rgb). The cinematic starts at age 0; the impact shot fades out after its end."""
+    if shot == "ring":
+        return max(0.0, (RING_FADE_IN - age) / RING_FADE_IN), (0, 0, 0)
+    return min(1.0, max(0.0, (age - IMPACT_SHOT_END) / IMPACT_FADE_OUT)), (1, 1, 1)
+
 def look(cam, target):
     d = np.asarray(target) - cam
     h = math.hypot(d[0], d[2])
@@ -162,14 +175,14 @@ CLOSE_DIST = 380.0
 
 
 def wide_dir(age):
-    k = smoothstep(6.0, RELEASE + 1.0, age)
+    k = smoothstep(6.0, RING_SHOT_END, age)
     az = math.radians(-18.0 + 28.0 * k)
     el = math.radians(22.0 + 5.0 * k)
     return np.array([-math.sin(az) * math.cos(el), math.sin(el), -math.cos(az) * math.cos(el)])
 
 
 def wide_dist(age):
-    return 5000.0 - 600.0 * smoothstep(6.0, RELEASE + 1.0, age)
+    return 5000.0 - 600.0 * smoothstep(6.0, RING_SHOT_END, age)
 
 
 def ring_shot(age):
@@ -179,6 +192,8 @@ def ring_shot(age):
     d = norm(CLOSE_DIR * (1 - b) + wide_dir(age) * b)
     dist = CLOSE_DIST * (wide_dist(age) / CLOSE_DIST) ** b
     cam = target + d * dist
+    # once released, the aim leans toward the departing core (the camera itself stays on its arc)
+    target = target + (core_pos(age) - target) * FOLLOW * smoothstep(RELEASE, RING_SHOT_END, age)
     yaw, pitch = look(cam, target)
     return cam, yaw, pitch, 0.0, 56.0 + 6.0 * (1 - b)
 
@@ -187,7 +202,7 @@ IMPACT_BEYOND, IMPACT_SIDE, IMPACT_UP = 620.0, 700.0, 120.0
 
 
 def impact_shot(age):
-    k = smoothstep(57.0, IMPACT + 1.0, age)
+    k = smoothstep(RING_SHOT_END, IMPACT + 1.0, age)
     cam = BLUE + U2 * (IMPACT_BEYOND - 250.0 * k) + U1 * IMPACT_SIDE + N * IMPACT_UP
     db = norm(BLUE - cam)
     dj = norm(-cam)
@@ -230,7 +245,7 @@ def sphere_hit(o, d, c, r):
     return t
 
 
-def render(cam, yaw, pitch, roll, fov, age, level=5):
+def render(cam, yaw, pitch, roll, fov, age, level=5, overlay=(0.0, (0, 0, 0))):
     yr, pr = math.radians(yaw), math.radians(pitch)
     fwd = np.array([-math.sin(yr) * math.cos(pr), -math.sin(pr), math.cos(yr) * math.cos(pr)])
     right = np.array([-math.cos(yr), 0.0, -math.sin(yr)])
@@ -374,7 +389,7 @@ def render(cam, yaw, pitch, roll, fov, age, level=5):
         fp = HIT + HIT_NORMAL * 60
         splat(fp, 120 + 380 * (1 - fl), (1, 1, 1), 1.6 * fl + 0.3)
         splat(fp, 400 + 1100 * (1 - fl), (0.4, 0.7, 1), 0.6 * fl)
-        p = min((age - IMPACT) / 14, 1)
+        p = min((age - IMPACT) / SHOCK_TICKS, 1)
         front = 0.05 + 1.25 * (1 - (1 - p) ** 3)
         for kk in range(48):
             al = kk / 48 * 2 * math.pi
@@ -385,6 +400,8 @@ def render(cam, yaw, pitch, roll, fov, age, level=5):
     splat(BLUE, max(BLUE_RADIUS * 1.5, dist_b * 0.012), (0.3, 0.55, 1.0), 0.6 * (1 - smoothstep(0.02, 0.06, BLUE_RADIUS / dist_b)))
     img = img + add
     img = np.clip(img, 0, 1)
+    fa, fc = overlay
+    img = img * (1 - fa) + np.array(fc, dtype=float) * fa
     bar = int(H * 0.1)
     img[:bar] = 0
     img[H - bar:] = 0
@@ -393,12 +410,14 @@ def render(cam, yaw, pitch, roll, fov, age, level=5):
 
 def frames():
     out = []
-    for age in (0, 4, 8, 11, 14, 18, 22, 28, 34, 40, 46, 50, 53, 55, 56.5):
+    for age in (1, 3, 6, 9, 11, 14, 18, 22, 28, 34, 40, 46, 50, 53, 54.5, 55.5, 56.5):
         cam, yaw, pitch, roll, fov = ring_shot(age)
-        out.append((f"ring {age} laps {laps_done(age):.2f}", render(cam, yaw, pitch, roll, fov, age)))
-    for age in (57, 59, 61, 62, 62.6, 63, 64, 65.5, 67):
+        ov = fade("ring", age)
+        out.append((f"ring {age} laps {laps_done(age):.2f} fade {ov[0]:.2f}", render(cam, yaw, pitch, roll, fov, age, overlay=ov)))
+    for age in (57, 59, 61, 62.6, 63, 64, 65, 66, 67, 68):
         cam, yaw, pitch, roll, fov = impact_shot(age)
-        out.append((f"impact {age}", render(cam, yaw, pitch, roll, fov, age)))
+        ov = fade("impact", age)
+        out.append((f"impact {age} fade {ov[0]:.2f}", render(cam, yaw, pitch, roll, fov, age, overlay=ov)))
     return out
 
 

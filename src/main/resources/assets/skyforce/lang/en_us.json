@@ -435,5 +435,19 @@
   "message.skyforce.mirv.launched": "ICBM launched: %s warheads inbound",
   "message.skyforce.mirv.no_pad": "No room for the launch pad here",
   "tooltip.skyforce.mirv_remote.warheads": "%s warheads on a ring of %s blocks",
-  "tooltip.skyforce.cruise_missile_remote.range": "Signal range set by the server view distance (at most %s blocks)"
+  "tooltip.skyforce.cruise_missile_remote.range": "Signal range set by the server view distance (at most %s blocks)",
+  "skyforce.hud.tape.speed": "KM/H",
+  "skyforce.hud.tape.altitude": "ALT",
+  "skyforce.hud.radar_alt": "R %s",
+  "skyforce.hud.cardinal.n": "N",
+  "skyforce.hud.cardinal.e": "E",
+  "skyforce.hud.cardinal.s": "S",
+  "skyforce.hud.cardinal.w": "W",
+  "skyforce.hud.g": "G %s",
+  "skyforce.hud.g_max": "MAX %s",
+  "skyforce.hud.pull_up": "PULL UP!",
+  "skyforce.hud.damage": "DAMAGE",
+  "hud.skyforce.ccip": "CCIP",
+  "hud.skyforce.panel.title": "WEAPONS",
+  "hud.skyforce.gunsight.range": "%s m"
 }

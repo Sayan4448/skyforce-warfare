@@ -435,5 +435,19 @@
   "message.skyforce.mirv.launched": "ICBM lancé : %s ogives en approche",
   "message.skyforce.mirv.no_pad": "Pas de place pour le pas de tir ici",
   "tooltip.skyforce.mirv_remote.warheads": "%s ogives sur un anneau de %s blocs",
-  "tooltip.skyforce.cruise_missile_remote.range": "Portée du signal fixée par la distance d'affichage du serveur (au plus %s blocs)"
+  "tooltip.skyforce.cruise_missile_remote.range": "Portée du signal fixée par la distance d'affichage du serveur (au plus %s blocs)",
+  "skyforce.hud.tape.speed": "KM/H",
+  "skyforce.hud.tape.altitude": "ALT",
+  "skyforce.hud.radar_alt": "H %s",
+  "skyforce.hud.cardinal.n": "N",
+  "skyforce.hud.cardinal.e": "E",
+  "skyforce.hud.cardinal.s": "S",
+  "skyforce.hud.cardinal.w": "O",
+  "skyforce.hud.g": "G %s",
+  "skyforce.hud.g_max": "MAX %s",
+  "skyforce.hud.pull_up": "REDRESSEZ !",
+  "skyforce.hud.damage": "AVARIE",
+  "hud.skyforce.ccip": "CCIP",
+  "hud.skyforce.panel.title": "ARMEMENT",
+  "hud.skyforce.gunsight.range": "%s m"
 }

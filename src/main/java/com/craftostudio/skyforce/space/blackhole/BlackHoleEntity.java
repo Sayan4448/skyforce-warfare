@@ -207,7 +207,8 @@ public class BlackHoleEntity extends SpaceEntity {
         boolean crush = t % 10 == 0;
         float strength = 0.8f + 0.1f * getPower();
         int n = 0;
-        for (Entity e : SpaceBlast.targets(level, blast, core, r, e -> !e.isPassenger() && !(e instanceof VehicleEntity v && carriesPlayer(v)))) {
+        // any mount carrying a player (IA vehicle, boat, horse...) is left alone: its rider may be PvP-protected
+        for (Entity e : SpaceBlast.targets(level, blast, core, r, e -> !e.isPassenger() && !carriesPlayer(e))) {
             if (n++ >= MAX_PULLED_PER_TICK) break;
             if (!SpaceBlast.mayAffect(owner, e)) continue;
             Vec3 to = core.subtract(e.getBoundingBox().getCenter());
@@ -226,7 +227,7 @@ public class BlackHoleEntity extends SpaceEntity {
         }
     }
 
-    private static boolean carriesPlayer(VehicleEntity v) {
+    private static boolean carriesPlayer(Entity v) {
         for (Entity passenger : v.getIndirectPassengers()) {
             if (passenger instanceof Player) return true;
         }

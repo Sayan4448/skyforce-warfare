@@ -20,7 +20,7 @@ import java.util.Map;
  * blended types sorted back to front, additive ones as they come. All shapes are made of textured quads:
  * billboards, upright billboards, flat quads, annuli, streaks and spheres.
  */
-final class BombDraw {
+public final class BombDraw {
     /** x, y, z, r, g, b, a, u, v per vertex, 4 vertices per quad. */
     private static final int STRIDE = 9 * 4;
 
@@ -50,7 +50,7 @@ final class BombDraw {
     /** Daylight on alpha-blended smoke (0.2 at night .. 1 at noon); additive glow keeps its own light. */
     private float shade = 1.0f;
 
-    void begin(Camera camera, float shade) {
+    public void begin(Camera camera, float shade) {
         cam = camera.getPosition();
         left.set(camera.getLeftVector());
         up.set(camera.getUpVector());
@@ -58,12 +58,12 @@ final class BombDraw {
         for (QuadList list : lists.values()) list.quads = 0;
     }
 
-    Vec3 camera() {
+    public Vec3 camera() {
         return cam;
     }
 
     /** Draws this type after the others (still sorted back to front). */
-    void markLate(RenderType type) {
+    public void markLate(RenderType type) {
         late.add(type);
     }
 
@@ -80,7 +80,7 @@ final class BombDraw {
      * A whole quad is scaled (keeps the texture's perspective); a huge one that would come too close only has its far
      * corners pulled in.
      */
-    void flush(MultiBufferSource.BufferSource buffers, Matrix4f pose, float far) {
+    public void flush(MultiBufferSource.BufferSource buffers, Matrix4f pose, float far) {
         float limit = far > 1.0f ? far * 0.9f : Float.MAX_VALUE;
         float limit2 = limit == Float.MAX_VALUE ? Float.MAX_VALUE : limit * limit;
         List<RenderType> smokeFirst = new ArrayList<>();
@@ -179,7 +179,7 @@ final class BombDraw {
     // ---- shapes ----------------------------------------------------------------------------------
 
     /** Camera-facing square of half-size {@code size}, rotated by {@code rot} radians in the view plane. */
-    void sprite(RenderType type, boolean sorted, double x, double y, double z, float size, float rot,
+    public void sprite(RenderType type, boolean sorted, double x, double y, double z, float size, float rot,
                 float r, float g, float b, float a) {
         if (invisible(a) || size <= 0.0f) return;
         float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z);
@@ -195,7 +195,7 @@ final class BombDraw {
     }
 
     /** Billboard turning around the vertical only (flames): base at (x, y, z), {@code height} tall. */
-    void upright(RenderType type, boolean sorted, double x, double y, double z, float halfWidth, float height,
+    public void upright(RenderType type, boolean sorted, double x, double y, double z, float halfWidth, float height,
                  float r, float g, float b, float a) {
         if (invisible(a) || height <= 0.0f) return;
         float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z);
@@ -216,7 +216,7 @@ final class BombDraw {
     }
 
     /** Square in the plane spanned by unit axes {@code ax}, {@code ay}, half-size {@code size}, rotated in that plane. */
-    void plane(RenderType type, boolean sorted, double x, double y, double z, Vector3f ax, Vector3f ay, float size, float rot,
+    public void plane(RenderType type, boolean sorted, double x, double y, double z, Vector3f ax, Vector3f ay, float size, float rot,
                float r, float g, float b, float a) {
         if (invisible(a) || size <= 0.0f) return;
         float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z);
@@ -233,7 +233,7 @@ final class BombDraw {
     private static final Vector3f X = new Vector3f(1.0f, 0.0f, 0.0f), Z = new Vector3f(0.0f, 0.0f, 1.0f);
 
     /** Horizontal square (ground glow, scorch). */
-    void flat(RenderType type, boolean sorted, double x, double y, double z, float size, float rot, float r, float g, float b, float a) {
+    public void flat(RenderType type, boolean sorted, double x, double y, double z, float size, float rot, float r, float g, float b, float a) {
         plane(type, sorted, x, y, z, X, Z, size, rot, r, g, b, a);
     }
 
@@ -241,7 +241,7 @@ final class BombDraw {
      * Horizontal annulus from {@code inner} to {@code outer} (ring texture: U across the band, V around), with
      * {@code segments} quads; {@code vRepeat} texture repeats around.
      */
-    void ring(RenderType type, double x, double y, double z, float inner, float outer, int segments, float vRepeat, float vScroll,
+    public void ring(RenderType type, double x, double y, double z, float inner, float outer, int segments, float vRepeat, float vScroll,
               float r, float g, float b, float a) {
         if (invisible(a) || outer <= 0.0f) return;
         float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z);
@@ -259,7 +259,7 @@ final class BombDraw {
     }
 
     /** Annulus facing the camera (gravitational lens around the black hole). */
-    void ringFacing(RenderType type, double x, double y, double z, float inner, float outer, int segments, float spin,
+    public void ringFacing(RenderType type, double x, double y, double z, float inner, float outer, int segments, float spin,
                     float r, float g, float b, float a) {
         if (invisible(a) || outer <= 0.0f) return;
         float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z);
@@ -278,7 +278,7 @@ final class BombDraw {
     }
 
     /** Camera-facing line quad from {@code a} to {@code b} (spark texture: V along the length, bright at the head b). */
-    void streak(RenderType type, Vec3 from, Vec3 to, float width, float r, float g, float b, float a) {
+    public void streak(RenderType type, Vec3 from, Vec3 to, float width, float r, float g, float b, float a) {
         if (invisible(a)) return;
         float ax = (float) (from.x - cam.x), ay = (float) (from.y - cam.y), az = (float) (from.z - cam.z);
         float bx = (float) (to.x - cam.x), by = (float) (to.y - cam.y), bz = (float) (to.z - cam.z);
@@ -302,7 +302,7 @@ final class BombDraw {
      * Sphere of latitude / longitude quads; the alpha fades where the surface faces the camera ({@code rim} 0 = flat,
      * 1 = only the silhouette glows), like a shock front seen through.
      */
-    void sphere(RenderType type, double x, double y, double z, float radius, int stacks, int slices, float uvScroll, float rim,
+    public void sphere(RenderType type, double x, double y, double z, float radius, int stacks, int slices, float uvScroll, float rim,
                 float r, float g, float b, float a) {
         if (invisible(a) || radius <= 0.0f) return;
         float px = (float) (x - cam.x), py = (float) (y - cam.y), pz = (float) (z - cam.z);

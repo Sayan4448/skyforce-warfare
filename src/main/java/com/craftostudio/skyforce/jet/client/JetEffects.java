@@ -25,6 +25,8 @@ public final class JetEffects {
      */
     public static void afterburnerFlames(JetEntity jet, RandomSource random, Vector4f nozzle, Vector3f back,
                                          int nozzleIndex, int nozzleCount) {
+        float thrust = JetRenderer.flameThrust(jet);
+        com.craftostudio.skyforce.fx.client.SkyFx.diamonds(jet, nozzle, back, thrust, JetRenderer.flameLength(thrust));  // V6 shock diamonds
         Minecraft mc = Minecraft.getInstance();
         ParticleStatus status = mc.options.particles().get();
         if (status == ParticleStatus.MINIMAL
@@ -40,7 +42,7 @@ public final class JetEffects {
         double vx = jet.getX() - jet.xo;
         double vy = jet.getY() - jet.yo;
         double vz = jet.getZ() - jet.zo;
-        float length = JetRenderer.flameLength(JetRenderer.flameThrust(jet));
+        float length = JetRenderer.flameLength(thrust);
         for (int i = 0; i < count; i++) {
             float along = length * (0.6f + random.nextFloat() * 0.45f);  // blocks behind the nozzle
             float push = 0.04f + random.nextFloat() * 0.08f;            // b/t backward, relative to the jet

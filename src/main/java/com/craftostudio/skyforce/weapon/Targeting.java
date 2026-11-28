@@ -169,11 +169,12 @@ public final class Targeting {
     }
 
     /**
-     * How far a lock on this target can reach for a client that tracks {@code viewChunks} chunks around it: the server
-     * only sends an entity within min(view distance, farthest tracking range of the entity and its passengers), so a
-     * client cannot see, bracket or keep anything farther (V3 report: 128 blocks for monsters, 160 for jets at view 10,
-     * never the full {@link #LOCK_RANGE}). {@link #TRACK_MARGIN} is kept so a lock does not start on a target about to
-     * drop out of the client's world.
+     * How far, <b>horizontally</b>, a lock on this target can reach for a client that tracks {@code viewChunks} chunks
+     * around it: the server only sends an entity within min(view distance, farthest tracking range of the entity and its
+     * passengers), so a client cannot see, bracket or keep anything farther (V3 report: 128 blocks for monsters, 160 for
+     * jets at view 10, never the full {@link #LOCK_RANGE}). {@link #TRACK_MARGIN} is kept so a lock does not start on a
+     * target about to drop out of the client's world. The server's tracking test (ChunkMap.TrackedEntity#updatePlayer)
+     * ignores height: compare this with the horizontal distance only, see {@link #inLockRange}.
      */
     public static double lockRange(Entity target, int viewChunks) {
         int tracking = target.getType().clientTrackingRange();
@@ -183,9 +184,26 @@ public final class Targeting {
         return Math.min(searchRange(viewChunks), clampRange(tracking * 16.0 - TRACK_MARGIN));
     }
 
-    /** The radius to look for lock candidates in, for a client tracking {@code viewChunks} chunks (any target type). */
+    /**
+     * The horizontal radius to look for lock candidates in, for a client tracking {@code viewChunks} chunks (any target
+     * type). Vertically a candidate may be up to {@link #LOCK_RANGE} away.
+     */
     public static double searchRange(int viewChunks) {
         return clampRange(viewChunks * 16.0 - TRACK_MARGIN);
+    }
+
+    /**
+     * The target is within lock range of {@code from}: horizontally within {@link #lockRange} (what the client tracks,
+     * height ignored as the server does) and within {@link #LOCK_RANGE} in 3D. {@code factor} scales both (hold range).
+     */
+    public static boolean inLockRange(Vec3 from, Entity target, int viewChunks, double factor) {
+        Vec3 to = center(target).subtract(from);
+        double horizontal = lockRange(target, viewChunks) * factor, full = LOCK_RANGE * factor;
+        return to.x * to.x + to.z * to.z <= horizontal * horizontal && to.lengthSqr() <= full * full;
+    }
+
+    public static boolean inLockRange(Vec3 from, Entity target, int viewChunks) {
+        return inLockRange(from, target, viewChunks, 1.0);
     }
 
     private static double clampRange(double range) {

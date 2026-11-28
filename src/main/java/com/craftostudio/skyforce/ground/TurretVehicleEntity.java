@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -44,6 +45,8 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
     public float recoil, prevRecoil;
     /** Ticks until the main gun is ready, as seen by clients (started by the fire event). */
     public int reload;
+    /** The main gun, followed by the 3rd-person gun sight ({@link #gunLine}). */
+    @Nullable private Weapon sightGun;
 
     protected TurretVehicleEntity(EntityType<? extends TurretVehicleEntity> type, Level level) {
         super(type, level);
@@ -178,6 +181,9 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
 
     /** Mount = turret pivot, turret yaw, offset of the gun in turret space, then elevation about that point. */
     protected void setMount(Weapon weapon, Vector3f fromTurret) {
+        if (sightGun == null) {
+            sightGun = weapon; // the first gun mounted is the main gun (updateMounts order)
+        }
         weapon.getMount().transform().identity()
                 .translate(0.0f, turretPivotY(), turretPivotZ())
                 .rotateY(-turretYaw * Mth.DEG_TO_RAD)
@@ -197,6 +203,27 @@ public abstract class TurretVehicleEntity extends GroundVehicleEntity {
     public Vec3 muzzle(Weapon weapon, float x, float y, float z) {
         Vector4f p = new Vector4f(x, y, z, 1.0f).mul(weapon.getMount().transform()).mul(getVehicleTransform());
         return new Vec3(p.x(), p.y(), p.z());
+    }
+
+    /**
+     * Client gun sight: the line the main gun fires along (the first gun {@link #setMount} placed), interpolated for
+     * this frame. [0] = a point on it, [1] = its unit direction, world space; null before any gun is mounted.
+     */
+    @Nullable
+    public Vec3[] gunLine(float partialTick) {
+        if (sightGun == null) {
+            return null;
+        }
+        float yaw = Mth.rotLerp(partialTick, prevTurretYaw, turretYaw) * Mth.DEG_TO_RAD;
+        float elev = Mth.lerp(partialTick, prevElevation, elevation) * Mth.DEG_TO_RAD;
+        // the gun's offset in turret space, read back from its mount: pivot + yaw rotation of that offset
+        Vector3f fromTurret = sightGun.getMount().transform().getTranslation(new Vector3f())
+                .sub(0.0f, turretPivotY(), turretPivotZ()).rotateY(turretYaw * Mth.DEG_TO_RAD);
+        Vector3f hull = fromTurret.rotateY(-yaw).add(0.0f, turretPivotY(), turretPivotZ());
+        Vector4f world = new Vector4f(hull, 1.0f).mul(getVehicleTransform());
+        Vector3f dir = new Vector3f(0.0f, 0.0f, 1.0f).rotateX(-elev).rotateY(-yaw).mul(getVehicleNormalTransform()).normalize();
+        Vec3 lag = getPosition(partialTick).subtract(position()); // the vehicle transform is the tick position
+        return new Vec3[]{new Vec3(world.x() + lag.x, world.y() + lag.y, world.z() + lag.z), new Vec3(dir)};
     }
 
     /** World position of the turret pivot. */

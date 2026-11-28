@@ -25,7 +25,8 @@ import java.lang.reflect.Method;
  * ground under the hull, so it ended up inside the hull (V3 feedback). Here it orbits a pivot above the hull
  * ({@link GroundVehicleEntity#cameraPivotHeight}) at the same distance; past {@link #MAX_PLACEMENT_UP} degrees of
  * looking up only the view turns, the camera stays behind the vehicle. Terrain still shortens the distance (towards the
- * pivot, above the hull). Front view (F5 twice) works the same way.
+ * pivot, above the hull). Front view (F5 twice) works the same way. The screen centre is then off the gun line: the
+ * gunner aims with {@link GunSight}'s pipper.
  * <p>
  * Runs after {@code Camera.setup} (ViewportEvent.ComputeCameraAngles, before the angles are applied) and moves the
  * camera through its protected {@code setPosition}, found once by reflection; if that fails the vanilla camera stays.
@@ -36,7 +37,6 @@ public final class GroundCamera {
     private static final double VANILLA_DISTANCE = 4.0; // Camera.setup's own pull back, IA's getZoom() comes on top
     private static final float MAX_PLACEMENT_UP = 12.0f; // degrees
     private static final double PROBE = 0.1;            // half size of the camera probe box, as vanilla
-    private static final double MIN_DISTANCE = 0.5;
 
     @Nullable private static Method setPosition;
     private static boolean unavailable;
@@ -64,7 +64,9 @@ public final class GroundCamera {
         // the angles the event carries are the camera's (front view already turned around)
         float placementPitch = Math.max(event.getPitch(), -MAX_PLACEMENT_UP); // pitch < 0: looking up
         Vec3 away = Vec3.directionFromRotation(placementPitch, event.getYaw()).scale(-1.0);
-        double distance = Math.max(MIN_DISTANCE, freeDistance(mc.level, pivot, away, VANILLA_DISTANCE + vehicle.getZoom(), player));
+        // no minimum distance: stopping short of the first block, as vanilla does, never puts the camera inside it
+        // (a floor past a close hit, under a low roof, showed the rooms above through the ceiling)
+        double distance = freeDistance(mc.level, pivot, away, VANILLA_DISTANCE + vehicle.getZoom(), player);
         move(camera, pivot.add(away.scale(distance)));
     }
 

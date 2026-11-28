@@ -107,10 +107,11 @@ public class TracerRenderer extends EntityRenderer<BulletEntity> {
         Vec3 up = right.cross(view);
 
         Matrix4f m = pose.last().pose();
+        // one buffer for the whole tracer (glow, streak, core in that order): consecutive rounds stay in one batch
+        VertexConsumer vc = buffers.getBuffer(TracerRenderTypes.TRACER);
         float glow = (float) Math.max(GLOW_MIN, distance * GLOW_PER_BLOCK);
-        fan(buffers.getBuffer(TracerRenderTypes.GLOW), m, h, right, up, glow, 255, 170, 60, (int) (170 * fade), 255, 110, 20, 0);
+        fan(vc, m, h, right, up, glow, true, 255, 170, 60, (int) (170 * fade), 255, 110, 20, 0);
 
-        VertexConsumer core = buffers.getBuffer(TracerRenderTypes.CORE);
         double speed = flight.length();
         double length = Math.min(Math.min(MAX_STREAK, speed * STREAK_TICKS), headWorld.subtract(track.spawn).length());
         if (speed > 1.0e-3 && length > 0.05) {
@@ -121,13 +122,13 @@ public class TracerRenderer extends EntityRenderer<BulletEntity> {
                 side = side.scale(Math.max(STREAK_MIN, distance * STREAK_PER_BLOCK) / sideLength);
                 Vec3 tail = h.subtract(axis.scale(length));
                 int a = (int) (230 * fade);
-                vertex(core, m, h.add(side), 255, 225, 140, a);
-                vertex(core, m, h.subtract(side), 255, 225, 140, a);
-                vertex(core, m, tail.subtract(side), 255, 130, 30, 0);
-                vertex(core, m, tail.add(side), 255, 130, 30, 0);
+                vertex(vc, m, h.add(side), false, 255, 225, 140, a);
+                vertex(vc, m, h.subtract(side), false, 255, 225, 140, a);
+                vertex(vc, m, tail.subtract(side), false, 255, 130, 30, 0);
+                vertex(vc, m, tail.add(side), false, 255, 130, 30, 0);
             }
         }
-        fan(core, m, h, right, up, glow * CORE_SHARE, 255, 252, 230, (int) (255 * fade), 255, 215, 120, (int) (235 * fade));
+        fan(vc, m, h, right, up, glow * CORE_SHARE, false, 255, 252, 230, (int) (255 * fade), 255, 215, 120, (int) (235 * fade));
     }
 
     /** The server's positions of this round: where it is going and how fast. */
@@ -151,20 +152,25 @@ public class TracerRenderer extends EntityRenderer<BulletEntity> {
     }
 
     /** A soft disk facing the camera: centre colour fading to the rim colour. */
-    private static void fan(VertexConsumer vc, Matrix4f m, Vec3 c, Vec3 right, Vec3 up, float radius,
+    private static void fan(VertexConsumer vc, Matrix4f m, Vec3 c, Vec3 right, Vec3 up, float radius, boolean additive,
                             int r0, int g0, int b0, int a0, int r1, int g1, int b1, int a1) {
         for (int i = 0; i < FAN; i++) {
             Vec3 p = c.add(right.scale(COS[i] * radius)).add(up.scale(SIN[i] * radius));
             Vec3 q = c.add(right.scale(COS[i + 1] * radius)).add(up.scale(SIN[i + 1] * radius));
-            vertex(vc, m, c, r0, g0, b0, a0);
-            vertex(vc, m, p, r1, g1, b1, a1);
-            vertex(vc, m, q, r1, g1, b1, a1);
-            vertex(vc, m, c, r0, g0, b0, a0);
+            vertex(vc, m, c, additive, r0, g0, b0, a0);
+            vertex(vc, m, p, additive, r1, g1, b1, a1);
+            vertex(vc, m, q, additive, r1, g1, b1, a1);
+            vertex(vc, m, c, additive, r0, g0, b0, a0);
         }
     }
 
-    private static void vertex(VertexConsumer vc, Matrix4f m, Vec3 p, int r, int g, int b, int a) {
-        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(r, g, b, a).endVertex();
+    /**
+     * One vertex, colour premultiplied for {@link TracerRenderTypes#TRACER}: additive keeps alpha at 1/255 (adds the
+     * colour times {@code a}, the position_color shader discards alpha 0), otherwise ordinary alpha blending by {@code a}.
+     */
+    private static void vertex(VertexConsumer vc, Matrix4f m, Vec3 p, boolean additive, int r, int g, int b, int a) {
+        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z)
+                .color(r * a / 255, g * a / 255, b * a / 255, additive ? 1 : a).endVertex();
     }
 
     @Override

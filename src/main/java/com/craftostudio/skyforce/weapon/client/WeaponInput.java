@@ -345,16 +345,19 @@ public final class WeaponInput {
 
     /**
      * Targets in the nose cone with line of sight, best first (smallest angle, closer is better), within the range this
-     * client really tracks ({@link Targeting#lockRange}: view distance and target type, at most {@link Targeting#LOCK_RANGE}).
+     * client really tracks ({@link Targeting#inLockRange}: horizontally by view distance and target type, at most
+     * {@link Targeting#LOCK_RANGE} in 3D).
      */
     private static List<Entity> candidates(InventoryVehicleEntity vehicle, Player player) {
         int view = Minecraft.getInstance().options.getEffectiveRenderDistance();
         Vec3 c = Targeting.center(vehicle);
-        AABB box = new AABB(c, c).inflate(Targeting.searchRange(view));
+        double reach = Targeting.searchRange(view);
+        AABB box = new AABB(c, c).inflate(reach, Targeting.LOCK_RANGE, reach);
         List<Entity> inCone = new ArrayList<>();
         List<Double> scores = new ArrayList<>();
         for (Entity e : vehicle.level().getEntities(vehicle, box, e -> Targeting.isTargetable(vehicle, e, player))) {
-            double angle = Targeting.angleTo(vehicle, e, Targeting.lockRange(e, view));
+            if (!Targeting.inLockRange(c, e, view)) continue;
+            double angle = Targeting.angleTo(vehicle, e, Targeting.LOCK_RANGE);
             if (Double.isNaN(angle) || angle > Targeting.LOCK_CONE_DEGREES) continue;
             inCone.add(e);
             scores.add(angle + Targeting.center(e).distanceTo(c) / Targeting.LOCK_RANGE * 3.0);

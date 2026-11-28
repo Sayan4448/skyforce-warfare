@@ -4,7 +4,6 @@ import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.weapon.BeaconEntity;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import immersive_aircraft.WeaponRendererRegistry;
 import immersive_aircraft.client.render.entity.renderer.bullet.BulletEntityRenderer;
@@ -12,33 +11,25 @@ import immersive_aircraft.client.render.entity.weaponRenderer.SimpleWeaponRender
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.weapon.Weapon;
 import immersive_aircraft.resources.BBModelLoader;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.registries.RegistryObject;
-import net.minecraft.world.item.Item;
-import org.lwjgl.glfw.GLFW;
 
-/** Client registration of the weapon module: weapon models, projectile renderers, keys and HUD. */
+/**
+ * Client registration of the weapon module: weapon models, projectile renderers and HUDs. Keys are the shared
+ * {@link com.craftostudio.skyforce.client.SkyKeys} (V3: the module no longer registers its own).
+ */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class WeaponClientSetup {
-    public static final String CATEGORY = "key.categories.skyforce";
-    // Z: free in vanilla and IA (X is vanilla's creative "load hotbar" activator). Shown as W on AZERTY.
-    public static final KeyMapping NEXT_WEAPON = new KeyMapping("key.skyforce.next_weapon", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
-    public static final KeyMapping FLARES = new KeyMapping("key.skyforce.flares", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
-
     @SubscribeEvent
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
@@ -64,8 +55,13 @@ public final class WeaponClientSetup {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        ResourceLocation missile = model("missile_projectile");
         event.registerEntityRenderer(SkyEntities.MISSILE.get(), ctx -> new BBProjectileRenderer<>(ctx,
-                model("missile_projectile"), (e, pt) -> e.flight.get(pt), 25.0f));
+                missile, (e, pt) -> e.flight.get(pt), 25.0f));
+        // The guided missile uses its own model when the assets ship one, else the plain missile.
+        ResourceLocation tvMissile = model("tv_missile_projectile");
+        event.registerEntityRenderer(SkyEntities.TV_MISSILE.get(), ctx -> new BBProjectileRenderer<>(ctx,
+                e -> tvMissile, missile, (e, pt) -> e.flight.get(pt), 0.0f));
         // A cluster bomb uses its own model when the assets ship one, else the plain bomb.
         ResourceLocation bomb = model("bomb_projectile"), clusterBomb = model("cluster_bomb_projectile");
         event.registerEntityRenderer(SkyEntities.BOMB.get(), ctx -> new BBProjectileRenderer<>(ctx,
@@ -82,14 +78,10 @@ public final class WeaponClientSetup {
     }
 
     @SubscribeEvent
-    public static void keys(RegisterKeyMappingsEvent event) {
-        event.register(NEXT_WEAPON);
-        event.register(FLARES);
-    }
-
-    @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("weapons", WeaponHud::render);
+        event.registerAboveAll("tv_missile", TvMissileHud::render);
+        event.registerAboveAll("strike_marker", StrikeMarkers::renderHud);
     }
 
     /** SimpleWeaponRenderer that skips a missing model instead of crashing the client. */

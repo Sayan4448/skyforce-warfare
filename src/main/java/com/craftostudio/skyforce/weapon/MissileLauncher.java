@@ -14,7 +14,7 @@ import org.joml.Vector4f;
 
 import java.util.Map;
 
-/** Missile pod (FRONT, right click when selected). 1 skyforce:missile = 1 shot; homes on the pilot's lock. */
+/** Missile pod (FRONT, secondary fire key C when selected). 1 skyforce:missile = 1 shot; homes on the pilot's lock. */
 public class MissileLauncher extends SkyWeapon {
     private static final Map<String, Integer> AMMO = Map.of("skyforce:missile", 1);
     public static final int COOLDOWN = 30; // 1.5 s
@@ -39,12 +39,12 @@ public class MissileLauncher extends SkyWeapon {
 
     @Override
     protected Vector4f getBarrelOffset() {
-        return new Vector4f(0.0f, -0.3f, 0.6f, 1.0f); // the missile hangs under the mount point
+        return modelPoint(0.0f, -0.3f, 0.6f); // the missile hangs under the mount point
     }
 
     @Override
     protected float getBarrelLength() {
-        return 0.4f;
+        return modelLength(0.4f);
     }
 
     @Override

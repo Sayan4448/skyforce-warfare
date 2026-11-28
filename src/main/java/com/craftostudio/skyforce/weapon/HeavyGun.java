@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Heavy rotary cannon (FRONT, left click, ground attack): 20 rounds per second, 1 gunpowder = 30 rounds, deep
+ * Heavy rotary cannon (FRONT, primary fire key F, ground attack): 20 rounds per second, 1 gunpowder = 30 rounds, deep
  * cannon_burst. Each round bursts on impact: a small blast (no block damage) that splashes nearby mobs and vehicles.
  * The burst runs from {@link WeaponRules#onImpact} once the PvP / team rules let the round through.
  */
@@ -82,12 +82,12 @@ public class HeavyGun extends GunWeapon {
 
     @Override
     protected Vector4f getBarrelOffset() {
-        return new Vector4f(0.0f, 0.0f, 0.8f, 1.0f);
+        return modelPoint(0.0f, 0.0f, 0.8f);
     }
 
     @Override
     protected float getBarrelLength() {
-        return 0.8f;
+        return modelLength(0.8f);
     }
 
     @Override

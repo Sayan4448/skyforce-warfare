@@ -23,66 +23,93 @@ import java.util.WeakHashMap;
 /**
  * Missile targeting rules shared by the client lock-on and the server, plus the server-side lock store.
  * <p>
- * Lock timing is enforced on both sides: the client announces each new candidate (seek), and a lock on it counts on
- * the server only once {@link #lockTicks} have passed since that seek (minus a little network slack). A lock packet
- * that arrives early (lag, slow server) is kept and becomes valid when that time is up, so the client's LOCK and the
- * server agree. A seek is only good for a lock that follows it within the lock time plus {@link #SEEK_MAX_LAG}: an
- * older one restarts the timer, so a seek sent once cannot be cashed in later. Stealthy targets ({@link Stealthy})
- * take twice as long.
+ * The server keeps one continuous <b>track</b> per vehicle: the target the pilot's client is seeking or has locked.
+ * The client re-sends its seek every {@link #SEEK_REFRESH} ticks and its lock every {@link #LOCK_REFRESH} ticks; each
+ * message is checked server side (target valid, roughly ahead, in line of sight). A message that fails the check ends
+ * the track; a gap longer than {@link #SEEK_GAP} ticks while the lock time is still running restarts it. A lock counts
+ * only once the track has lasted the target's lock time (minus {@link #SLACK} ticks of network jitter) <i>and</i> was
+ * validated again near the end of that time, so a seek sent once cannot be cashed in later, and a forged lock packet
+ * cannot lock faster than a real client. A lock packet that arrives early (lag, slow server) is kept and counts when
+ * that time is up, so the client's LOCK and the server agree. Stealthy targets ({@link Stealthy}) take twice as long.
  */
 public final class Targeting {
-    public static final double LOCK_RANGE = 160.0;
-    public static final double LOCK_CONE_DEGREES = 12.0;
+    public static final double LOCK_RANGE = 220.0;
+    public static final double LOCK_CONE_DEGREES = 20.0;
     /** Steady ticks on a target before the seeker locks; doubled against stealth. */
-    public static final int LOCK_TICKS = 20;
+    public static final int LOCK_TICKS = 15;
     public static final int STEALTH_FACTOR = 2;
+    /** Client resend periods (ticks) while seeking and while locked. */
+    public static final int SEEK_REFRESH = 3, LOCK_REFRESH = 5;
+    /** Server: loose cone around the nose a seek or lock message may claim (its view of the rotation lags). */
+    public static final double SERVER_CONE_DEGREES = LOCK_CONE_DEGREES + 20.0;
 
-    private static final int LOCK_TIMEOUT = 40;  // the pilot's client refreshes its lock every 20 ticks
+    private static final int SLACK = 4;          // network jitter between the seek and the lock packets
+    private static final int SEEK_GAP = 8;       // longest silence while the lock time is running
+    private static final int LOCK_GAP = 40;      // longest silence once it has run (lock refreshes)
+    private static final int LOCK_TIMEOUT = 30;  // a lock not refreshed for this long is gone
     private static final int SIGHT_GRACE = 20;   // a locked target may hide behind terrain this long
-    private static final int SEEK_SLACK = 6;     // network jitter between the seek and the lock packets
-    private static final int SEEK_MAX_LAG = 30;  // a lock may trail its seek's lock time by one client refresh + jitter
 
-    /**
-     * time = last refresh by the pilot's client, seen = last time the server saw the target. The lock counts once its
-     * seek is {@code need - SEEK_SLACK} ticks old.
-     */
-    private record Lock(int targetId, UUID player, long time, long seen, Seek seek, int need) {
-        boolean ready(long now) {
-            return seek.age(now) >= need - SEEK_SLACK;
+    /** A server clock reading: game tick and real time, so a lagging server neither cheats nor penalises the pilot. */
+    private record Stamp(long tick, long millis) {
+        static Stamp now(Entity vehicle) {
+            return new Stamp(vehicle.level().getGameTime(), Util.getMillis());
         }
 
-        Lock refreshed(long now) {
-            return new Lock(targetId, player, now, now, seek, need);
+        /** Time to {@code later} by the faster clock: the client counts its lock time in real time. */
+        long until(Stamp later) {
+            return Math.max(later.tick - tick, (later.millis - millis) / 50L);
         }
 
-        Lock seenAt(long now) {
-            return new Lock(targetId, player, time, now, seek, need);
+        /** Time to {@code later} by the slower clock: a paused or frozen server does not break a fair track. */
+        long gapTo(Stamp later) {
+            return Math.min(later.tick - tick, (later.millis - millis) / 50L);
         }
     }
 
-    /** The candidate the pilot's client started locking on, and when the server heard of it (game tick and real time). */
-    private record Seek(int targetId, UUID player, long tick, long millis) {
-        /**
-         * Age in ticks by the faster of the two server clocks: the pilot's client counts its lock time in real time, so
-         * a server below 20 TPS must not hold back a lock it has earned. Neither clock is in the client's hands.
-         */
-        long age(long now) {
-            return Math.max(now - tick, (Util.getMillis() - millis) / 50L);
-        }
+    /** Server: the pilot's continuous track of one target. */
+    private static final class Track {
+        final int targetId;
+        final UUID player;
+        final int need;
+        Stamp since;
+        Stamp lastSeen;      // last validated message
+        boolean locked;      // the client claims a lock
+        long lockTick;       // game tick of the last lock message
+        long sightTick;      // game tick the server last saw the target when asked for it
 
-        /** Age by the slower clock, so a paused or lagging server does not expire a fair seek. */
-        long minAge(long now) {
-            return Math.min(now - tick, (Util.getMillis() - millis) / 50L);
+        Track(int targetId, UUID player, int need, Stamp now) {
+            this.targetId = targetId;
+            this.player = player;
+            this.need = need;
+            this.since = now;
+            this.lastSeen = now;
+            this.sightTick = now.tick;
         }
 
         boolean matches(int targetId, UUID player) {
             return this.targetId == targetId && this.player.equals(player);
         }
+
+        /** A validated message: continue the track, or restart it after too long a silence. */
+        void touch(Stamp now) {
+            long allowed = since.until(lastSeen) >= need - SLACK ? LOCK_GAP : SEEK_GAP;
+            if (lastSeen.gapTo(now) > allowed) {
+                since = now;
+                locked = false;
+            }
+            lastSeen = now;
+        }
+
+        /** Counts as locked: claimed, refreshed, lasted the lock time and validated near its end. */
+        boolean ready(Stamp now) {
+            return locked && now.tick - lockTick <= LOCK_TIMEOUT
+                    && since.until(now) >= need - SLACK
+                    && since.until(lastSeen) >= need - SLACK - SEEK_GAP;
+        }
     }
 
-    // Server thread only. Weak keys: unloaded vehicles drop their lock.
-    private static final Map<Entity, Lock> LOCKS = new WeakHashMap<>();
-    private static final Map<Entity, Seek> SEEKS = new WeakHashMap<>();
+    // Server thread only. Weak keys: unloaded vehicles drop their track.
+    private static final Map<Entity, Track> TRACKS = new WeakHashMap<>();
 
     /** The target, or the vehicle it rides, is stealthy. */
     public static boolean isStealthy(Entity target) {
@@ -134,70 +161,79 @@ public final class Targeting {
         return false;
     }
 
-    // ---- server lock store ----
-
-    /** Lock and seek both gone (the pilot's client lost its target). */
-    public static void clearLock(Entity vehicle) {
-        LOCKS.remove(vehicle);
-        SEEKS.remove(vehicle);
+    /** Server: the loose check every seek and lock message must pass (valid, ahead within range, in sight). */
+    public static boolean validClaim(VehicleEntity vehicle, Entity target, Player player) {
+        if (!isTargetable(vehicle, target, player)) return false;
+        double angle = angleTo(vehicle, target, LOCK_RANGE * 1.25);
+        return !Double.isNaN(angle) && angle <= SERVER_CONE_DEGREES && hasLineOfSight(vehicle, target);
     }
 
-    /** The pilot's client started locking on this (valid) candidate: start the server's clock. */
-    public static void startSeek(Entity vehicle, Player player, int targetId) {
-        SEEKS.put(vehicle, new Seek(targetId, player.getUUID(), vehicle.level().getGameTime(), Util.getMillis()));
+    // ---- server track store ----
+
+    /** The pilot's client lost its target (or left the missiles). */
+    public static void clearLock(Entity vehicle) {
+        TRACKS.remove(vehicle);
     }
 
     /**
-     * A lock or a lock refresh from the pilot's client. The caller has checked that the target is valid, in the cone
-     * and in sight.
-     * <ul>
-     * <li>A refresh of this player's lock on this target keeps it (and its timing).</li>
-     * <li>A new lock needs this player's seek on this target. It is stored at once and counts once the seek has lasted
-     * the target's lock time ({@link #lockedTarget} checks it), so an early packet waits instead of being dropped.</li>
-     * <li>Without such a seek, or with one too old for this lock, the timer starts now: the client's next refresh
-     * (every 20 ticks) asks again, and the lock counts once that new seek has lasted the lock time.</li>
-     * </ul>
+     * A seek (start or refresh) from the pilot's client. {@code valid}: the target passed {@link #validClaim}. An invalid
+     * claim on the tracked target ends the track: the seeker must start again.
+     */
+    public static void seek(Entity vehicle, Player player, Entity target, boolean valid) {
+        Track track = TRACKS.get(vehicle);
+        boolean same = track != null && track.matches(target.getId(), player.getUUID());
+        if (!valid) {
+            if (same) TRACKS.remove(vehicle);
+            return;
+        }
+        Stamp now = Stamp.now(vehicle);
+        if (same) {
+            track.touch(now);
+        } else {
+            TRACKS.put(vehicle, new Track(target.getId(), player.getUUID(), lockTicks(target), now));
+        }
+    }
+
+    /**
+     * A lock or lock refresh from the pilot's client, whose target passed {@link #validClaim} (an invalid refresh is
+     * simply ignored: the lock then times out). The lock is stored at once and counts once the track has lasted the
+     * target's lock time ({@link #lockedTarget} checks it); without a track (lost seek packets, forged packet) one starts
+     * now, so the lock still takes its full time.
      */
     public static void requestLock(Entity vehicle, Player player, Entity target) {
-        long now = vehicle.level().getGameTime();
-        int id = target.getId();
-        UUID uuid = player.getUUID();
-        Lock lock = LOCKS.get(vehicle);
-        if (lock != null && lock.targetId() == id && lock.player().equals(uuid)) {
-            LOCKS.put(vehicle, lock.refreshed(now));
-            return;
+        Stamp now = Stamp.now(vehicle);
+        Track track = TRACKS.get(vehicle);
+        if (track == null || !track.matches(target.getId(), player.getUUID())) {
+            track = new Track(target.getId(), player.getUUID(), lockTicks(target), now);
+            TRACKS.put(vehicle, track);
+        } else {
+            track.touch(now);
         }
-        int need = lockTicks(target);
-        Seek seek = SEEKS.get(vehicle);
-        if (seek == null || !seek.matches(id, uuid) || seek.minAge(now) > need + SEEK_MAX_LAG) {
-            startSeek(vehicle, player, id);
-            return;
-        }
-        LOCKS.put(vehicle, new Lock(id, uuid, now, now, seek, need));
+        track.locked = true;
+        track.lockTick = now.tick;
     }
 
     /**
      * Server: the locked target to give a new missile fired by this gunner, re-validated (his own lock, fresh, past
-     * its lock time, still aboard, target valid, roughly ahead, in sight now or a moment ago).
+     * its lock time, still aboard, target valid, roughly ahead, in sight now or a moment ago). Null = fly straight.
      */
     @Nullable
     public static Entity lockedTarget(VehicleEntity vehicle, Vector3f launchDirection, Player gunner) {
-        Lock lock = LOCKS.get(vehicle);
-        if (lock == null || !lock.player().equals(gunner.getUUID())) return null;
-        long now = vehicle.level().getGameTime();
-        Entity target = vehicle.level().getEntity(lock.targetId());
-        boolean fresh = now - lock.time() <= LOCK_TIMEOUT;
-        if (!fresh || gunner.getVehicle() != vehicle || target == null || !isTargetable(vehicle, target, gunner)) {
-            LOCKS.remove(vehicle);
+        Track track = TRACKS.get(vehicle);
+        if (track == null || !track.player.equals(gunner.getUUID())) return null;
+        Stamp now = Stamp.now(vehicle);
+        Entity target = vehicle.level().getEntity(track.targetId);
+        if (gunner.getVehicle() != vehicle || target == null || !isTargetable(vehicle, target, gunner)) {
+            TRACKS.remove(vehicle);
             return null;
         }
-        if (!lock.ready(now)) return null; // kept: it counts once its seek has lasted the lock time
+        if (!track.ready(now)) return null; // kept: an early lock counts once its time is up
         Vec3 to = center(target).subtract(center(vehicle));
         double dist = to.length();
         if (dist > LOCK_RANGE * 1.4) return null;
         if (hasLineOfSight(vehicle, target)) {
-            LOCKS.put(vehicle, lock.seenAt(now));
-        } else if (now - lock.seen() > SIGHT_GRACE) {
+            track.sightTick = now.tick;
+        } else if (now.tick - track.sightTick > SIGHT_GRACE) {
             return null;
         }
         Vec3 dir = new Vec3(launchDirection.x(), launchDirection.y(), launchDirection.z());

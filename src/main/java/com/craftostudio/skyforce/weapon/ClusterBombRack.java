@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 /**
- * Cluster bomb rack (DROP, right click when selected). 1 skyforce:cluster_bomb = 1 drop, 1 s between drops. The bomb
+ * Cluster bomb rack (DROP, secondary fire key C when selected). 1 skyforce:cluster_bomb = 1 drop, 1 s between drops. The bomb
  * opens about 12 blocks above the ground (or 2 s after release) into {@link BombEntity#BOMBLETS} bomblets.
  */
 public class ClusterBombRack extends BombRack {

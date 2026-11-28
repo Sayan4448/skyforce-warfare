@@ -1,0 +1,16 @@
+===== v4_polish
+server ready after 63s
+STATUS: FINISHED after 60s
+[20:04:14] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_00_tracers_3rd_00
+[20:04:14] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_00_tracers_3rd_01
+[20:04:14] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_00_tracers_3rd_02
+[20:04:14] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_00_tracers_3rd_03
+[20:04:15] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_02_tracers_side_00
+[20:04:15] [IO-Worker-17/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_02_tracers_side_01
+[20:04:15] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_02_tracers_side_02
+[20:04:15] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_02_tracers_side_03
+[20:04:16] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_01_tracers_1st_00
+[20:04:16] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_01_tracers_1st_01
+[20:04:16] [IO-Worker-16/INFO] [co.cr.sk.SkyForce/]: [AUTOTEST] screenshot p4_01_tracers_1st_02
+NEW SCREENSHOTS: p4_02_tracers_side_00.png, p4_02_tracers_side_01.png, p4_02_tracers_side_02.png, p4_02_tracers_side_03.png
+docs\shots_v4_polish.png (1710, 1326)

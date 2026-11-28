@@ -52,10 +52,15 @@ public final class OrbitalVisuals {
             return;
         }
         OrbitalTimeline timeline = OrbitalTimeline.of(power);
+        // Network input: keep the age inside the timeline so the particle catch-up loop stays bounded (no int overflow).
+        if (age >= timeline.fadeEnd) {
+            VISUALS.remove(id);
+            return;
+        }
+        age = Math.max(0, age);
         OrbitalVisual v = VISUALS.get(id);
         boolean fresh = v == null;
         if (fresh) {
-            if (age >= timeline.fadeEnd) return;
             v = new OrbitalVisual(id);
             VISUALS.put(id, v);
         }

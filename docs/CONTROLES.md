@@ -1,14 +1,19 @@
-# SkyForce Warfare : guide des commandes (V4)
+# SkyForce Warfare : guide des commandes (V5)
 
 Salut pilote ! Depuis la V3, **tout se joue au clavier**. La souris sert seulement à regarder autour de toi (et à
 viser avec la tourelle des chars). À bord d'un véhicule, les clics ne tirent plus et ne cassent plus de blocs.
 
-Nouveau en V4 : **loopings et tonneaux** (§ 3), **12 bombes spéciales** dont la bombe nucléaire (§ 7), la
+Nouveau en V5 : **6 armes spatiales** (§ 9) : le Canon de Jupiter, la Frappe planétaire, le Trou noir, le
+Vaisseau-mère alien, le Missile de croisière piloté et le Missile à têtes multiples. Chacune a une **puissance de 1 à
+5** et sa cinématique. La **cinématique orbitale** est refaite autour de l'anneau de Jupiter (§ 8). Le serveur peut
+rendre **toutes les explosions plus grandes ou plus petites** (§ 11).
+
+Déjà en V4 : **loopings et tonneaux** (§ 3), **12 bombes spéciales** dont la bombe nucléaire (§ 7), la
 **Télécommande de frappe aérienne** et la **puissance réglable** de la frappe orbitale (§ 8), et des **cinématiques**
-que tu peux activer ou couper (§ 9).
+que tu peux activer ou couper (§ 10).
 
 > **Clavier AZERTY :** la touche de la mini-carte s'affiche « M » sur un clavier QWERTY, mais sur un clavier AZERTY
-> c'est la touche **virgule (,)**. Tu peux la mettre sur ta vraie touche M dans les options (voir § 11).
+> c'est la touche **virgule (,)**. Tu peux la mettre sur ta vraie touche M dans les options (voir § 13).
 > La touche **N** (type de bombe) est au même endroit sur les deux claviers.
 
 ## 1. Les bases (tous les véhicules)
@@ -51,6 +56,7 @@ En créatif, les armes tirent sans munitions.
 ## 2. Les touches SkyForce
 
 Ces touches marchent **seulement à bord** d'un véhicule SkyForce : à pied, F, C, X, N… gardent leur rôle normal.
+(Exception : quand tu pilotes le **Missile de croisière**, voir § 9.)
 
 | Touche | Avions | Hélico Frelon | Chars |
 |---|---|---|---|
@@ -82,7 +88,8 @@ des gaz et baisse le nez.
 
 **Loopings et tonneaux (V4) :** il n'y a plus de limite. Avec de la vitesse, garde **S** enfoncé : l'avion monte, passe
 sur le dos et termine un **looping** complet. Garde **Q** ou **D** enfoncé pour faire un **tonneau**. La remise à plat
-automatique attend que tu lâches les touches, elle ne te gêne pas pendant la figure.
+automatique attend que tu lâches les touches, elle ne te gêne pas pendant la figure. Le HUD affiche le tangage
+(« TANG »), l'inclinaison (« INCL ») et « DOS » quand tu voles sur le dos.
 
 **Vue cockpit (V4) :** la caméra suit l'avion en douceur à chaque image, même la tête en bas pendant un looping, et ne
 saute plus quand tu descends. Tu peux toujours regarder autour de toi avec la souris.
@@ -164,8 +171,8 @@ montre où l'obus va tomber.
 | **Bombe à fragmentation** | Des éclats dans un grand rayon : gros dégâts aux créatures, aucun bloc cassé |
 
 Les recettes sont dans `docs/RECIPES.md`. Les zones protégées et les règles PvP du serveur sont respectées. Sur un
-serveur, l'administrateur peut régler la bombe nucléaire dans `config/skyforce-server.toml` (rayon, casse des blocs,
-radioactivité).
+serveur, l'administrateur peut régler la bombe nucléaire (rayon, casse des blocs, radioactivité) et la taille de
+toutes les explosions (voir § 11).
 
 ## 8. Les télécommandes (à pied)
 
@@ -188,7 +195,7 @@ radioactivité).
   passe au-dessus de la cible, lâche la bombe choisie, repart et disparaît. Pour les grosses bombes, c'est un Corbeau ;
   sinon un Faucon.
 - Chaque frappe utilise 1 bombe de ton inventaire. 12 utilisations. **Ne reste pas sous la cible !**
-- Avec la cinématique activée (§ 9) : tu vois l'avion arriver de côté, la bombe tomber en gros plan, puis l'impact
+- Avec la cinématique activée (§ 10) : tu vois l'avion arriver de côté, la bombe tomber en gros plan, puis l'impact
   de loin.
 
 **Télécommande orbitale** (super-arme)
@@ -197,20 +204,83 @@ radioactivité).
   puissance va de **1 à 5** : plus elle est haute, plus le rayon, la durée et les dégâts sont grands (le maximum dépend
   du réglage du serveur). Elle s'affiche au-dessus de ta barre d'objets et dans l'info-bulle de la télécommande.
 - Longue recharge (un message t'indique les secondes qui restent), 8 utilisations.
-- Les anneaux, le rayon et le dôme se voient maintenant **même de très loin** (jusqu'à environ 512 blocs).
-- Avec la cinématique activée (§ 9) : zoom dans l'espace sur une grosse planète (Jupiter) et le satellite, un
-  **anneau se forme** autour du satellite et **tourne, tourne, tourne** de plus en plus vite, le satellite **tire**,
-  puis tu vois l'**énorme explosion** depuis le sol.
+- Les anneaux, le rayon et le dôme se voient **même de très loin** (jusqu'à environ 512 blocs).
+- **Cinématique refaite (V5)**, si elle est activée (§ 10) : zoom dans l'espace sur Jupiter, entourée d'un **vrai
+  anneau**. Sur l'anneau, des étincelles forment un **cœur d'énergie** lumineux, qui fait **des tours, des tours, des
+  tours** de Jupiter de plus en plus vite, avec des traînées de lumière. Puis il quitte l'anneau, **file vers la petite
+  planète bleue**, et tu vois l'**énorme explosion** (rayon + dôme) depuis le sol.
 
-## 9. Cinématiques et paramètres (V4)
+## 9. Les armes spatiales (V5)
+
+Six nouvelles télécommandes, à utiliser **à pied**. Elles marchent toutes pareil :
+
+| Action | Comment |
+|---|---|
+| Choisir la **puissance** (1 à 5) | Accroupis-toi (**Maj**) et tourne la **molette** (s'arrête à 1 et à 5), ou **Maj + clic droit** (après 5, revient à 1). Ça marche aussi pendant la recharge |
+| Voir la puissance | Au-dessus de ta barre d'objets : « Trou noir : puissance ■■■□□ 3/5 (rayon … blocs) », et dans l'info-bulle |
+| **Tirer** | **Clic droit sur un bloc**, jusqu'à 256 blocs (moins si la distance de simulation du serveur est plus courte). Le Missile de croisière, lui, part de toi sans viser de bloc |
+| Recharge | **60 s** par défaut, pour chaque télécommande et chaque joueur. Elle est gardée même si tu te déconnectes, meurs ou changes de dimension. « Recharge en cours : … s » s'affiche si tu cliques trop tôt |
+| Usure | **8 utilisations** par télécommande. Aucune munition. En créatif : pas d'usure et juste 1 s entre deux tirs |
+
+**Plus la puissance est haute, plus l'explosion est grande** (rayon, cratère et dégâts). À la puissance 1, le rayon
+est 5 fois plus petit qu'à la puissance 5. Le serveur peut encore tout agrandir ou réduire (§ 11).
+
+| Télécommande | Ce qui se passe | Rayon à la puissance 5 (réglage normal) |
+|---|---|---|
+| **Canon de Jupiter** | Une station posée sur l'anneau de Jupiter se charge et tire une **boule de plasma géante**. Une énorme sphère bleu-blanc descend du ciel en diagonale avec une longue traînée, puis explose et creuse un cratère | environ 20 blocs |
+| **Frappe planétaire** | Un énorme **fragment de lune** sort de son orbite et entre lentement dans l'atmosphère, dans le feu et la fumée. Impact : cratère gigantesque, onde de choc au sol, blocs projetés et nuage de poussière | environ 30 blocs (la plus grosse) |
+| **Trou noir** | Un **trou noir** s'ouvre au-dessus de la cible : cœur noir, disque brillant qui tourne, anneau de lumière. Pendant plusieurs secondes, il **aspire** les créatures et les blocs arrachés et grossit, puis il s'effondre : flash et onde de choc | environ 14 blocs, plus l'aspiration |
+| **Vaisseau-mère alien** | Un **portail** noir bordé de violet et de vert s'ouvre haut dans le ciel. Un **vaisseau-mère gigantesque** en sort, plane au-dessus de la cible, ouvre son cœur lumineux, se charge et tire un **énorme rayon vert**. Puis il remonte dans le portail, qui se referme | environ 26 blocs |
+| **Missile de croisière piloté** | Un gros missile part de toi et **tu le pilotes** depuis sa caméra de nez (voir plus bas). La puissance règle la taille de l'ogive | environ 8 blocs |
+| **Missile à têtes multiples** | Un missile intercontinental **décolle à la verticale** près de toi dans une colonne de fumée et quitte le ciel. Il revient au-dessus de la cible et se sépare en **4 + 2 × puissance ogives** (6 à 14) qui pleuvent en anneau : une chaîne d'explosions | environ 16 blocs pour tout l'anneau |
+
+L'info-bulle de chaque télécommande montre le **rayon exact** avec la puissance choisie et le réglage du serveur.
+
+**Piloter le Missile de croisière :**
+1. Choisis la puissance avant de tirer (**Maj + molette** ou **Maj + clic droit**).
+2. **Clic droit** (pas besoin de viser un bloc) : le missile décolle de toi avec son booster, puis passe en vol de
+   croisière. Ta caméra passe dans son nez.
+3. Pilote-le au clavier :
+
+| Touche | Action |
+|---|---|
+| **Z / S** | piquer (nez en bas) / cabrer (nez en haut) |
+| **Q / D** | tourner à gauche / à droite |
+| **Espace** | boost (plus vite) |
+| **F** | faire exploser l'ogive |
+| **Maj** | abandonner (ta caméra revient sur toi) |
+
+4. Il va loin : vise ta cible et laisse-le la toucher, ou appuie sur **F** au bon moment.
+- Pendant le vol, ton personnage reste là où tu es : mets-toi à l'abri avant de tirer.
+- Les touches sont celles de tes options (Avancer, Reculer, Aller à gauche, Aller à droite, Sauter, S'accroupir) et la
+  touche SkyForce « Tirer : arme principale (canon) » pour **F**.
+
+**La zone de danger :** si tu es trop près de la cible (dans le rayon de l'explosion, plus 6 blocs), il n'y a **pas de
+cinématique**. Un message rouge « **DANGER : tu es dans la zone d'explosion !** » s'affiche à la place : cours !
+L'info-bulle te dit à quelle distance rester (« Reste à plus de … blocs de la cible ! »).
+
+**Les cinématiques (si elles sont activées, § 10)** : tu restes immobile et en sécurité, et tu regardes la scène.
+- **Canon de Jupiter** : la station qui se charge sur l'anneau, le tir qui quitte Jupiter et traverse l'espace jusqu'à
+  la petite planète bleue, puis l'impact au sol.
+- **Frappe planétaire** : la vue depuis l'espace, l'entrée dans l'atmosphère, puis l'impact vu de loin.
+- **Trou noir** et **Vaisseau-mère alien** : l'ouverture, le tir ou l'aspiration, puis l'effondrement ou l'explosion.
+- **Missile à têtes multiples** : le lancement, le « bus » à haute altitude qui lâche les ogives, puis la pluie de feu
+  vue du sol.
+- Le Missile de croisière n'a pas de cinématique : c'est toi qui le pilotes.
+
+**Pour tout le monde :** les joueurs à environ **512 blocs** voient l'arme et l'explosion de loin. Les zones protégées
+et les règles du serveur (PvP) sont respectées, et l'arme appartient à celui qui l'a lancée.
+
+## 10. Cinématiques et paramètres
 
 Ouvre **Échap → Mods** (ou **Mods** dans le menu principal), choisis **SkyForce Warfare**, puis **Config** :
 
 | Réglage | Effet |
 |---|---|
-| **Cinématique de la frappe orbitale** | La scène Jupiter → anneau → tir → explosion quand tu lances une frappe orbitale |
+| **Cinématique de la frappe orbitale** | La scène Jupiter → anneau → cœur d'énergie qui tourne → tir → explosion quand tu lances une frappe orbitale |
 | **Cinématique de la frappe aérienne** | La scène avion → largage → impact quand tu appelles une frappe aérienne |
 | **Tremblement de l'écran** | Les grosses explosions font trembler la caméra |
+| **Cinématiques des armes spatiales** (V5) | Les scènes du Canon de Jupiter, de la Frappe planétaire, du Trou noir, du Vaisseau-mère et du Missile à têtes multiples (§ 9). Jamais quand tu es dans la zone d'explosion |
 
 Chaque réglage s'active ou se coupe d'un clic. Ils ne concernent que ton jeu (pas les autres joueurs ni le serveur) et
 sont enregistrés dans `config/skyforce-client.toml`.
@@ -221,7 +291,27 @@ Pendant une cinématique :
 - tu restes immobile et en sécurité ; si quelque chose te blesse quand même, la scène s'arrête et tu reprends la main ;
 - à la fin, la caméra revient toute seule sur toi.
 
-## 10. La mini-carte
+## 11. Réglages du serveur (V5)
+
+Ces réglages concernent **tout le monde** sur le monde ou le serveur. Ils sont dans le fichier
+`skyforce-server.toml`, dans le dossier **`serverconfig`** du monde :
+- en solo : `saves/<ton monde>/serverconfig/skyforce-server.toml` ;
+- sur un serveur : `world/serverconfig/skyforce-server.toml` (pour les nouveaux mondes, une copie dans
+  `defaultconfigs/` sert de modèle).
+
+Le plus simple : modifie-le quand le monde (ou le serveur) est fermé.
+
+| Réglage | Section | Effet |
+|---|---|---|
+| `explosionScale` | `explosions` | **Taille de toutes les explosions SkyForce** : bombes, missiles, obus, frappe orbitale et armes spatiales. De **0,25** à **4** (1 = normal) : 0,5 = deux fois plus petites, 2 = deux fois plus grandes. Ça s'ajoute à la puissance des télécommandes |
+| `spaceCooldownTicks` | `space` | Recharge des armes spatiales, en ticks (20 ticks = 1 s). **1200** (60 s) par défaut |
+| `spaceBreakBlocks` | `space` | `false` : les armes spatiales ne cassent plus de blocs (elles blessent toujours). Il faut aussi `explosionsBreakBlocks` à `true` pour qu'elles cassent |
+| `nukeRadius`, `nukeBreakBlocks`, `nukeRadiation` | `bombs` | La bombe nucléaire : rayon (40 par défaut), casse des blocs, zone radioactive |
+
+Attention : avec `explosionScale` à 4, une Frappe planétaire à la puissance 5 creuse un cratère énorme (le rayon est
+plafonné à 160 blocs) et peut faire ramer le serveur pendant qu'il se creuse.
+
+## 12. La mini-carte
 
 - Elle s'affiche toute seule en haut à droite dès que tu es à bord d'un véhicule SkyForce.
 - **M** (virgule en AZERTY) change sa taille : petite (64 blocs autour de toi) → grande (128 blocs) → cachée → petite.
@@ -230,12 +320,13 @@ Pendant une cinématique :
   **jaune** = véhicules. Un **cercle rouge** entoure la cible verrouillée.
 - Ton altitude est écrite sous la carte.
 
-## 11. Changer les touches
+## 13. Changer les touches
 
 Échap → **Options** → **Commandes** → catégorie **SkyForce Warfare** (dont **Type de bombe suivant** = N). Les touches
-d'Immersive Aircraft (comme **R** pour descendre) sont dans la catégorie d'Immersive Aircraft.
+d'Immersive Aircraft (comme **R** pour descendre) sont dans la catégorie d'Immersive Aircraft. Le Missile de croisière
+utilise tes touches de déplacement normales (catégorie **Mouvements**).
 
-## 12. Ça ne marche pas ?
+## 14. Ça ne marche pas ?
 
 | Problème | Solution |
 |---|---|
@@ -246,6 +337,11 @@ d'Immersive Aircraft (comme **R** pour descendre) sont dans la catégorie d'Imme
 | Le missile ne verrouille pas | Garde la cible au centre du viseur, plus près (moins de 220 blocs environ). Elle est peut-être dans la fumée |
 | **N** ne change pas la bombe | Choisis d'abord le pylône à bombes avec **X**, et mets au moins 2 types de bombes dans l'inventaire de l'avion |
 | La frappe aérienne ne part pas | Il faut au moins une bombe dans **ton** inventaire, et viser un bloc à portée |
+| Une arme spatiale dit « Aucune cible à portée » | Vise un **bloc** à moins de 256 blocs, dans une zone chargée autour des joueurs |
+| Une arme spatiale ne tire pas | Elle est en recharge : attends le temps affiché (60 s par défaut) |
+| La puissance ne change pas | Accroupis-toi d'abord (**Maj** maintenu), puis tourne la molette ou fais clic droit |
+| Pas de cinématique pour une arme spatiale | Tu étais peut-être dans la zone de danger (message rouge). Sinon, vérifie **Mods → SkyForce Warfare → Config** |
 | Pas de cinématique | Vérifie **Mods → SkyForce Warfare → Config** : la cinématique doit être activée |
 | La cinématique est trop longue | **Maj** pour la passer, ou coupe-la dans Config |
+| Les explosions sont trop grosses (ou trop petites) | Demande à l'administrateur de changer `explosionScale` (§ 11) |
 | Je ne vois pas la mini-carte | Appuie sur **M** (ou virgule en AZERTY) : elle était peut-être cachée |

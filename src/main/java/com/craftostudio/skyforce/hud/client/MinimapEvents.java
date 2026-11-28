@@ -3,6 +3,7 @@ package com.craftostudio.skyforce.hud.client;
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.client.SkyKeys;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -12,10 +13,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Score;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import java.util.Collection;
 
 /** Client tick of the minimap: M key, terrain painting, entity scan (every 5 ticks), values read by the HUD. */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -47,6 +54,54 @@ public final class MinimapEvents {
         }
         MinimapHud.topOffset = effectRows(mc, player);
         MinimapHud.altitude = altitude(level, anchor);
+        sidebar(mc, level, player);
+    }
+
+    /**
+     * Measures the vanilla scoreboard sidebar the way Gui#displayScoreboardSidebar lays it out (team-coloured slot
+     * first, scores whose owner starts with '#' hidden, 15 lines at most), so the HUD can keep the map off it.
+     * Per tick rather than per frame: vanilla builds these lists every frame anyway.
+     */
+    private static void sidebar(Minecraft mc, ClientLevel level, LocalPlayer player) {
+        Scoreboard board = level.getScoreboard();
+        Objective objective = null;
+        PlayerTeam team = board.getPlayersTeam(player.getScoreboardName());
+        if (team != null) {
+            int color = team.getColor().getId();
+            if (color >= 0) objective = board.getDisplayObjective(Scoreboard.DISPLAY_SLOT_TEAMS_SIDEBAR_START + color);
+        }
+        if (objective == null) objective = board.getDisplayObjective(Scoreboard.DISPLAY_SLOT_SIDEBAR);
+        if (objective == null) {
+            MinimapHud.sidebarLines = 0;
+            return;
+        }
+        Collection<Score> scores = board.getPlayerScores(objective);
+        int shown = 0;
+        for (Score score : scores) {
+            if (visible(score)) shown++;
+        }
+        // Vanilla skips (all scores - 15) of the visible ones when more than 15 are visible.
+        int skip = shown > 15 ? scores.size() - 15 : 0;
+        Font font = mc.font;
+        int separator = font.width(": ");
+        int lines = 0, width = font.width(objective.getDisplayName());
+        for (Score score : scores) {
+            if (!visible(score)) continue;
+            if (skip > 0) {
+                skip--;
+                continue;
+            }
+            lines++;
+            String owner = score.getOwner();
+            Component name = PlayerTeam.formatNameForTeam(board.getPlayersTeam(owner), Component.literal(owner));
+            width = Math.max(width, font.width(name) + separator + font.width(Integer.toString(score.getScore())));
+        }
+        MinimapHud.sidebarLines = lines; // 0 lines: vanilla draws nothing, not even the title
+        MinimapHud.sidebarWidth = width;
+    }
+
+    private static boolean visible(Score score) {
+        return score.getOwner() != null && !score.getOwner().startsWith("#");
     }
 
     private static void cycle(LocalPlayer player) {

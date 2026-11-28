@@ -27,9 +27,12 @@ import java.util.List;
  * Top-down terrain texture of the minimap: one texel per block, 512 x 512 texels, addressed toroidally by world
  * coordinates (texel = floorMod(block, 512)), so it never has to be shifted while the vehicle moves; the GUI samples
  * it with GL_REPEAT. Filled one 16 x 16 chunk at a time on the client tick (nearest chunks first, a few per tick,
- * time-capped), each chunk uploaded as a 16 x 16 sub-image, and refreshed on a rolling cursor so broken blocks and
- * craters show up after a few seconds. Colours: block MapColor of the WORLD_SURFACE heightmap, relief shading from the
- * north / west height difference plus a light altitude tint, water darkened by depth. Render thread only.
+ * time-capped), each chunk uploaded as a 16 x 16 sub-image. A rolling cursor then re-checks painted chunks every few
+ * seconds so craters show up: in normal dimensions a chunk is repainted only when its surface heights (WORLD_SURFACE
+ * heightmap, a cheap read) or its north / west neighbours' loaded state changed, so a finished map costs almost nothing
+ * per tick; under a ceiling (no usable heightmap) one chunk is repainted every few ticks at most.
+ * Colours: block MapColor of the WORLD_SURFACE heightmap, relief shading from the north / west height difference plus a
+ * light altitude tint, water darkened by depth. Render thread only.
  */
 final class MinimapTerrain {
     static final int SLOTS = 32;                  // chunk slots per side
@@ -39,8 +42,10 @@ final class MinimapTerrain {
     private static final int MAX_CHUNK_RADIUS = 9;            // large map: 128 blocks + the chunk the vehicle is in
     private static final int BUDGET = 8;                      // chunks painted per tick
     private static final int CEILING_BUDGET = 2;              // Nether-like dimensions scan columns: fewer per tick
-    private static final int REFRESH_MAX = 2;                 // rolling refreshes per tick (from the same budget)
+    private static final int REFRESH_MAX = 2;                 // rolling repaints per tick (from the same budget)
     private static final int REFRESH_SCAN = 32;               // spiral entries the refresh cursor visits per tick
+    private static final int REFRESH_CHECKS = 6;              // heightmap checks per tick (256 cheap reads each)
+    private static final int CEILING_REFRESH_INTERVAL = 4;    // under a ceiling: one repaint every 4 ticks at most
     private static final int MAX_BLANKS = 24;                 // stale slots blanked per tick past the budget
     private static final int RETRY_TICKS = 20;                // re-check an unloaded chunk after 1 s
     private static final int REFRESH_TICKS = 100;             // repaint a loaded chunk at most every 5 s
@@ -58,6 +63,8 @@ final class MinimapTerrain {
     private static final long[] SLOT_CHUNK = new long[SLOTS * SLOTS];
     private static final long[] SLOT_TICK = new long[SLOTS * SLOTS];
     private static final boolean[] SLOT_LOADED = new boolean[SLOTS * SLOTS];
+    /** Surface signature of the chunk as last painted (normal dimensions only), see {@link #surfaceHash}. */
+    private static final long[] SLOT_HASH = new long[SLOTS * SLOTS];
     private static final int[] HEIGHTS = new int[16 * 16];
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
 
@@ -143,15 +150,29 @@ final class MinimapTerrain {
         }
         if (overTime) return;
 
-        // 2. Rolling refresh of what is already painted (block changes, explosions), with what is left of the budget.
-        int refreshes = Math.min(REFRESH_MAX, budget - built);
-        for (int n = 0; n < REFRESH_SCAN && refreshes > 0; n++) {
+        // 2. Rolling refresh of what is already painted (explosions, digging), with what is left of the budget.
+        //    Normal dimensions: a due chunk is repainted only if its surface signature changed (heightmap read only).
+        //    Under a ceiling the heightmap is the roof, so it cannot tell: one plain repaint every few ticks, and only
+        //    once the fill is done for this tick.
+        int refreshes = ceiling
+                ? (built == 0 && now % CEILING_REFRESH_INTERVAL == 0 ? 1 : 0)
+                : Math.min(REFRESH_MAX, budget - built);
+        int checks = REFRESH_CHECKS;
+        for (int n = 0; n < REFRESH_SCAN && refreshes > 0 && checks > 0; n++) {
             cursor = (cursor + 1) % SPIRAL_DX.length;
             if (SPIRAL_NEED[cursor] > limit) continue;
             int cx = pcx + SPIRAL_DX[cursor], cz = pcz + SPIRAL_DZ[cursor];
             int slot = slot(cx, cz);
             long key = ChunkPos.asLong(cx, cz);
             if (SLOT_CHUNK[slot] != key || !SLOT_LOADED[slot] || now - SLOT_TICK[slot] < REFRESH_TICKS) continue;
+            if (!ceiling) {
+                checks--;
+                LevelChunk chunk = lvl.getChunkSource().getChunk(cx, cz, ChunkStatus.FULL, false);
+                if (chunk != null && surfaceHash(lvl, chunk, cx, cz) == SLOT_HASH[slot]) {
+                    SLOT_TICK[slot] = now; // unchanged: check again in REFRESH_TICKS
+                    continue;
+                }
+            }
             if (build(lvl, cx, cz, slot, key, now, ceiling, anchorY)) {
                 refreshes--;
                 if (System.nanoTime() - start > TIME_BUDGET_NS) return;
@@ -195,9 +216,25 @@ final class MinimapTerrain {
         } else {
             SLOT_LOADED[slot] = true;
             paint(lvl, chunk, cx, cz, tx, tz, ceiling, anchorY);
+            if (!ceiling) SLOT_HASH[slot] = surfaceHash(lvl, chunk, cx, cz);
         }
         upload(tx, tz);
         return true;
+    }
+
+    /**
+     * Signature of what the painted chunk depends on and can change in play: its 256 surface heights, and whether the
+     * north / west neighbours (edge shading) are loaded. A crater or a dug hole changes the heights. A block swapped at
+     * the same height (dirt to stone) does not, and keeps its old colour until the chunk is painted again.
+     */
+    private static long surfaceHash(ClientLevel lvl, LevelChunk chunk, int cx, int cz) {
+        long h = 1125899906842597L;
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) h = 31 * h + chunk.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz);
+        }
+        boolean north = lvl.getChunkSource().getChunk(cx, cz - 1, ChunkStatus.FULL, false) != null;
+        boolean west = lvl.getChunkSource().getChunk(cx - 1, cz, ChunkStatus.FULL, false) != null;
+        return h * 4 + (north ? 2 : 0) + (west ? 1 : 0);
     }
 
     private static void paint(ClientLevel lvl, LevelChunk chunk, int cx, int cz, int tx, int tz, boolean ceiling, int anchorY) {

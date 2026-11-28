@@ -32,6 +32,7 @@ public final class MinimapHud {
     private static final int MIN_SIZE = 48;
     private static final int SEGMENTS = 64;
     private static final int ALT_SHOWN = 8;         // altitude ticks for players / vehicles this far above or below
+    private static final int SIDEBAR_GAP = 3;       // space kept between the map and the vanilla scoreboard sidebar
 
     private static final int FRAME = 0x8C05080C;
     private static final int RIM = 0xC8B4C4D2;
@@ -56,6 +57,8 @@ public final class MinimapHud {
     // Written by MinimapEvents on the client tick
     static int topOffset;
     static int altitude = Integer.MIN_VALUE;
+    /** Vanilla scoreboard sidebar shown on the right edge: its line count (0 = none) and text width, see MinimapEvents. */
+    static int sidebarLines, sidebarWidth;
 
     private static final Component NORTH_TEXT = Component.translatableWithFallback("hud.skyforce.minimap.north", "N");
     private static int shownAltitude = Integer.MAX_VALUE, shownHeading = -1;
@@ -89,10 +92,27 @@ public final class MinimapHud {
         if (mode == MinimapMode.HIDDEN || !SkyKeys.ridingSkyforce() || !MinimapTerrain.ready()) return;
         Entity anchor = mc.player.getRootVehicle();
 
-        int size = Math.min(mode.size, Math.min(width / 3, height - topOffset - MARGIN - TEXT_HEIGHT - BOTTOM_RESERVE));
+        int y0 = MARGIN + topOffset;
+        int right = width - MARGIN; // right edge of the map
+        int size = Math.min(mode.size, Math.min(width / 3, height - y0 - TEXT_HEIGHT - BOTTOM_RESERVE));
+        if (sidebarLines > 0) {
+            // The scoreboard sidebar (drawn before us, right edge, vertically centred) must stay readable: shrink the
+            // map to end above it, or when that leaves too little room, put the map to the left of the sidebar.
+            // Same geometry as Gui#displayScoreboardSidebar: lines end at h/2 + 3n, the title row starts 9n + 10 higher.
+            int lineSpan = sidebarLines * 9;
+            int sidebarTop = height / 2 + lineSpan / 3 - lineSpan - 10;
+            int above = sidebarTop - SIDEBAR_GAP - y0 - TEXT_HEIGHT;
+            int beside = width - sidebarWidth - 5 - SIDEBAR_GAP;
+            if (above >= MIN_SIZE) {
+                size = Math.min(size, above);
+            } else if (beside - MIN_SIZE >= MARGIN) {
+                right = beside;
+                size = Math.min(size, beside - width / 2); // stay in the right half of the screen when possible
+            }
+        }
         size = Math.max(MIN_SIZE, size) & ~1;
         int r = size / 2;
-        int x0 = width - MARGIN - size, y0 = MARGIN + topOffset;
+        int x0 = right - size;
         int cx = x0 + r, cy = y0 + r;
         float fcx = cx + 0.5f, fcy = cy + 0.5f; // the vehicle sits on the centre pixel (cx, cy)
 

@@ -1,0 +1,17 @@
+{
+  "jet_engine": { "subtitle": "skyforce.subtitle.jet_engine", "sounds": [{ "name": "skyforce:jet_engine", "stream": true }] },
+  "jet_afterburner": { "subtitle": "skyforce.subtitle.jet_afterburner", "sounds": ["skyforce:jet_afterburner"] },
+  "cannon_burst": { "subtitle": "skyforce.subtitle.cannon_burst", "sounds": ["skyforce:cannon_burst"] },
+  "machine_gun": { "subtitle": "skyforce.subtitle.machine_gun", "sounds": ["skyforce:machine_gun"] },
+  "bomb_whistle": { "subtitle": "skyforce.subtitle.bomb_whistle", "sounds": ["skyforce:bomb_whistle"] },
+  "big_explosion": { "subtitle": "skyforce.subtitle.big_explosion", "sounds": [{ "name": "skyforce:big_explosion", "attenuation_distance": 96 }] },
+  "missile_launch": { "subtitle": "skyforce.subtitle.missile_launch", "sounds": ["skyforce:missile_launch"] },
+  "lock_tone": { "subtitle": "skyforce.subtitle.lock_tone", "sounds": ["skyforce:lock_tone"] },
+  "flare_launch": { "subtitle": "skyforce.subtitle.flare_launch", "sounds": ["skyforce:flare_launch"] },
+  "tank_engine": { "subtitle": "skyforce.subtitle.tank_engine", "sounds": [{ "name": "skyforce:tank_engine", "stream": true }] },
+  "tank_cannon": { "subtitle": "skyforce.subtitle.tank_cannon", "sounds": [{ "name": "skyforce:tank_cannon", "attenuation_distance": 64 }] },
+  "car_engine": { "subtitle": "skyforce.subtitle.car_engine", "sounds": [{ "name": "skyforce:car_engine", "stream": true }] },
+  "orbital_charge": { "subtitle": "skyforce.subtitle.orbital_charge", "sounds": [{ "name": "skyforce:orbital_charge", "attenuation_distance": 128 }] },
+  "orbital_beam": { "subtitle": "skyforce.subtitle.orbital_beam", "sounds": [{ "name": "skyforce:orbital_beam", "attenuation_distance": 192 }] },
+  "orbital_dome": { "subtitle": "skyforce.subtitle.orbital_dome", "sounds": [{ "name": "skyforce:orbital_dome", "stream": true, "attenuation_distance": 256 }] }
+}

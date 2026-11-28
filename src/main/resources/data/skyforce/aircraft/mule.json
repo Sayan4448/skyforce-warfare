@@ -1,0 +1,31 @@
+{
+  "properties": {
+    "engineSpeed": 0.07,
+    "groundFriction": 0.95,
+    "horizontalDecay": 0.98,
+    "yawSpeed": 5.0,
+    "acceleration": 1.5,
+    "durability": 2.0,
+    "waterFriction": 0.6
+  },
+  "inventorySlots": [
+    {"type": "upgrade", "x": 50, "y": 24},
+    {"type": "upgrade", "x": 72, "y": 24},
+    {"type": "dye", "x": 17, "y": 40},
+    {"type": "inventory", "x": 98, "y": 18, "cols": 3, "rows": 2}
+  ],
+  "weaponMounts": [],
+  "passengerPositions": [
+    [
+      {"x": 0.45, "y": 0.55, "z": 0.0}
+    ],
+    [
+      {"x": 0.45, "y": 0.55, "z": 0.0},
+      {"x": -0.45, "y": 0.55, "z": 0.0}
+    ]
+  ],
+  "boundingBoxes": [
+    {"width": 1.8, "height": 1.2, "x": 0.0, "y": 0.6, "z": 1.1},
+    {"width": 1.8, "height": 1.2, "x": 0.0, "y": 0.6, "z": -1.1}
+  ]
+}

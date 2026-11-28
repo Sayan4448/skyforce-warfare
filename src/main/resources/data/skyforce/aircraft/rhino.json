@@ -1,0 +1,31 @@
+{
+  "properties": {
+    "engineSpeed": 0.05,
+    "groundFriction": 0.9,
+    "horizontalDecay": 0.97,
+    "yawSpeed": 2.5,
+    "acceleration": 0.5,
+    "durability": 6.0,
+    "fireResistance": 0.5,
+    "fuel": 1.5,
+    "waterFriction": 0.6,
+    "mass": 8.0
+  },
+  "inventorySlots": [
+    {"type": "upgrade", "x": 50, "y": 24},
+    {"type": "upgrade", "x": 72, "y": 24},
+    {"type": "boiler", "x": 17, "y": 40},
+    {"type": "inventory", "x": 98, "y": 18, "cols": 4, "rows": 3}
+  ],
+  "weaponMounts": [],
+  "passengerPositions": [
+    [
+      {"x": 0.4, "y": 1.55, "z": -0.6}
+    ]
+  ],
+  "boundingBoxes": [
+    {"width": 2.4, "height": 1.4, "x": 0.0, "y": 0.7, "z": 1.2},
+    {"width": 2.4, "height": 1.4, "x": 0.0, "y": 0.7, "z": -1.2},
+    {"width": 2.0, "height": 0.9, "x": 0.0, "y": 1.8, "z": -0.2}
+  ]
+}

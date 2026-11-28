@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "JRJ",
+    "HAH",
+    "ALA"
+  ],
+  "key": {
+    "J": {
+      "item": "skyforce:jet_engine"
+    },
+    "R": {
+      "item": "skyforce:radar_unit"
+    },
+    "H": {
+      "item": "immersive_aircraft:hull"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    },
+    "L": {
+      "item": "immersive_aircraft:improved_landing_gear"
+    }
+  },
+  "result": {
+    "item": "skyforce:gerfaut"
+  }
+}

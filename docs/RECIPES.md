@@ -1,10 +1,14 @@
 # Recettes SkyForce Warfare
 
 Toutes les recettes se font sur une **table de craft** (3×3). Chaque lettre de la grille correspond à un objet de la légende ; `.` = case vide.
-Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent plus haut dans cette page.
-Toutes les recettes apparaissent dans le livre de recettes dès que tu ramasses un lingot de fer.
+Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés de la V2 sont marquées **(V2)**.
+Toutes les recettes apparaissent dans le livre de recettes dès que tu ramasses un lingot de fer. Les recettes de 2 lignes marchent dans n'importe quelles 2 lignes de la grille.
 
-Progression conseillée : pièces → Jeep Mule (début de partie) → Char Rhino (milieu) → Chasseur Faucon (Nether requis pour les bâtons de blaze) → Télécommande orbitale (fin de partie : Wither + cristaux de l'End).
+Progression conseillée :
+1. **Début** : pièces de base → Jeep Mule.
+2. **Milieu** : Char Rhino, puis le Module radar pour le Char anti-aérien Hydre, et le Tube d'obusier pour l'Obusier automoteur Taureau.
+3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon, puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom).
+4. **Fin de partie** (Wither + cristaux de l'End pour le Cœur orbital) : Télécommande orbitale, Lanceur de balise orbitale et Balises orbitales.
 
 ## Pièces de fabrication
 
@@ -17,7 +21,7 @@ I B I
 ```
 
 - **I** = Lingot de fer
-- **B** = Bâton de blaze
+- **B** = Bâton de Blaze
 - **P** = Tuyaux robustes (IA)
 - **E** = Moteur (IA)
 
@@ -81,6 +85,44 @@ E D E
 - **D** = Bloc de diamant
 - **N** = Étoile du Nether
 
+### Panneau furtif ×2 (V2)
+
+```
+. M .
+D A D
+. M .
+```
+
+- **M** = Membrane de Phantom
+- **D** = Teinture noire
+- **A** = Plaque de blindage (SkyForce)
+
+### Module radar (V2)
+
+```
+C C C
+R T R
+I K I
+```
+
+- **C** = Lingot de cuivre
+- **R** = Poudre de redstone
+- **T** = Ordinateur de visée (SkyForce)
+- **I** = Lingot de fer
+- **K** = Boussole
+
+### Tube d'obusier (V2)
+
+```
+. B .
+. B .
+G P G
+```
+
+- **B** = Bloc de fer
+- **G** = Engrenages industriels (IA)
+- **P** = Piston
+
 ## Véhicules
 
 ### Jeep Mule
@@ -109,6 +151,34 @@ T A T
 - **E** = Moteur (IA)
 - **T** = Chenille (SkyForce)
 
+### Char anti-aérien Hydre (V2)
+
+```
+D R D
+A E A
+T A T
+```
+
+- **D** = Distributeur
+- **R** = Module radar (SkyForce)
+- **A** = Plaque de blindage (SkyForce)
+- **E** = Moteur (IA)
+- **T** = Chenille (SkyForce)
+
+### Obusier automoteur Taureau (V2)
+
+```
+. B .
+A E A
+T C T
+```
+
+- **B** = Tube d'obusier (SkyForce)
+- **A** = Plaque de blindage (SkyForce)
+- **E** = Moteur (IA)
+- **T** = Chenille (SkyForce)
+- **C** = Ordinateur de visée (SkyForce)
+
 ### Chasseur Faucon
 
 ```
@@ -121,6 +191,48 @@ A L A
 - **H** = Coque (IA)
 - **J** = Réacteur (SkyForce)
 - **A** = Plaque de blindage (SkyForce)
+- **L** = Train d'atterrissage amélioré (IA)
+
+### Chasseur lourd Gerfaut (V2)
+
+```
+J R J
+H A H
+A L A
+```
+
+- **J** = Réacteur (SkyForce)
+- **R** = Module radar (SkyForce)
+- **H** = Coque (IA)
+- **A** = Plaque de blindage (SkyForce)
+- **L** = Train d'atterrissage amélioré (IA)
+
+### Avion d'attaque Marteau (V2)
+
+```
+J R J
+A H A
+A L A
+```
+
+- **J** = Réacteur (SkyForce)
+- **R** = Renforcement de la coque (IA)
+- **A** = Plaque de blindage (SkyForce)
+- **H** = Coque (IA)
+- **L** = Train d'atterrissage amélioré (IA)
+
+### Bombardier furtif Corbeau (V2)
+
+```
+S Y S
+J H J
+S L S
+```
+
+- **S** = Panneau furtif (SkyForce)
+- **Y** = Gyroscope (IA)
+- **J** = Réacteur (SkyForce)
+- **H** = Coque (IA)
 - **L** = Train d'atterrissage amélioré (IA)
 
 ## Armes (à placer dans les emplacements d'armes du véhicule)
@@ -170,7 +282,44 @@ I D I
 ```
 
 - **I** = Lingot de fer
-- **F** = Boule de feu
+- **F** = Charge de feu
+- **D** = Distributeur
+
+### Lance-roquettes (V2)
+
+```
+I I I
+D F D
+I I I
+```
+
+- **I** = Lingot de fer
+- **D** = Distributeur
+- **F** = Charge de feu
+
+### Canon rotatif lourd (V2)
+
+```
+B B B
+G R G
+. . .
+```
+
+- **B** = Bloc de fer
+- **G** = Engrenages industriels (IA)
+- **R** = Canon rotatif (IA)
+
+### Pylône à sous-munitions (V2)
+
+```
+. C .
+I R I
+. D .
+```
+
+- **C** = Chaîne
+- **I** = Lingot de fer
+- **R** = Pylône à bombes (SkyForce)
 - **D** = Distributeur
 
 ## Munitions (à placer dans l'inventaire du véhicule)
@@ -221,10 +370,48 @@ P D P
 ```
 
 - **P** = Papier
-- **G** = Poudre de pierre lumineuse
+- **G** = Poudre lumineuse
 - **D** = Poudre à canon
 
-## Super-arme
+### Roquette ×12 (V2)
+
+```
+. I .
+C T C
+F G F
+```
+
+- **I** = Lingot de fer
+- **C** = Lingot de cuivre
+- **T** = TNT
+- **F** = Plume
+- **G** = Poudre à canon
+
+### Bombe à sous-munitions ×2 (V2)
+
+```
+I T I
+T G T
+I T I
+```
+
+- **I** = Lingot de fer
+- **T** = TNT
+- **G** = Poudre à canon
+
+### Obus d'artillerie ×4 (V2)
+
+```
+. I .
+C T C
+C T C
+```
+
+- **I** = Lingot de fer
+- **C** = Lingot de cuivre
+- **T** = TNT
+
+## Super-armes (il faut un Cœur orbital)
 
 ### Télécommande orbitale
 
@@ -238,3 +425,38 @@ I C I
 - **I** = Lingot de fer
 - **T** = Ordinateur de visée (SkyForce)
 - **C** = Cœur orbital (SkyForce)
+
+### Lanceur de balise orbitale (V2)
+
+```
+D T D
+O R O
+. E .
+```
+
+- **D** = Diamant
+- **T** = Ordinateur de visée (SkyForce)
+- **O** = Obsidienne
+- **R** = Pylône à bombes (SkyForce)
+- **E** = Oeil de l'Ender
+
+### Balise orbitale ×2 (V2)
+
+```
+. E .
+R O R
+I T I
+```
+
+- **E** = Barre de l'End
+- **R** = Torche de redstone
+- **O** = Cœur orbital (SkyForce)
+- **I** = Lingot de fer
+- **T** = Ordinateur de visée (SkyForce)
+
+## Notes d'équilibrage (V2)
+
+- Les trois biréacteurs coûtent **2 Réacteurs** (donc 4 bâtons de Blaze) contre 1 pour le Faucon, plus une pièce spéciale chacun : Module radar (Gerfaut), Renforcement de la coque (Marteau, ×3 de solidité), 4 Panneaux furtifs (Corbeau).
+- Hydre = Rhino + Module radar + un 2e distributeur ; Taureau = Tube d'obusier + Ordinateur de visée, mais une plaque de blindage de moins que le Rhino (l'artillerie tire de loin).
+- Roquettes : 12 par TNT (tirées par salves de 6, non guidées). Obus d'artillerie : 4 pour 2 TNT. Bombes à sous-munitions : 2 pour 4 TNT (le double d'une bombe normale, mais 10 explosions chacune).
+- Balise orbitale : 2 balises par **Cœur orbital** (étoile du Nether + 4 blocs de diamant + 4 cristaux de l'End). La Télécommande orbitale donne 8 frappes par cœur, mais il faut viser à pied ; la balise se largue depuis un avion et chaque frappe coûte donc 4 fois plus cher.

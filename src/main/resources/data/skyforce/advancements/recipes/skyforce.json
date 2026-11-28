@@ -19,7 +19,23 @@
       "skyforce:bomb",
       "skyforce:tank_shell",
       "skyforce:flare_cartridge",
-      "skyforce:orbital_remote"
+      "skyforce:orbital_remote",
+      "skyforce:stealth_panel",
+      "skyforce:radar_unit",
+      "skyforce:howitzer_barrel",
+      "skyforce:gerfaut",
+      "skyforce:marteau",
+      "skyforce:corbeau",
+      "skyforce:hydre",
+      "skyforce:taureau",
+      "skyforce:rocket_pod",
+      "skyforce:heavy_gun",
+      "skyforce:cluster_bomb_rack",
+      "skyforce:orbital_beacon_rack",
+      "skyforce:rocket",
+      "skyforce:cluster_bomb",
+      "skyforce:orbital_beacon",
+      "skyforce:artillery_shell"
     ]
   },
   "criteria": {

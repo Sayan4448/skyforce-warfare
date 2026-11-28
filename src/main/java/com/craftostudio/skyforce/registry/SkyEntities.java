@@ -1,7 +1,16 @@
 package com.craftostudio.skyforce.registry;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.ground.ArtilleryShellEntity;
+import com.craftostudio.skyforce.ground.HydreEntity;
 import com.craftostudio.skyforce.ground.MuleEntity;
+import com.craftostudio.skyforce.ground.TaureauEntity;
+import com.craftostudio.skyforce.jet.CorbeauEntity;
+import com.craftostudio.skyforce.jet.GerfautEntity;
+import com.craftostudio.skyforce.jet.MarteauEntity;
+import com.craftostudio.skyforce.weapon.BeaconEntity;
+import com.craftostudio.skyforce.weapon.BombletEntity;
+import com.craftostudio.skyforce.weapon.RocketEntity;
 import com.craftostudio.skyforce.ground.RhinoEntity;
 import com.craftostudio.skyforce.ground.ShellEntity;
 import com.craftostudio.skyforce.jet.FauconEntity;
@@ -43,6 +52,37 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<FlareEntity>> FLARE = ENTITIES.register("flare", () -> EntityType.Builder
             .<FlareEntity>of(FlareEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(12).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":flare"));
+    // V2 vehicles
+    public static final RegistryObject<EntityType<GerfautEntity>> GERFAUT = ENTITIES.register("gerfaut", () -> EntityType.Builder
+            .<GerfautEntity>of(GerfautEntity::new, MobCategory.MISC).sized(2.8f, 1.4f).clientTrackingRange(16).fireImmune()
+            .build(SkyForce.MOD_ID + ":gerfaut"));
+    public static final RegistryObject<EntityType<MarteauEntity>> MARTEAU = ENTITIES.register("marteau", () -> EntityType.Builder
+            .<MarteauEntity>of(MarteauEntity::new, MobCategory.MISC).sized(2.8f, 1.6f).clientTrackingRange(16).fireImmune()
+            .build(SkyForce.MOD_ID + ":marteau"));
+    public static final RegistryObject<EntityType<CorbeauEntity>> CORBEAU = ENTITIES.register("corbeau", () -> EntityType.Builder
+            .<CorbeauEntity>of(CorbeauEntity::new, MobCategory.MISC).sized(3.2f, 1.2f).clientTrackingRange(16).fireImmune()
+            .build(SkyForce.MOD_ID + ":corbeau"));
+    public static final RegistryObject<EntityType<HydreEntity>> HYDRE = ENTITIES.register("hydre", () -> EntityType.Builder
+            .<HydreEntity>of(HydreEntity::new, MobCategory.MISC).sized(3.0f, 2.0f).clientTrackingRange(12).fireImmune()
+            .build(SkyForce.MOD_ID + ":hydre"));
+    public static final RegistryObject<EntityType<TaureauEntity>> TAUREAU = ENTITIES.register("taureau", () -> EntityType.Builder
+            .<TaureauEntity>of(TaureauEntity::new, MobCategory.MISC).sized(3.0f, 2.0f).clientTrackingRange(12).fireImmune()
+            .build(SkyForce.MOD_ID + ":taureau"));
+
+    // V2 projectiles
+    public static final RegistryObject<EntityType<RocketEntity>> ROCKET = ENTITIES.register("rocket", () -> EntityType.Builder
+            .<RocketEntity>of(RocketEntity::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(16).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":rocket"));
+    public static final RegistryObject<EntityType<BombletEntity>> BOMBLET = ENTITIES.register("bomblet", () -> EntityType.Builder
+            .<BombletEntity>of(BombletEntity::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(16).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":bomblet"));
+    public static final RegistryObject<EntityType<BeaconEntity>> ORBITAL_BEACON = ENTITIES.register("orbital_beacon", () -> EntityType.Builder
+            .<BeaconEntity>of(BeaconEntity::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(16).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":orbital_beacon"));
+    public static final RegistryObject<EntityType<ArtilleryShellEntity>> ARTILLERY_SHELL = ENTITIES.register("artillery_shell", () -> EntityType.Builder
+            .<ArtilleryShellEntity>of(ArtilleryShellEntity::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(16).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":artillery_shell"));
+
     // Jet gun tracer: IA's own BULLET syncs every 10 ticks, too jumpy for 3 b/t jets.
     public static final RegistryObject<EntityType<BulletEntity>> JET_BULLET = ENTITIES.register("jet_bullet", () -> EntityType.Builder
             .<BulletEntity>of(BulletEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(10).updateInterval(2).fireImmune()

@@ -1,7 +1,12 @@
 package com.craftostudio.skyforce.registry;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.ground.HydreEntity;
 import com.craftostudio.skyforce.ground.MuleEntity;
+import com.craftostudio.skyforce.ground.TaureauEntity;
+import com.craftostudio.skyforce.jet.CorbeauEntity;
+import com.craftostudio.skyforce.jet.GerfautEntity;
+import com.craftostudio.skyforce.jet.MarteauEntity;
 import com.craftostudio.skyforce.ground.RhinoEntity;
 import com.craftostudio.skyforce.jet.FauconEntity;
 import com.craftostudio.skyforce.orbital.OrbitalRemoteItem;
@@ -55,6 +60,36 @@ public final class SkyItems {
     // Orbital super-weapon
     public static final RegistryObject<Item> ORBITAL_REMOTE = reg("orbital_remote", () -> new OrbitalRemoteItem(
             new Item.Properties().durability(8).rarity(Rarity.EPIC)));
+
+    // V2 vehicles
+    public static final RegistryObject<Item> GERFAUT = reg("gerfaut", () -> new AircraftItem(vehicle(),
+            level -> new GerfautEntity(SkyEntities.GERFAUT.get(), level)));
+    public static final RegistryObject<Item> MARTEAU = reg("marteau", () -> new AircraftItem(vehicle(),
+            level -> new MarteauEntity(SkyEntities.MARTEAU.get(), level)));
+    public static final RegistryObject<Item> CORBEAU = reg("corbeau", () -> new AircraftItem(vehicle(),
+            level -> new CorbeauEntity(SkyEntities.CORBEAU.get(), level)));
+    public static final RegistryObject<Item> HYDRE = reg("hydre", () -> new VehicleItem(vehicle(),
+            level -> new HydreEntity(SkyEntities.HYDRE.get(), level), false));
+    public static final RegistryObject<Item> TAUREAU = reg("taureau", () -> new VehicleItem(vehicle(),
+            level -> new TaureauEntity(SkyEntities.TAUREAU.get(), level), false));
+
+    // V2 weapons
+    public static final RegistryObject<Item> ROCKET_POD = reg("rocket_pod", () -> new WeaponItem(single(), WeaponMount.Type.FRONT));
+    public static final RegistryObject<Item> HEAVY_GUN = reg("heavy_gun", () -> new WeaponItem(single(), WeaponMount.Type.FRONT));
+    public static final RegistryObject<Item> CLUSTER_BOMB_RACK = reg("cluster_bomb_rack", () -> new WeaponItem(single(), WeaponMount.Type.DROP));
+    public static final RegistryObject<Item> ORBITAL_BEACON_RACK = reg("orbital_beacon_rack", () -> new WeaponItem(
+            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), WeaponMount.Type.DROP));
+
+    // V2 ammo
+    public static final RegistryObject<Item> ROCKET = reg("rocket", () -> new Item(new Item.Properties().stacksTo(32)));
+    public static final RegistryObject<Item> CLUSTER_BOMB = reg("cluster_bomb", () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> ORBITAL_BEACON = reg("orbital_beacon", () -> new Item(new Item.Properties().stacksTo(4).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> ARTILLERY_SHELL = reg("artillery_shell", () -> new Item(new Item.Properties().stacksTo(16)));
+
+    // V2 parts
+    public static final RegistryObject<Item> STEALTH_PANEL = reg("stealth_panel", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RADAR_UNIT = reg("radar_unit", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> HOWITZER_BARREL = reg("howitzer_barrel", () -> new Item(new Item.Properties()));
 
     private static Item.Properties vehicle() { return new Item.Properties().stacksTo(1); }
     private static Item.Properties single() { return new Item.Properties().stacksTo(1); }

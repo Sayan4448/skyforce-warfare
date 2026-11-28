@@ -15,7 +15,7 @@ import org.joml.Vector4f;
 import java.util.Map;
 
 /**
- * Rocket pod (FRONT, right click when selected): a ripple salvo of {@link #SALVO} unguided rockets, one every
+ * Rocket pod (FRONT, secondary fire key C when selected): a ripple salvo of {@link #SALVO} unguided rockets, one every
  * {@link #RIPPLE} ticks from the six tubes in turn, {@link #COOLDOWN} ticks between salvos. 1 skyforce:rocket = 1 rocket.
  * <p>
  * Server: a validated fire request starts the salvo; the weapon's own server tick fires the rest, and stops when the
@@ -66,12 +66,12 @@ public class RocketPod extends SkyWeapon {
     @Override
     protected Vector4f getBarrelOffset() {
         float[] t = TUBES[tube];
-        return new Vector4f(t[0], -0.25f + t[1], 0.5f, 1.0f);
+        return modelPoint(t[0], -0.25f + t[1], 0.5f);
     }
 
     @Override
     protected float getBarrelLength() {
-        return 0.3f;
+        return modelLength(0.3f);
     }
 
     @Override

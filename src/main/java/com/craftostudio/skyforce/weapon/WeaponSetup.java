@@ -25,6 +25,10 @@ public final class WeaponSetup {
             // Every weapon message, here only, in this fixed order: ids on skyforce:main follow registration order.
             NetworkHandler.registerMessage(SkyForce.MOD_ID, LockTargetMessage.class, LockTargetMessage::new);
             NetworkHandler.registerMessage(SkyForce.MOD_ID, SkyFireMessage.class, SkyFireMessage::new);
+            // V3: missile remote (c2s keys, s2c camera) and strike remote (s2c marker)
+            NetworkHandler.registerMessage(SkyForce.MOD_ID, TvMissileControlMessage.class, TvMissileControlMessage::new);
+            NetworkHandler.registerMessage(SkyForce.MOD_ID, TvMissileViewMessage.class, TvMissileViewMessage::new);
+            NetworkHandler.registerMessage(SkyForce.MOD_ID, StrikeMarkerMessage.class, StrikeMarkerMessage::new);
         });
     }
 

@@ -37,7 +37,19 @@ public final class WeaponRules {
 
     /** Server: sets the owner and remembers the gunner on a freshly built projectile. */
     public static void bind(Entity projectile, VehicleEntity vehicle, @Nullable Player gunner) {
-        if (projectile instanceof Projectile p) p.setOwner(owner(vehicle, gunner));
+        bind(projectile, owner(vehicle, gunner), gunner);
+    }
+
+    /**
+     * Server: a projectile fired by a player without a vehicle (remotes). He is its owner, except in creative: no owner
+     * then, or IA would delete every vehicle it hits. The gunner tag keeps his PvP rules either way.
+     */
+    public static void bindPlayer(Entity projectile, Player player) {
+        bind(projectile, player.getAbilities().instabuild ? null : player, player);
+    }
+
+    private static void bind(Entity projectile, @Nullable Entity owner, @Nullable Player gunner) {
+        if (projectile instanceof Projectile p) p.setOwner(owner);
         if (gunner != null) projectile.getPersistentData().putUUID(GUNNER_TAG, gunner.getUUID());
     }
 

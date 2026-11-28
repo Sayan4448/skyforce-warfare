@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Automatic cannon (FRONT, left click): one skyforce:jet_bullet tracer per {@link #getCooldown()} ticks, rate-limited on
+ * Automatic cannon (FRONT, primary fire key F): one skyforce:jet_bullet tracer per {@link #getCooldown()} ticks, rate-limited on
  * the server by a small token bucket. The long cannon_burst sound plays from the first gun of the slot only.
  */
 public abstract class GunWeapon extends SkyWeapon {

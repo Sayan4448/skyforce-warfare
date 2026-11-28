@@ -24,6 +24,12 @@ import org.joml.Vector4f;
  * direction. IA's {@link #fire} entry point (reached by any passenger with a forged FireMessage) does nothing.
  */
 public abstract class SkyWeapon extends BulletWeapon {
+    /**
+     * Mounted weapon models are drawn at this scale (V3: x1.5). Barrel geometry is written in model units and goes
+     * through {@link #modelPoint} / {@link #modelLength}, so it follows the model.
+     */
+    public static final float MODEL_SCALE = 1.5f;
+
     private long armedTick = Long.MIN_VALUE;
     private long lastServerShot = Long.MIN_VALUE / 2;
     protected int clientCooldown;
@@ -36,7 +42,7 @@ public abstract class SkyWeapon extends BulletWeapon {
     public abstract int getCooldown();
 
     /**
-     * Control group (left click, selected secondary, flares key). Not abstract, so subclasses written against the V1
+     * Control group (primary fire key, selected secondary, flares key). Not abstract, so subclasses written against the V1
      * API (ground vehicle weapons, other modules) still compile: the default {@link WeaponGroup#NONE} is never fired by
      * the skyforce air input handler. Ground vehicles keep IA's single use key and do not need a group.
      */
@@ -85,6 +91,16 @@ public abstract class SkyWeapon extends BulletWeapon {
         if (!isArmed() || clientCooldown > 0) return;
         clientCooldown = getCooldown();
         NetworkHandler.sendToServer(new SkyFireMessage(getEntity().getId(), getSlot(), index, aimDirection()));
+    }
+
+    /** A point of the weapon model (mount space, model units) scaled like the model. */
+    protected static Vector4f modelPoint(float x, float y, float z) {
+        return new Vector4f(x * MODEL_SCALE, y * MODEL_SCALE, z * MODEL_SCALE, 1.0f);
+    }
+
+    /** A length of the weapon model (model units) scaled like the model. */
+    protected static float modelLength(float length) {
+        return length * MODEL_SCALE;
     }
 
     /** Unit vector given in mount space, in world space. */

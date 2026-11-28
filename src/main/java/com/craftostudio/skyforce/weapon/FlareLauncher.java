@@ -36,7 +36,7 @@ public class FlareLauncher extends SkyWeapon {
 
     @Override
     protected Vector4f getBarrelOffset() {
-        return new Vector4f(0.0f, -0.2f, 0.0f, 1.0f);
+        return modelPoint(0.0f, -0.2f, 0.0f);
     }
 
     @Override

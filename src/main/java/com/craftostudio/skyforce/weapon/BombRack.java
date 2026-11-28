@@ -16,7 +16,7 @@ import org.joml.Vector4f;
 import java.util.Map;
 
 /**
- * Bomb rack (DROP, right click when selected). 1 skyforce:bomb = 1 drop, 0.5 s between drops.
+ * Bomb rack (DROP, secondary fire key C when selected). 1 skyforce:bomb = 1 drop, 0.5 s between drops.
  * Base of every dropped store: subclasses change the ammo, the cooldown and the entity released.
  */
 public class BombRack extends SkyWeapon {
@@ -59,7 +59,7 @@ public class BombRack extends SkyWeapon {
 
     @Override
     protected Vector4f getBarrelOffset() {
-        return new Vector4f(0.0f, -0.6f, 0.0f, 1.0f);
+        return modelPoint(0.0f, -0.6f, 0.0f);
     }
 
     @Override

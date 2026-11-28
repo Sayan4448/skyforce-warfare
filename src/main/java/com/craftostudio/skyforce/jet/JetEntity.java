@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -38,11 +39,18 @@ import java.util.List;
  * automatic gear, bank, control surfaces, nozzle effects.
  * Per-jet tuning comes from {@link #getJetType()} plus the jet's data/skyforce/aircraft/&lt;id&gt;.json.
  * Speeds are in blocks per tick (b/t): 1 b/t = 20 m/s = 72 km/h.
- * Flight is simulated on the pilot's client (IA design); the afterburner flag is the only extra synced state.
- * Gear, canopy, control surfaces and bank are derived on every side from synced data (position, rotation, passengers).
+ * Flight is simulated on the pilot's client (IA design); the afterburner flag and (V4) the bank are the extra synced
+ * state. Gear, canopy and control surfaces are derived on every side from synced data (position, rotation, passengers).
+ * <p>
+ * V4: no pitch limit. Holding S flies a full loop, double-tapping Q/D flies an aileron roll. The attitude is stored
+ * canonically ({@link Attitude}: |pitch| <= 90, what the server accepts); past the vertical the jet switches Euler
+ * triple ({@link #flipFamily}) with its start-of-tick values and its riders, so nothing that interpolates ever jumps.
+ * The camera of the local rider is built every frame by jet.client.CockpitCamera ({@link CockpitView}).
  */
-public abstract class JetEntity extends AirplaneEntity implements Stealthy {
+public abstract class JetEntity extends AirplaneEntity implements Stealthy, CockpitView {
     private static final EntityDataAccessor<Boolean> AFTERBURNER = SynchedEntityData.defineId(JetEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Bank (roll, degrees, canonical triple) of the side that flies the jet: the pilot's client, or the server. */
+    private static final EntityDataAccessor<Float> BANK = SynchedEntityData.defineId(JetEntity.class, EntityDataSerializers.FLOAT);
     private static final float DEG = Mth.DEG_TO_RAD;
 
     // Ground probe straight down: the gear logic needs a few blocks over its retract height, the pilot's HUD up to HUD_PROBE
@@ -53,8 +61,29 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     // Keyboard flight controller
     /** Keyboard pitch rate = JSON pitchSpeed times this (the full IA rate made one key tap worth ~10°). */
     private static final float KEYBOARD_PITCH_SCALE = 0.7f;
-    /** No loops in keyboard mode: the attitude stays readable and the chase camera never flips. */
-    private static final float PITCH_LIMIT = 80.0f;
+    /**
+     * V4 loops: a pitch key held longer than {@link #SUSTAINED_PULL_TICKS} raises the rate to this share of pitchSpeed
+     * over {@link #SUSTAINED_RAMP_TICKS}. Taps and short holds keep the V3 feel; a held S loops the Faucon in ~5 s
+     * (~70 blocks high, never below 1.4 b/t; simulated). There is no pitch limit any more.
+     */
+    private static final float SUSTAINED_PITCH_SCALE = 1.1f;
+    private static final int SUSTAINED_PULL_TICKS = 20;
+    private static final int SUSTAINED_RAMP_TICKS = 20;
+    /**
+     * The keyboard controller works in the Euler triple whose bank is within ±90° (the pilot's head up): S always pulls
+     * toward the head, through the vertical and over the top. The triple switches at |bank| = 90° ± this.
+     */
+    private static final float FRAME_HYSTERESIS = 10.0f;
+    /** A second press of Q or D within this many ticks of the first flies a full aileron roll that way. */
+    private static final int DOUBLE_TAP_TICKS = 7;
+    /** Aileron roll rate (degrees per tick): 360° in one second. */
+    private static final float AILERON_ROLL_RATE = 18.0f;
+    /** Mouse mode steers toward the view, whose pitch stops at ±90: it never loops. */
+    private static final float ARCADE_PITCH_LIMIT = 89.0f;
+    /** The pilot's client sends its bank once it moved by this much (degrees). */
+    private static final float BANK_SYNC_STEP = 0.5f;
+    /** Server: bank messages accepted per jet and per tick (the pilot sends at most one). */
+    private static final int BANK_MESSAGES_PER_TICK = 3;
     /** Nose-up rate during the take-off rotation, degrees per tick. */
     private static final float ROTATE_RATE = 2.0f;
     /** Ticks after lift-off during which the rotation continues up to rotatePitch when no pitch key is held. */
@@ -98,6 +127,21 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     private boolean pushHeldSinceGround;                // Z held through the take-off: ignored in the air until released
     private int rotationTicks;                          // the take-off rotation goes on just after lift-off
     private boolean ownCollisionDamage;                 // inside move(): hides IA's built-in collision damage
+    // V4 loops and rolls (controlling side only)
+    private boolean invertedFrame;                      // the controller flies the other Euler triple (bank past ±90)
+    private boolean uprighting;                         // rolling back upright after inverted flight: no turn yet
+    private int pullTicks;                              // ticks the current pitch key has been held
+    private float pullSign;
+    private float prevRollInput;
+    private int lastTapTick = -100;
+    private float lastTapSign;
+    private float aileronRoll;                          // degrees of aileron roll left to fly, signed (+ = to the right)
+    // V4 bank sync
+    private float sentBank = Float.NaN;                 // pilot's client: last bank sent
+    private int sentBankTick;
+    private long bankStamp;                             // server: rate limit of the bank messages
+    private int bankCount;
+    private boolean remoteFlipped;                      // remote clients: interpolating the other triple of the synced attitude
 
     protected JetEntity(EntityType<? extends AircraftEntity> type, Level level) {
         super(type, level, true);
@@ -113,6 +157,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(AFTERBURNER, false);
+        entityData.define(BANK, 0.0f);
     }
 
     @Override
@@ -201,6 +246,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         super.updateController();  // AirplaneEntity: throttle and thrust (+ IA's direct yaw/pitch, undone below in the air)
         if (!isVehicle()) {
             flightController = false;
+            canonicalize();
             return;
         }
         JetType t = getJetType();
@@ -221,6 +267,13 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
             flyKeyboard(t);
         } else {
             pitchRate = 0.0f;
+            pullTicks = 0;
+            aileronRoll = 0.0f;
+            invertedFrame = false;
+            uprighting = false;
+            if (isLocalArcade()) {
+                setXRot(Mth.clamp(getXRot(), -ARCADE_PITCH_LIMIT, ARCADE_PITCH_LIMIT));
+            }
         }
 
         if (onGround()) {
@@ -233,40 +286,158 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         }
 
         double speed = getDeltaMovement().length();
+        // Canonical pitch here (flyKeyboard ends canonical): +xRot is nose down toward the ground whatever the bank,
+        // so at the top of a slow loop the stall drop pulls the nose on through the loop.
         if (!onGround() && !wasTouchingWater && speed < t.stallSpeed && getXRot() < 60.0f) {
             setXRot(getXRot() + (float) (1.0 - speed / t.stallSpeed) * t.stallPitchDown);  // +xRot = nose down
         }
         if (speed > t.maxSpeed) {
             setDeltaMovement(getDeltaMovement().scale(t.maxSpeed / speed));
         }
+        canonicalize();
     }
 
     /**
-     * Keyboard flight (V3): Q/D bank toward a target bank and the wings level out again when released; the bank turns
-     * the nose (coordinated turn, full bank = the JSON yaw speed); Z/S command a pitch rate that builds up and settles
-     * smoothly; with no key the jet holds its attitude.
+     * Keyboard flight (V3, V4 loops): Q/D bank toward a target bank and the wings level out again when released; the
+     * bank turns the nose (coordinated turn, full bank = the JSON yaw speed); Z/S command a pitch rate that builds up
+     * and settles smoothly, with no limit (a held S flies a loop); with no key the jet holds its attitude.
+     * <p>
+     * It flies the Euler triple whose bank is within ±90° (the "working frame", the pilot's head up): pitch then always
+     * means toward the head or the feet, and the frame stays continuous through a loop while the canonical triple
+     * flips at the vertical. Wings-level while a pitch key is held means level in that frame (along the loop), so the
+     * auto-level never fights a loop. Inverted with no pitch key, the jet rolls back upright the short way (Q/D roll
+     * it their way meanwhile). A double tap of Q/D flies a full aileron roll.
      */
     private void flyKeyboard(JetType t) {
         float maxBank = Mth.clamp(getProperties().get(VehicleStat.ROLL_FACTOR), 10.0f, 85.0f);
-        float targetBank = -rollInput * maxBank * (1.0f - inWaterLevel);  // IA roll convention: negative = left wing down
-        roll += Mth.clamp((targetBank - roll) * t.rollResponse, -t.rollRate, t.rollRate);
-        setYRot(getYRot() + getProperties().get(VehicleStat.YAW_SPEED) * Mth.sin(roll * DEG) / Mth.sin(maxBank * DEG));
-
         float pitchIn = pushHeldSinceGround ? 0.0f : pitchInput;
-        float targetRate = pitchIn * getProperties().get(VehicleStat.PITCH_SPEED) * KEYBOARD_PITCH_SCALE;
+        boolean pulling = pitchIn != 0.0f;
+        pullTicks = pulling && pitchIn == pullSign ? pullTicks + 1 : pulling ? 1 : 0;
+        pullSign = pitchIn;
+
+        invertedFrame = Math.abs(Mth.wrapDegrees(roll)) > 90.0f + (invertedFrame ? -FRAME_HYSTERESIS : FRAME_HYSTERESIS);
+        if (invertedFrame) {
+            flipFamily();  // bank now within about ±100°
+        }
+        boolean recovering = invertedFrame && !pulling;  // upside down, nothing pulled: roll back upright
+        if (recovering) {
+            uprighting = true;
+        } else if (pulling || Math.abs(roll) <= maxBank) {
+            uprighting = false;  // back within a normal bank (or pulling again): turns as usual
+        }
+
+        // Roll
+        boolean aileron = aileronRoll != 0.0f;
+        float rollDelta;
+        if (aileron) {
+            rollDelta = Math.copySign(Math.min(AILERON_ROLL_RATE, Math.abs(aileronRoll)), aileronRoll);
+            aileronRoll -= rollDelta;
+        } else if (recovering) {
+            // The canonical bank is past ±90°: the upright target only takes over once the frame switches back.
+            float side = rollInput != 0.0f ? -Math.signum(rollInput) : roll >= 0.0f ? 1.0f : -1.0f;
+            rollDelta = side * t.rollRate;
+        } else {
+            float targetBank = -rollInput * maxBank * (1.0f - inWaterLevel);  // IA roll convention: negative = left wing down
+            rollDelta = Mth.clamp((targetBank - roll) * t.rollResponse, -t.rollRate, t.rollRate);
+        }
+        roll += rollDelta;
+
+        // Coordinated turn, fading out near the vertical and reversing past it (lift points the other way over the top).
+        // None during an aileron roll (it would wobble the heading) or while rolling back upright, until the bank is
+        // back within the normal maximum (else the roll-out would swing the heading by ~35°).
+        if (!aileron && !uprighting) {
+            float overTheTop = Mth.clamp(3.0f * Mth.cos(getXRot() * DEG), -1.0f, 1.0f);
+            setYRot(getYRot() + getProperties().get(VehicleStat.YAW_SPEED) * Mth.sin(roll * DEG) / Mth.sin(maxBank * DEG) * overTheTop);
+        }
+
+        // Pitch: rate-based, a sustained pull tightens up for loops
+        float scale = KEYBOARD_PITCH_SCALE;
+        if (pullTicks > SUSTAINED_PULL_TICKS) {
+            float ramp = Math.min(1.0f, (pullTicks - SUSTAINED_PULL_TICKS) / (float) SUSTAINED_RAMP_TICKS);
+            scale = Mth.lerp(ramp, KEYBOARD_PITCH_SCALE, SUSTAINED_PITCH_SCALE);
+        }
+        float targetRate = pitchIn * getProperties().get(VehicleStat.PITCH_SPEED) * scale;
         pitchRate += (targetRate - pitchRate) * (Math.abs(targetRate) > Math.abs(pitchRate) ? t.pitchResponse : t.pitchRelease);
         float pitch = getXRot() + pitchRate;
+        boolean stabilize = false;
         if (rotationTicks > 0) {
             rotationTicks--;
-            if (pitchIn == 0.0f && pitch > -t.rotatePitch) {
+            if (pitchIn == 0.0f && pitch > -t.rotatePitch && !invertedFrame) {
                 // finish the rotation: climb out at rotatePitch. A nose the pilot already raised higher (S held after
                 // lift-off) is left alone: clamping it back would snap the jet and the view down in one tick.
                 pitch = Math.max(pitch - ROTATE_RATE, -t.rotatePitch);
             }
-        } else if (pitchIn == 0.0f) {
-            pitch *= 1.0f - getProperties().getAdditive(VehicleStat.STABILIZER);  // gyroscope upgrade still levels the nose
+        } else {
+            stabilize = pitchIn == 0.0f;
         }
-        setXRot(Mth.clamp(pitch, -PITCH_LIMIT, PITCH_LIMIT));
+        setXRot(pitch);  // IA keeps it in [-180, 180)
+        canonicalize();
+        if (stabilize) {
+            // gyroscope upgrade still levels the nose, toward the horizon whatever the bank (canonical pitch)
+            setXRot(getXRot() * (1.0f - getProperties().getAdditive(VehicleStat.STABILIZER)));
+        }
+    }
+
+    /**
+     * Back to the canonical triple (|pitch| <= 90, the one the server accepts) once the nose went past the vertical;
+     * roll kept in [-180, 180) and yaw within a few turns, each with its start-of-tick value, so interpolation is
+     * untouched.
+     */
+    private void canonicalize() {
+        if (Math.abs(Mth.wrapDegrees(getXRot())) > 90.0f) {
+            flipFamily();
+        }
+        normalizeRoll();
+        if (Math.abs(getYRot()) > 3600.0f) {
+            float shift = 360.0f * Math.round(getYRot() / 360.0f);
+            setYRot(getYRot() - shift);
+            yRotO -= shift;
+            if (!Float.isNaN(bankYaw)) {
+                bankYaw -= shift;
+            }
+        }
+    }
+
+    /**
+     * Switches to the other Euler triple of the same attitude, (yaw + 180, 180 - pitch, roll + 180). The start-of-tick
+     * values (yRotO, xRotO, prevRoll) move to that triple too, so the renderer's and the camera's plain lerps stay
+     * continuous, and the riders' yaw turns with the jet's, so a rider keeps looking the same way relative to the
+     * cockpit (CockpitView convention). The half turn is taken toward yaw 0: inverted flight flips there and back
+     * every tick, and that keeps every yaw (the riders' too) from creeping up by 360° each time.
+     */
+    private void flipFamily() {
+        float turn = getYRot() > 0.0f ? -180.0f : 180.0f;
+        float pitch = Attitude.flipPitch(getXRot());
+        float oldPitch = Attitude.flipPitch(xRotO);
+        setYRot(getYRot() + turn);
+        yRotO += turn;
+        setXRot(pitch);
+        xRotO = pitch + Mth.wrapDegrees(oldPitch - pitch);
+        roll += 180.0f;
+        prevRoll += 180.0f;
+        normalizeRoll();
+        if (!Float.isNaN(bankYaw)) {
+            bankYaw += turn;
+        }
+        for (Entity passenger : getPassengers()) {
+            passenger.setYRot(passenger.getYRot() + turn);
+            passenger.yRotO += turn;
+            passenger.setYHeadRot(passenger.getYHeadRot() + turn);
+            if (passenger instanceof LivingEntity living) {
+                living.yBodyRot += turn;
+                living.yBodyRotO += turn;
+                living.yHeadRotO += turn;
+            }
+        }
+    }
+
+    /** Roll into [-180, 180) with prevRoll along (the per-tick roll change is unchanged). */
+    private void normalizeRoll() {
+        float wrapped = Mth.wrapDegrees(roll);
+        if (wrapped != roll) {
+            prevRoll += wrapped - roll;
+            roll = wrapped;
+        }
     }
 
     /**
@@ -297,9 +468,12 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     }
 
     /**
-     * Called by AircraftEntity.tick (before the physics) with the input-based roll. The keyboard controller sets the
-     * bank itself; everywhere else (server, other players, arcade, ground) the bank comes from the real yaw rate, the
-     * inverse of the controller's coordinated turn, so everybody sees the pilot's bank.
+     * Called by AircraftEntity.tick (before the physics) with the input-based roll.
+     * - Flying side (the pilot's client, or the server for an unmanned jet): the keyboard controller sets the bank
+     *   itself; mouse mode and the runway use the V3 rules (bank from the real yaw rate, IA's roll * 0.9 on the ground).
+     * - Every other side follows the flying side's synced bank (V4): with loops and inverted flight the bank can no
+     *   longer be derived from the turn rate. The server takes it as is; remote clients ease toward it at the pace of
+     *   IA's position and rotation interpolation, so roll, yaw and pitch stay in step.
      */
     @Override
     public void setZRot(float rot) {
@@ -307,18 +481,72 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         // This is the yaw change since the previous tick's call, the same on every side.
         float yawRate = Float.isNaN(bankYaw) ? 0.0f : Mth.wrapDegrees(getYRot() - bankYaw);
         bankYaw = getYRot();
-        if (flightController && isControlledByLocalInstance()) {
+        if (!isControlledByLocalInstance()) {
+            float target = entityData.get(BANK) + (remoteFlipped ? 180.0f : 0.0f);
+            float share = !level().isClientSide ? 1.0f : interpolationSteps > 0 ? 1.0f / interpolationSteps : 0.5f;
+            super.setZRot(prevRoll + Mth.wrapDegrees(target - prevRoll) * share);
+            normalizeRoll();
+            return;
+        }
+        if (flightController) {
             return;  // keep the controller's bank (updateController sets it this tick)
         }
         if (onGround()) {
             super.setZRot(rot);  // IA: roll * 0.9, wings level out on the runway
+            normalizeRoll();
             return;
         }
         float yawSpeed = Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED));
         float maxBank = Mth.clamp(getProperties().get(VehicleStat.ROLL_FACTOR), 10.0f, 85.0f);
         float ratio = Mth.clamp(yawRate / yawSpeed, -1.0f, 1.0f) * Mth.sin(maxBank * DEG);
         float target = (float) Math.toDegrees(Math.asin(ratio)) * (1.0f - inWaterLevel);
-        super.setZRot(Mth.lerp(getJetType().bankSmoothing, roll, target));
+        super.setZRot(roll + Mth.wrapDegrees(target - roll) * getJetType().bankSmoothing);
+        normalizeRoll();
+    }
+
+    /** Server: the pilot's bank (JetAttitudeMessage, already validated: sender = this jet's pilot, finite value). */
+    void receiveBank(float bank) {
+        long now = level().getGameTime();
+        if (now != bankStamp) {
+            bankStamp = now;
+            bankCount = 0;
+        }
+        if (++bankCount <= BANK_MESSAGES_PER_TICK) {
+            entityData.set(BANK, Mth.wrapDegrees(bank));
+        }
+    }
+
+    /** Pilot's client, after the tick: send the bank once it moved (and after a while even if it barely did). */
+    private void syncBank() {
+        float bank = roll;
+        boolean moved = Float.isNaN(sentBank) || Math.abs(Mth.wrapDegrees(bank - sentBank)) >= BANK_SYNC_STEP;
+        if (moved || (bank != sentBank && tickCount - sentBankTick >= 20)) {
+            sentBank = bank;
+            sentBankTick = tickCount;
+            NetworkHandler.sendToServer(new JetAttitudeMessage(bank));
+        }
+    }
+
+    /**
+     * Remote clients: IA interpolates yaw and pitch toward each packet. Past the vertical the pilot sends the other
+     * Euler triple of nearly the same attitude (yaw + 180, mirrored pitch): aim at whichever triple is closer to the
+     * current one, so the jet keeps flying over the top instead of spinning half a turn around; the synced bank gets
+     * the same half turn (see setZRot).
+     */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean interpolate) {
+        super.lerpTo(x, y, z, yaw, pitch, steps, interpolate);
+        float bank = entityData.get(BANK);
+        float flipped = Attitude.flipPitch(pitch);
+        float direct = Math.abs(Mth.wrapDegrees(yaw - getYRot())) + Math.abs(Mth.wrapDegrees(pitch - getXRot()))
+                + Math.abs(Mth.wrapDegrees(bank - roll));
+        float other = Math.abs(Mth.wrapDegrees(yaw + 180.0f - getYRot())) + Math.abs(Mth.wrapDegrees(flipped - getXRot()))
+                + Math.abs(Mth.wrapDegrees(bank + 180.0f - roll));
+        remoteFlipped = other < direct;
+        if (remoteFlipped) {
+            serverYRot = yaw + 180.0f;
+            serverXRot = flipped;
+        }
     }
 
     // --- Controls and camera (guide §9.2) -------------------------------------------------------
@@ -336,11 +564,27 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     @Override
     public void setInputs(float x, float y, float z) {
         // Raw keys for the keyboard controller and the runway helpers (only the local pilot passes non-zero values)
+        if (x != 0.0f && prevRollInput == 0.0f) {
+            // A fresh Q/D press: the second one within DOUBLE_TAP_TICKS flies an aileron roll that way (airborne,
+            // keyboard mode). The opposite key cancels a roll in progress.
+            float sign = Math.signum(x);
+            if (aileronRoll != 0.0f && Math.signum(aileronRoll) == sign) {
+                aileronRoll = 0.0f;  // a roll to the left is negative while Q is +1: same sign = the other key
+            } else if (sign == lastTapSign && tickCount - lastTapTick <= DOUBLE_TAP_TICKS && !onGround() && !isLocalArcade()) {
+                aileronRoll = -sign * 360.0f;
+                lastTapTick = -100;
+            } else {
+                lastTapTick = tickCount;
+                lastTapSign = sign;
+            }
+        }
+        prevRollInput = x;
         rollInput = x;
         pitchInput = z;
         if (isLocalArcade() && getControllingPassenger() instanceof Player pilot) {
             JetType t = getJetType();
             // Steer toward the pilot's view. A pressed key still wins on its axis (W/S taxi, A/D turn in place).
+            // In mouse mode the player's rotation is the world aim (CockpitCamera converts it when V is pressed).
             if (x == 0.0f) {
                 float yawError = Mth.wrapDegrees(pilot.getYRot() - getYRot());
                 float steer = onGround() ? (float) Mth.clamp(getDeltaMovement().length() / 0.3, 0.0, 1.0) : 1.0f;
@@ -366,26 +610,50 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     public void copyEntityData(Entity entity) {
         if (entity == getControllingPassenger() && isLocalPilot()) {
             entity.setYBodyRot(getYRot());  // free look: no ±105° clamp for the local pilot
+        } else if (level().isClientSide && remoteFlipped && !isControlledByLocalInstance()) {
+            // A remote rider's yaw is relative to the canonical attitude, and this client flies the other triple
+            // (yaw + 180): turn the head back by that half turn instead of letting IA clamp it sideways.
+            entity.setYBodyRot(getYRot());
+            float relative = Mth.clamp(Mth.wrapDegrees(entity.getYRot() - getYRot() + 180.0f), -105.0f, 105.0f);
+            entity.setYHeadRot(getYRot() + relative);
         } else {
             super.copyEntityData(entity);
         }
     }
 
+    @Override
+    public boolean cockpitFollows(Entity rider) {
+        return !(ControlMode.mouseAim && rider == getControllingPassenger());  // mouse mode: the view is the world aim
+    }
+
     /**
-     * Keyboard mode chase camera: the local pilot's view turns and pitches with the jet (IA's adaptPlayerRotation is
-     * off, so there is no camera roll), and the mouse looks around freely on top of it. Runs during the passenger's
-     * tick, after the jet's: yRotO/xRotO are this tick's start values, and the player's own old rotation was saved just
-     * before, so the view interpolates smoothly.
+     * Keyboard flight: the local pilot's look is relative to the cockpit (CockpitView), so its yaw turns with the
+     * jet's; its pitch is the head's own and the camera adds the jet's attitude every frame (jet.client.CockpitCamera).
+     * V3 wrote the jet's pitch change into the player's pitch here, once per tick, clamped to ±90: LocalPlayer's
+     * getViewXRot(partialTick) is not interpolated, so the view pitched in 20 Hz steps (the dive stutter).
+     * Runs during the passenger's tick, after the jet's: yRotO is this tick's start value and the player's own old
+     * yaw was saved just before, so the yaw interpolates like the jet's.
      */
     @Override
     public void positionRider(Entity passenger, Entity.MoveFunction positionUpdater) {
         super.positionRider(passenger, positionUpdater);
-        if (!ControlMode.mouseAim && hasPassenger(passenger) && passenger == getControllingPassenger() && isLocalPilot()) {
+        if (hasPassenger(passenger) && passenger == getControllingPassenger() && isLocalPilot() && cockpitFollows(passenger)) {
             float yaw = Mth.wrapDegrees(getYRot() - yRotO);
             passenger.setYRot(passenger.getYRot() + yaw);
             passenger.setYHeadRot(passenger.getYHeadRot() + yaw);
-            passenger.setXRot(Mth.clamp(passenger.getXRot() + Mth.wrapDegrees(getXRot() - xRotO), -90.0f, 90.0f));
         }
+    }
+
+    /** No pitch for IA's camera hook while CockpitCamera sets up this jet's camera (CockpitView.Window). */
+    @Override
+    public float getViewXRot(float partialTick) {
+        return CockpitView.Window.isOpenFor(this) ? 0.0f : super.getViewXRot(partialTick);
+    }
+
+    /** No roll for IA's camera hook while CockpitCamera sets up this jet's camera (CockpitView.Window). */
+    @Override
+    public float getRoll(float tickDelta) {
+        return CockpitView.Window.isOpenFor(this) ? 0.0f : super.getRoll(tickDelta);
     }
 
     // --- Collision damage (V3) ---------------------------------------------------------------
@@ -453,12 +721,26 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
     public void tick() {
         boolean client = level().isClientSide;
         if (client) {
-            adaptPlayerRotation = !isLocalPilot();  // the pilot's camera never rolls; keyboard mode follows the nose itself
+            adaptPlayerRotation = !isLocalPilot();  // CockpitCamera builds the pilot's view; positionRider turns its yaw
+            if (!isControlledByLocalInstance() && interpolationSteps > 0) {
+                // IA wraps the current pitch at ±180 (inverted flight) but not its target: keep the target on the near side
+                serverXRot = getXRot() + Mth.wrapDegrees((float) serverXRot - getXRot());
+            }
         }
 
         super.tick();
 
+        if (!client && !(getControllingPassenger() instanceof Player)
+                && Math.abs(Mth.wrapDegrees(entityData.get(BANK) - roll)) > 0.05f) {
+            entityData.set(BANK, roll);  // the server flies an unmanned jet: everyone follows its bank
+        }
         if (client) {
+            Attitude.keepYawContinuous(this);
+            if (isLocalPilot() && isControlledByLocalInstance()) {
+                syncBank();
+            } else {
+                sentBank = Float.NaN;  // a new pilot sends again from the start
+            }
             tickVisuals();
             boolean afterburner = isAfterburnerActive();
             if (afterburner && !wasAfterburner) {

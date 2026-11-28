@@ -13,7 +13,10 @@ public final class JetSetup {
 
     @SubscribeEvent
     public static void commonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> NetworkHandler.registerMessage(CHANNEL, AfterburnerMessage.class, AfterburnerMessage::new));
+        event.enqueueWork(() -> {
+            NetworkHandler.registerMessage(CHANNEL, AfterburnerMessage.class, AfterburnerMessage::new);
+            NetworkHandler.registerMessage(CHANNEL, JetAttitudeMessage.class, JetAttitudeMessage::new);  // V4: synced bank
+        });
     }
 
     private JetSetup() {}

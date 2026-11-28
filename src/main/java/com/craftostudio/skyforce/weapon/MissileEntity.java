@@ -34,9 +34,16 @@ public class MissileEntity extends BulletEntity {
     private static final double PROXIMITY = 2.0;
     private static final double DECOY_RANGE = 20.0;
     private static final float DECOY_CHANCE = 0.55f;    // per flare seen ahead
+    private static final double MAX_TARGET_SPEED = 8.0; // blocks/tick; a bigger jump is a teleport, not motion
 
     public final FlightDir flight = new FlightDir();
     private final IntOpenHashSet seenFlares = new IntOpenHashSet();
+
+    // Target velocity measured from our own samples of its position, the same way on both sides. Vanilla xo/yo/zo
+    // cannot be used: on the server a client-driven vehicle or a player is moved between ticks, so xo == position.
+    private int leadTargetId = -1;
+    @Nullable private Vec3 leadLast;
+    private Vec3 leadVelocity = Vec3.ZERO;
 
     public MissileEntity(EntityType<? extends MissileEntity> type, Level level) {
         super(type, level);
@@ -110,12 +117,14 @@ public class MissileEntity extends BulletEntity {
         if (speed < 1.0e-3) return; // client copy before its first motion packet
         Vec3 dir = velocity.scale(1.0 / speed);
 
-        Entity target = tickCount >= ARM_TICKS ? getTarget() : null;
+        Entity tracked = getTarget();
+        trackTarget(tracked);
+        Entity target = tickCount >= ARM_TICKS ? tracked : null;
         if (target != null) {
             // Lead pursuit: aim where the target will be when we get there.
             Vec3 aim = Targeting.center(target);
             double eta = Math.min(aim.distanceTo(position()) / Math.max(speed, 0.5), 30.0);
-            aim = aim.add(target.position().subtract(target.xo, target.yo, target.zo).scale(eta));
+            aim = aim.add(leadVelocity.scale(eta));
             Vec3 want = aim.subtract(position());
             if (want.lengthSqr() > 1.0e-6) {
                 want = want.normalize();
@@ -131,6 +140,25 @@ public class MissileEntity extends BulletEntity {
         }
         speed = speed < MAX_SPEED ? Math.min(MAX_SPEED, speed + ACCEL) : Math.max(MAX_SPEED, speed - ACCEL);
         setDeltaMovement(dir.scale(speed));
+    }
+
+    /** Samples the target once per tick and smooths its velocity; resets when the target changes. */
+    private void trackTarget(@Nullable Entity target) {
+        if (target == null) {
+            leadTargetId = -1;
+            leadLast = null;
+            leadVelocity = Vec3.ZERO;
+            return;
+        }
+        Vec3 c = Targeting.center(target);
+        if (target.getId() != leadTargetId || leadLast == null) {
+            leadTargetId = target.getId();
+            leadVelocity = Vec3.ZERO;
+        } else {
+            Vec3 step = c.subtract(leadLast);
+            leadVelocity = step.lengthSqr() > MAX_TARGET_SPEED * MAX_TARGET_SPEED ? Vec3.ZERO : leadVelocity.lerp(step, 0.5);
+        }
+        leadLast = c;
     }
 
     /** Server: each flare ahead of the missile gets one chance to steal it. */

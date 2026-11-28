@@ -3,10 +3,12 @@ package com.craftostudio.skyforce.weapon;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -53,9 +55,9 @@ public class BombRack extends SkyWeapon {
     }
 
     @Override
-    public void fire(Vector3f direction) {
+    public void serverFire(ServerPlayer gunner, @Nullable Vector3f direction) {
         if (getEntity().onGround() || !serverReady() || !spentAmmo(AMMO, 1)) return;
-        spawn(aimDirection(), 1, false, getSound(), 1.0f); // the client direction is not needed
+        spawn(gunner, aimDirection(), 1, false, getSound(), 1.0f); // the client direction is not needed
     }
 
     @Override
@@ -63,7 +65,6 @@ public class BombRack extends SkyWeapon {
         BombEntity bomb = SkyEntities.BOMB.get().create(shooter.level());
         if (bomb == null) return null;
         bomb.setPos(position.x(), position.y(), position.z());
-        bomb.setOwner(shooter);
         bomb.setDeltaMovement(direction.x() * 0.1, direction.y() * 0.1, direction.z() * 0.1); // + vehicle speed
         return bomb;
     }

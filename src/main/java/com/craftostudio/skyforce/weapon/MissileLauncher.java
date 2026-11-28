@@ -4,9 +4,11 @@ import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -18,6 +20,8 @@ public class MissileLauncher extends SkyWeapon {
     public static final int COOLDOWN = 30; // 1.5 s
     private static final float LAUNCH_SPEED = 1.6f;
     private static final float DAMAGE = 8.0f;
+
+    @Nullable private Entity launchTarget; // server, only during serverFire
 
     public MissileLauncher(VehicleEntity entity, ItemStack stack, WeaponMount mount, int slot) {
         super(entity, stack, mount, slot);
@@ -44,9 +48,15 @@ public class MissileLauncher extends SkyWeapon {
     }
 
     @Override
-    public void fire(Vector3f direction) {
+    public void serverFire(ServerPlayer gunner, @Nullable Vector3f direction) {
         if (!serverReady() || !spentAmmo(AMMO, 1)) return;
-        spawn(trusted(direction, aimDirection(), 20.0f), 1, true, getSound(), 2.0f);
+        Vector3f dir = trusted(direction, aimDirection(), 20.0f);
+        launchTarget = Targeting.lockedTarget(getEntity(), dir, gunner); // null = flies straight
+        try {
+            spawn(gunner, dir, 1, true, getSound(), 2.0f);
+        } finally {
+            launchTarget = null;
+        }
     }
 
     @Override
@@ -54,10 +64,9 @@ public class MissileLauncher extends SkyWeapon {
         MissileEntity missile = SkyEntities.MISSILE.get().create(shooter.level());
         if (missile == null) return null;
         missile.setPos(position.x(), position.y(), position.z());
-        missile.setOwner(shooter); // the vehicle
         missile.setDamage(DAMAGE);
         missile.shoot(direction.x(), direction.y(), direction.z(), LAUNCH_SPEED, 0.0f);
-        missile.setTarget(Targeting.lockedTarget(getEntity(), direction)); // null = flies straight
+        missile.setTarget(launchTarget);
         return missile;
     }
 }

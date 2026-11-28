@@ -24,18 +24,23 @@ public final class Targeting {
     public static final double LOCK_CONE_DEGREES = 12.0;
 
     private static final int LOCK_TIMEOUT = 40; // the pilot's client refreshes its lock every 20 ticks
+    private static final int SIGHT_GRACE = 20;  // a locked target may hide behind terrain this long
 
-    private record Lock(int targetId, UUID player, long time) {}
+    /** time = last refresh by the pilot's client, seen = last time the server saw the target. */
+    private record Lock(int targetId, UUID player, long time, long seen) {}
 
     // Server thread only. Weak keys: unloaded vehicles drop their lock.
     private static final Map<Entity, Lock> LOCKS = new WeakHashMap<>();
 
-    /** Mobs, players and vehicles; never the shooter's own vehicle or crew. Riders are targeted through their vehicle. */
-    public static boolean isTargetable(Entity shooterVehicle, Entity e) {
+    /**
+     * Mobs, players and vehicles; never the shooter's own vehicle or crew. Riders are targeted through their vehicle.
+     * Players the shooter may not harm (server PvP off, same team), and vehicles carrying them, are not targets.
+     */
+    public static boolean isTargetable(Entity shooterVehicle, Entity e, Player shooter) {
         if (!e.isAlive() || e.isSpectator() || e instanceof ArmorStand) return false;
         if (e.getRootVehicle() == shooterVehicle.getRootVehicle()) return false;
-        if (e instanceof VehicleEntity) return true;
-        return e instanceof LivingEntity && !(e.getVehicle() instanceof VehicleEntity);
+        if (!(e instanceof VehicleEntity) && !(e instanceof LivingEntity && !(e.getVehicle() instanceof VehicleEntity))) return false;
+        return WeaponRules.mayHarm(shooter, e);
     }
 
     public static Vec3 center(Entity e) {
@@ -68,29 +73,39 @@ public final class Targeting {
 
     // ---- server lock store ----
 
+    /** The caller has checked that the target is valid and in sight. */
     public static void setLock(Entity vehicle, Player player, int targetId) {
-        LOCKS.put(vehicle, new Lock(targetId, player.getUUID(), vehicle.level().getGameTime()));
+        long now = vehicle.level().getGameTime();
+        LOCKS.put(vehicle, new Lock(targetId, player.getUUID(), now, now));
     }
 
     public static void clearLock(Entity vehicle) {
         LOCKS.remove(vehicle);
     }
 
-    /** Server: the locked target to give a new missile, re-validated (still aboard, alive, roughly ahead). */
+    /**
+     * Server: the locked target to give a new missile fired by this gunner, re-validated (his own lock, fresh, still
+     * aboard, target valid, roughly ahead, in sight now or a moment ago).
+     */
     @Nullable
-    public static Entity lockedTarget(VehicleEntity vehicle, Vector3f launchDirection) {
+    public static Entity lockedTarget(VehicleEntity vehicle, Vector3f launchDirection, Player gunner) {
         Lock lock = LOCKS.get(vehicle);
-        if (lock == null) return null;
-        boolean ownerAboard = vehicle.getPassengers().stream().anyMatch(p -> p.getUUID().equals(lock.player()));
+        if (lock == null || !lock.player().equals(gunner.getUUID())) return null;
+        long now = vehicle.level().getGameTime();
         Entity target = vehicle.level().getEntity(lock.targetId());
-        boolean fresh = vehicle.level().getGameTime() - lock.time() <= LOCK_TIMEOUT;
-        if (!fresh || !ownerAboard || target == null || !isTargetable(vehicle, target)) {
+        boolean fresh = now - lock.time() <= LOCK_TIMEOUT;
+        if (!fresh || gunner.getVehicle() != vehicle || target == null || !isTargetable(vehicle, target, gunner)) {
             LOCKS.remove(vehicle);
             return null;
         }
         Vec3 to = center(target).subtract(center(vehicle));
         double dist = to.length();
         if (dist > LOCK_RANGE * 1.4) return null;
+        if (hasLineOfSight(vehicle, target)) {
+            LOCKS.put(vehicle, new Lock(lock.targetId(), lock.player(), lock.time(), now));
+        } else if (now - lock.seen() > SIGHT_GRACE) {
+            return null;
+        }
         Vec3 dir = new Vec3(launchDirection.x(), launchDirection.y(), launchDirection.z());
         // Loose cone: the server only sees the pilot's rotation with some latency.
         return dist < 1.0e-3 || dir.dot(to) / dist > Math.cos(Math.toRadians(50.0)) ? target : null;

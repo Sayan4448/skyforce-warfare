@@ -38,7 +38,7 @@ import java.util.TreeMap;
 
 /**
  * Weapon controls while riding any IA vehicle (except skyforce ground vehicles) that carries skyforce weapons:
- * left click = guns, right click = selected secondary (missiles or bombs), wheel / X = switch secondary,
+ * left click = guns, right click = selected secondary (missiles or bombs), wheel / next-weapon key = switch secondary,
  * G = flares. Also runs the client-side missile lock-on.
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -94,7 +94,7 @@ public final class WeaponInput {
         while (WeaponClientSetup.NEXT_WEAPON.consumeClick()) cycle();
         boolean flarePressed = false;
         while (WeaponClientSetup.FLARES.consumeClick()) flarePressed = true;
-        if (ready && flarePressed && hasFlares && now - lastFlares >= FlareLauncher.COOLDOWN) {
+        if (ready && flarePressed && hasFlares && elapsed(now, lastFlares, FlareLauncher.COOLDOWN)) {
             for (Slotted s : FLARES) trigger(s);
             lastFlares = now;
         }
@@ -103,15 +103,15 @@ public final class WeaponInput {
             for (Slotted s : GUNS) trigger(s);
         }
         if (ready && mc.options.keyUse.isDown() && freeHand(player)) {
-            if (selected == Secondary.MISSILES && hasMissiles && now - lastMissile >= MissileLauncher.COOLDOWN) {
+            if (selected == Secondary.MISSILES && hasMissiles && elapsed(now, lastMissile, MissileLauncher.COOLDOWN)) {
                 int fired = fireNext(MISSILES, rrMissile);
                 if (fired >= 0) { rrMissile = fired + 1; lastMissile = now; }
-            } else if (selected == Secondary.BOMBS && hasBombs && now - lastBomb >= BombRack.COOLDOWN) {
+            } else if (selected == Secondary.BOMBS && hasBombs && elapsed(now, lastBomb, BombRack.COOLDOWN)) {
                 int fired = fireNext(BOMBS, rrBomb);
                 if (fired >= 0) { rrBomb = fired + 1; lastBomb = now; }
             }
         }
-        updateLock(mc, vehicle, now);
+        updateLock(mc, vehicle, player, now);
     }
 
     /** Vanilla attack / use would break or place blocks and swing the arm while flying: swallow them. */
@@ -191,14 +191,14 @@ public final class WeaponInput {
 
     // ---- lock-on ----
 
-    private static void updateLock(Minecraft mc, InventoryVehicleEntity vehicle, long now) {
+    private static void updateLock(Minecraft mc, InventoryVehicleEntity vehicle, Player player, long now) {
         if (selected != Secondary.MISSILES || !hasMissiles) {
             clearLock();
             return;
         }
         if (lockedId >= 0) {
             Entity t = vehicle.level().getEntity(lockedId);
-            double angle = t == null || !Targeting.isTargetable(vehicle, t) ? Double.NaN
+            double angle = t == null || !Targeting.isTargetable(vehicle, t, player) ? Double.NaN
                     : Targeting.angleTo(vehicle, t, Targeting.LOCK_RANGE * 1.1);
             boolean keep = !Double.isNaN(angle) && angle <= Targeting.LOCK_CONE_DEGREES * 2.0 && Targeting.hasLineOfSight(vehicle, t);
             lostTicks = keep ? 0 : lostTicks + 1;
@@ -206,7 +206,7 @@ public final class WeaponInput {
             else if (now - lastLockSent >= LOCK_REFRESH) send(lockedId, now);
             return;
         }
-        Entity best = findTarget(vehicle);
+        Entity best = findTarget(vehicle, player);
         if (best == null || best.getId() != candidateId) {
             candidateId = best == null ? -1 : best.getId();
             lockTicks = 0;
@@ -225,12 +225,12 @@ public final class WeaponInput {
 
     /** Best target in the nose cone: smallest angle, closer is better, with line of sight. */
     @Nullable
-    private static Entity findTarget(InventoryVehicleEntity vehicle) {
+    private static Entity findTarget(InventoryVehicleEntity vehicle, Player player) {
         Vec3 c = Targeting.center(vehicle);
         AABB box = new AABB(c, c).inflate(Targeting.LOCK_RANGE);
         Entity best = null;
         double bestScore = Double.MAX_VALUE;
-        for (Entity e : vehicle.level().getEntities(vehicle, box, e -> Targeting.isTargetable(vehicle, e))) {
+        for (Entity e : vehicle.level().getEntities(vehicle, box, e -> Targeting.isTargetable(vehicle, e, player))) {
             double angle = Targeting.angleTo(vehicle, e, Targeting.LOCK_RANGE);
             if (Double.isNaN(angle) || angle > Targeting.LOCK_CONE_DEGREES) continue;
             double score = angle + Targeting.center(e).distanceTo(c) / Targeting.LOCK_RANGE * 3.0;
@@ -275,10 +275,18 @@ public final class WeaponInput {
         FLARES.clear();
         vehicleId = -1;
         ticksAboard = 0;
+        // Game time belongs to the world: a value from another world or server would block firing for hours.
+        lastMissile = lastBomb = lastFlares = Long.MIN_VALUE / 2;
+    }
+
+    /** True once the cooldown has passed; a "last" in the future (world changed under us) counts as ready. */
+    private static boolean elapsed(long now, long last, int cooldown) {
+        return now < last || now - last >= cooldown;
     }
 
     /** 0 = ready .. 1 = just fired, for the HUD. */
     static float groupCooldown(long now, long last, int cooldown) {
+        if (now < last) return 0.0f;
         return Math.max(0.0f, Math.min(1.0f, 1.0f - (now - last) / (float) cooldown));
     }
 

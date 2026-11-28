@@ -5,8 +5,8 @@ import immersive_aircraft.cobalt.network.NetworkHandler;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
 import immersive_aircraft.entity.weapon.BulletWeapon;
-import immersive_aircraft.network.c2s.FireMessage;
 import immersive_aircraft.network.s2c.FireResponse;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -18,8 +18,10 @@ import org.joml.Vector4f;
 
 /**
  * Base of every skyforce vehicle weapon.
- * Client: fires only when our input handler armed it this tick (IA's single use key would otherwise fire everything).
- * Server: never trusts the client, re-checks cooldown, ammo and direction.
+ * Client: fires only when our input handler armed it this tick (IA's single use key would otherwise fire everything),
+ * and sends {@link SkyFireMessage}, never IA's FireMessage.
+ * Server: only {@link #serverFire} shoots, after SkyFireMessage checked the gunner; it re-checks cooldown, ammo and
+ * direction. IA's {@link #fire} entry point (reached by any passenger with a forged FireMessage) does nothing.
  */
 public abstract class SkyWeapon extends BulletWeapon {
     private long armedTick = Long.MIN_VALUE;
@@ -32,6 +34,17 @@ public abstract class SkyWeapon extends BulletWeapon {
 
     /** Ticks between two shots of this weapon instance. */
     public abstract int getCooldown();
+
+    /**
+     * Server: a validated fire request from the weapon's gunner.
+     * @param direction the client's unit aim direction, or null if it sent garbage
+     */
+    public abstract void serverFire(ServerPlayer gunner, @Nullable Vector3f direction);
+
+    /** IA's FireMessage entry point: ignored, skyforce weapons only fire through {@link SkyFireMessage}. */
+    @Override
+    public final void fire(Vector3f direction) {
+    }
 
     /** Remaining client cooldown, 0 (ready) .. 1, for the HUD. */
     public float getCooldownProgress() {
@@ -57,7 +70,7 @@ public abstract class SkyWeapon extends BulletWeapon {
     public void clientFire(int index) {
         if (!isArmed() || clientCooldown > 0) return;
         clientCooldown = getCooldown();
-        NetworkHandler.sendToServer(new FireMessage(getSlot(), index, aimDirection()));
+        NetworkHandler.sendToServer(new SkyFireMessage(getEntity().getId(), getSlot(), index, aimDirection()));
     }
 
     /** Unit vector given in mount space, in world space. */
@@ -82,8 +95,9 @@ public abstract class SkyWeapon extends BulletWeapon {
     }
 
     /** The client's direction if sane and close to the server's own estimate, else the server's. */
-    protected static Vector3f trusted(Vector3f client, Vector3f server, float maxDegrees) {
-        if (!Float.isFinite(client.x()) || !Float.isFinite(client.y()) || !Float.isFinite(client.z()) || client.lengthSquared() < 1.0e-6f) {
+    protected static Vector3f trusted(@Nullable Vector3f client, Vector3f server, float maxDegrees) {
+        if (client == null || !Float.isFinite(client.x()) || !Float.isFinite(client.y()) || !Float.isFinite(client.z())
+                || client.lengthSquared() < 1.0e-6f) {
             return server;
         }
         Vector3f c = new Vector3f(client).normalize();
@@ -91,10 +105,10 @@ public abstract class SkyWeapon extends BulletWeapon {
     }
 
     /**
-     * Server: spawns projectiles at the barrel like {@link BulletWeapon#fire}, but sends the muzzle flash only to
-     * players tracking the vehicle (IA sends it to the whole level).
+     * Server: spawns projectiles at the barrel like {@link BulletWeapon#fire}, owned by the gunner (see
+     * {@link WeaponRules}), and sends the muzzle flash only to players tracking the vehicle (IA sends it to the whole level).
      */
-    protected void spawn(Vector3f direction, int count, boolean muzzleFlash, @Nullable SoundEvent sound, float volume) {
+    protected void spawn(@Nullable ServerPlayer gunner, Vector3f direction, int count, boolean muzzleFlash, @Nullable SoundEvent sound, float volume) {
         VehicleEntity vehicle = getEntity();
         Vector4f position = getBarrelOffset();
         position.mul(getMount().transform());
@@ -106,6 +120,7 @@ public abstract class SkyWeapon extends BulletWeapon {
         for (int i = 0; i < count; i++) {
             Entity bullet = getBullet(vehicle, position, direction);
             if (bullet == null) continue;
+            WeaponRules.bind(bullet, vehicle, gunner);
             bullet.setDeltaMovement(bullet.getDeltaMovement().add(speed));
             vehicle.level().addFreshEntity(bullet);
         }

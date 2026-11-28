@@ -1,15 +1,17 @@
 package com.craftostudio.skyforce.weapon;
 
+import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.registry.SkySounds;
-import immersive_aircraft.Entities;
 import immersive_aircraft.entity.InventoryVehicleEntity;
 import immersive_aircraft.entity.VehicleEntity;
 import immersive_aircraft.entity.bullet.BulletEntity;
 import immersive_aircraft.entity.misc.WeaponMount;
 import immersive_aircraft.entity.weapon.Weapon;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -54,7 +56,7 @@ public class JetGun extends SkyWeapon {
     }
 
     @Override
-    public void fire(Vector3f direction) {
+    public void serverFire(ServerPlayer gunner, @Nullable Vector3f direction) {
         // Token bucket: 1 round per INTERVAL on average, bursts of 2 absorb packet jitter.
         long now = getEntity().level().getGameTime();
         tokens = Math.min(2.0, tokens + (now - lastRefill) / (double) INTERVAL);
@@ -69,15 +71,15 @@ public class JetGun extends SkyWeapon {
             lastSound = now;
             sound = getSound();
         }
-        spawn(trusted(direction, aimDirection(), 20.0f), 1, true, sound, 1.6f);
+        spawn(gunner, trusted(direction, aimDirection(), 20.0f), 1, true, sound, 1.6f);
     }
 
     @Override
     protected Entity getBullet(Entity shooter, Vector4f position, Vector3f direction) {
-        BulletEntity bullet = Entities.BULLET.get().create(shooter.level());
+        // skyforce:jet_bullet: same class as IA's bullet, synced every 2 ticks instead of 10 (smoother fast tracers).
+        BulletEntity bullet = SkyEntities.JET_BULLET.get().create(shooter.level());
         if (bullet == null) return null;
-        bullet.setPos(position.x(), position.y(), position.z());
-        bullet.setOwner(shooter); // the vehicle: no friendly fire on its crew, no creative one-shot
+        bullet.setPos(position.x(), position.y(), position.z()); // owner set by spawn(): see WeaponRules
         bullet.setDamage(DAMAGE);
         bullet.shoot(direction.x(), direction.y(), direction.z(), VELOCITY, SPREAD);
         return bullet;

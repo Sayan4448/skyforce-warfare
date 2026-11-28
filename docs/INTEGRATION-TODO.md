@@ -15,6 +15,12 @@ Fix plan:
    ignore) so forged IA packets cannot throw.
 4. Ground vehicles: verify their own fire message validates the gunner too.
 
+## V2 security: server-side lock seek must be a continuous track (automated review of weapon/Targeting.java)
+`startSeek` stores only the start tick; `holdsLock` checks elapsed time, so a client can start a seek, leave the cone /
+line of sight, and still claim a lock later. Fix: require line of sight on startSeek; client refreshes the seek every few
+ticks; the server stores `lastValidated` and resets `since` if the target was out of cone or sight between refreshes;
+remove the seek once a lock is set; `holdsLock` also requires `now - lock.time() <= LOCK_TIMEOUT`.
+
 ## Security: orbital strike must respect server protections (automated review of orbital/OrbitalStrikeEntity.java)
 1. Fail closed: store the owner UUID; resolve via `server.getPlayerList().getPlayer(uuid)`. Owner unresolved (offline,
    no owner) -> no block breaking and no damage to players.

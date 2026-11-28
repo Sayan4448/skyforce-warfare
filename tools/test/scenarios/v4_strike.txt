@@ -1,0 +1,36 @@
+# V4 airstrike remote: nuke with cinematic (plane from the side, bomb close-up, impact from afar), then napalm (sneak + right click = next type)
+wait 40
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 13.6
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:nuke_bomb 1
+cmd give @s skyforce:napalm_bomb 4
+wait 60
+shot s4_00_ready
+key use down
+wait 2
+key use up
+burst s4_10_nuke_cine 30 10
+wait 300
+burst s4_20_nuke_after 8 20
+wait 170
+cmd tp @s 0 -20 -110 0 13.6
+wait 20
+key sneak down
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+shot s4_30_napalm_selected
+key sneak up
+wait 20
+key use down
+wait 2
+key use up
+burst s4_40_napalm 20 12
+wait 260
+shot s4_50_after
+quit

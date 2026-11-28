@@ -1,0 +1,45 @@
+# V4 flight: take off on the keyboard, climb, then hold S for a full loop (3rd person, then 1st person), check no jump at the vertical
+wait 40
+cmd function sft:reset
+cmd function sft:spawn_jet
+cmd forceload add -16 0 16 900
+cmd tp @s 0 -60 9 0 0
+wait 40
+cmd ride @s mount @e[tag=jet,limit=1]
+wait 30
+persp 3
+look 0 10
+key jump down
+wait 15
+key jump up
+wait 40
+key back down
+wait 25
+key back up
+wait 30
+key back down
+wait 15
+key back up
+wait 60
+pos
+shot l4_00_level
+hold key.skyforce.afterburner down
+wait 40
+key back down
+burst l4_10_loop3rd 14 8
+wait 112
+key back up
+hold key.skyforce.afterburner up
+wait 30
+pos
+shot l4_20_after_loop
+persp 1
+key back down
+burst l4_30_loop1st 14 8
+wait 112
+key back up
+wait 20
+pos
+shot l4_40_after_loop1st
+persp 3
+quit

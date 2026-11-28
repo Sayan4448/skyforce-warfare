@@ -22,8 +22,8 @@ import java.util.UUID;
  * One MIRV warhead: released by the bus with a small push toward its point of the ring, it steers onto that point
  * ({@link #getTarget()}, on the ground) accelerating to {@link #MAX_SPEED}, glowing, with a trail, and explodes on the
  * first block, fluid or creature it meets (a {@link SpaceBlast} owned by the user, power of the remote). Released one by
- * one around the ring, the impacts chain. Fail closed: an unloaded chunk ahead, the world bottom or its lifetime
- * remove it without a blast.
+ * one around the ring, the impacts chain. Fail closed: an unloaded chunk or one where entities do not tick ahead, a
+ * freeze (its chunk stopped ticking for a while), the world bottom or its lifetime remove it without a blast.
  */
 public class WarheadEntity extends SpaceEntity {
     public static final double MAX_SPEED = 3.4;
@@ -34,6 +34,8 @@ public class WarheadEntity extends SpaceEntity {
     public static final int TRAIL_POINTS = 24;
 
     private int index;
+    /** Server: game time of the last tick (saved), to spot a freeze ({@link GuidedPhysics#resumedLate}). */
+    private long lastTick = -1L;
     /** Client: recent positions (newest first). */
     public final ArrayDeque<Vec3> trail = new ArrayDeque<>();
 
@@ -80,7 +82,11 @@ public class WarheadEntity extends SpaceEntity {
             return;
         }
         ServerLevel level = (ServerLevel) level();
-        if (getY() < level.getMinBuildHeight() - 16) {
+        long now = level.getGameTime();
+        boolean late = GuidedPhysics.resumedLate(lastTick, now);
+        lastTick = now;
+        // Frozen in a chunk that stopped ticking, now running again (minutes or sessions later): no late blast.
+        if (late || getY() < level.getMinBuildHeight() - 16) {
             fizzle(level);
             return;
         }
@@ -93,8 +99,14 @@ public class WarheadEntity extends SpaceEntity {
         Vec3 from = position();
         GuidedPhysics.Hit hit = GuidedPhysics.sweep(level, this, from, from.add(v), GuidedPhysics::hittable);
         if (hit != null) {
-            if (hit.unloaded()) fizzle(level);
+            // Only where entities tick (a loaded chunk beyond the simulation distance does not): else fail closed.
+            if (hit.unloaded() || !GuidedPhysics.ticks(level, hit.at())) fizzle(level);
             else explode(level, hit.at());
+            return;
+        }
+        // Never into a chunk that does not tick: the warhead would freeze there and go off when it runs again.
+        if (!GuidedPhysics.ticks(level, from.add(v))) {
+            fizzle(level);
             return;
         }
         // Past its point (nothing solid there: a hole, the void): it goes off at the aim height.
@@ -157,11 +169,13 @@ public class WarheadEntity extends SpaceEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         index = Mth.clamp(tag.getInt("Index"), 0, 63);
+        lastTick = tag.contains("LastTick") ? tag.getLong("LastTick") : -1L;
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Index", index);
+        tag.putLong("LastTick", lastTick);
     }
 }

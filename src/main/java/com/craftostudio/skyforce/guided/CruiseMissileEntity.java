@@ -237,7 +237,16 @@ public class CruiseMissileEntity extends SpaceEntity {
      */
     private static double serverSignalRange(ServerPlayer player) {
         var list = player.server.getPlayerList();
-        int chunks = Math.min(list.getViewDistance(), list.getSimulationDistance());
+        return signalRange(list.getViewDistance(), list.getSimulationDistance());
+    }
+
+    /**
+     * Signal range for these server view and simulation distances (chunks). The pilot's client only has the entity and
+     * the terrain within the view distance, so no missile can be flown farther: 136 blocks at 10/10 (default dedicated
+     * server), 168 at 12/12 (default singleplayer), {@link #SIGNAL_RANGE} from 18 chunks. Shown by the remote tooltip.
+     */
+    public static double signalRange(int viewChunks, int simulationChunks) {
+        int chunks = Math.min(viewChunks, simulationChunks);
         return Mth.clamp((chunks - 1) * 16.0 - 8.0, 24.0, SIGNAL_RANGE);
     }
 

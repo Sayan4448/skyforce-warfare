@@ -1,8 +1,10 @@
 package com.craftostudio.skyforce.guided;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
@@ -62,9 +64,32 @@ public final class GuidedPhysics {
         return null;
     }
 
-    /** Default entity filter of a warhead: alive, pickable (players, mobs, vehicles), not a spectator. */
+    /**
+     * Default entity filter of a warhead: alive, pickable (players, mobs, vehicles), not a spectator. Falling blocks are
+     * pickable too in 1.20.1, but they are the crater debris a blast throws up: the next warhead of the chain (or the
+     * cruise missile) must fly through them, not go off above the ground.
+     */
     public static boolean hittable(Entity e) {
-        return e.isAlive() && e.isPickable() && !e.isSpectator();
+        return e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof FallingBlockEntity);
+    }
+
+    /**
+     * More game ticks than this between two ticks of an entity: it sat frozen in a chunk that stopped ticking (its owner
+     * walked or teleported away) and the area now runs again. A save and reload leaves no gap (the game time is saved).
+     */
+    public static final long MAX_TICK_GAP = 20L;
+
+    /**
+     * True if entities tick at {@code pos} (its chunk). An entity that enters a loaded but non-ticking chunk freezes
+     * there, is saved with it and resumes much later: the guided weapons only fly where this is true.
+     */
+    public static boolean ticks(ServerLevel level, Vec3 pos) {
+        return level.isPositionEntityTicking(BlockPos.containing(pos));
+    }
+
+    /** True when {@code now - lastTick} shows a freeze (see {@link #MAX_TICK_GAP}); {@code lastTick < 0} = first tick. */
+    public static boolean resumedLate(long lastTick, long now) {
+        return lastTick >= 0L && now - lastTick > MAX_TICK_GAP;
     }
 
     /**

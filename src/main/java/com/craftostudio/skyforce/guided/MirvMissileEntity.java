@@ -36,7 +36,8 @@ import java.util.UUID;
  * ticks, each aimed at its own point of the ring (in order around the ring: the explosions chain), then burns up.</li>
  * </ol>
  * The missile itself never hurts nor breaks anything; each warhead ({@link WarheadEntity}) is a SpaceBlast owned by the
- * user. Far visuals ({@link SpaceVisualMessage#MIRV}) every few ticks; saved with the world and resumed.
+ * user. Far visuals ({@link SpaceVisualMessage#MIRV}) every few ticks; saved with the world and resumed after a reload.
+ * Frozen while the server runs (its area stopped ticking: the user left) it is removed harmlessly when it runs again.
  */
 public class MirvMissileEntity extends SpaceEntity {
     private static final EntityDataAccessor<Byte> PHASE = SynchedEntityData.defineId(MirvMissileEntity.class, EntityDataSerializers.BYTE);
@@ -51,6 +52,8 @@ public class MirvMissileEntity extends SpaceEntity {
     /** Above the build height by this much, the missile has left the sky. */
     private static final double EXIT_ABOVE_TOP = 48.0;
     private static final int VISUAL_EVERY = 4;
+    /** A ring point that does not tick is pulled in by 1/8 of the ring at a time (down to the target itself). */
+    private static final int RING_PULL_STEPS = 8;
 
     // Visual data bits (SpaceVisualMessage#data) of the MIRV kind
     public static final int ROLE_MISSILE = 0, ROLE_WARHEAD = 1;
@@ -62,6 +65,8 @@ public class MirvMissileEntity extends SpaceEntity {
     private double exitY = 400.0, splitY = 200.0;
     private float ringPhase;
     private float ring = 12.0f;
+    /** Game time of the last server tick, to spot a freeze ({@link GuidedPhysics#resumedLate}). */
+    private long lastTick = -1L;
 
     public MirvMissileEntity(EntityType<? extends MirvMissileEntity> type, Level level) {
         super(type, level);
@@ -128,6 +133,17 @@ public class MirvMissileEntity extends SpaceEntity {
             return;
         }
         ServerLevel level = (ServerLevel) level();
+        long now = level.getGameTime();
+        boolean late = GuidedPhysics.resumedLate(lastTick, now);
+        lastTick = now;
+        if (late) {
+            // Frozen where entities stopped ticking (its user left) and running again much later: the strike is off,
+            // it must not release warheads minutes or sessions after the launch.
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 12, 0.8, 0.8, 0.8, 0.03);
+            farVisual(level, SpaceVisualMessage.FLAG_END, null, 0);
+            discard();
+            return;
+        }
         switch (phase()) {
             case IGNITION -> {
                 setDeltaMovement(Vec3.ZERO);
@@ -205,10 +221,21 @@ public class MirvMissileEntity extends SpaceEntity {
         }
     }
 
-    /** One warhead, aimed at point {@code index} of the ring (index order = around the ring). */
+    /**
+     * One warhead, aimed at point {@code index} of the ring (index order = around the ring). A ring point where entities
+     * do not tick (the ring can reach past the simulation distance) is pulled toward the target until it does: the
+     * warhead would stop there (it never flies into such a chunk) and every warhead must still land.
+     */
     private void release(ServerLevel level, int index, int count) {
         double angle = ringPhase + index * Mth.TWO_PI / count;
-        double ax = target.x + Math.cos(angle) * ring, az = target.z + Math.sin(angle) * ring;
+        double cos = Math.cos(angle), sin = Math.sin(angle);
+        double r = ring;
+        for (int step = RING_PULL_STEPS; step > 0; step--) {
+            r = ring * step / RING_PULL_STEPS;
+            if (GuidedPhysics.ticks(level, new Vec3(target.x + cos * r, target.y, target.z + sin * r))) break;
+            r = 0.0;
+        }
+        double ax = target.x + cos * r, az = target.z + sin * r;
         Vec3 aim = new Vec3(ax, GuidedPhysics.groundY(level, ax, az, target.y), az);
         Vec3 from = position().add(0.0, -1.5, 0.0);
         Vec3 side = new Vec3(ax - from.x, 0.0, az - from.z);
@@ -293,6 +320,7 @@ public class MirvMissileEntity extends SpaceEntity {
         ring = Mth.clamp(tag.getFloat("Ring"), 4.0f, MirvRemoteItem.MAX_RING);
         entityData.set(COUNT, Mth.clamp(tag.getInt("Count"), 1, 63));
         entityData.set(RELEASED, Mth.clamp(tag.getInt("Released"), 0, 63));
+        lastTick = tag.contains("LastTick") ? tag.getLong("LastTick") : -1L;
     }
 
     @Override
@@ -310,5 +338,6 @@ public class MirvMissileEntity extends SpaceEntity {
         tag.putFloat("Ring", ring);
         tag.putInt("Count", count());
         tag.putInt("Released", released());
+        tag.putLong("LastTick", lastTick);
     }
 }

@@ -210,6 +210,17 @@ public final class CruiseMissileHud {
         }
     }
 
+    /**
+     * Signal range the server will give on this client's world (the remote's tooltip): its simulation distance (synced)
+     * and the view distance (the effective render distance: never more than the server's, so never an overstatement).
+     * {@link CruiseMissileEntity#SIGNAL_RANGE} without a world.
+     */
+    public static double estimatedSignalRange() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return CruiseMissileEntity.SIGNAL_RANGE;
+        return CruiseMissileEntity.signalRange(mc.options.getEffectiveRenderDistance(), mc.level.getServerSimulationDistance());
+    }
+
     private static Component text(String key, String fallback, Object... args) {
         return Component.translatableWithFallback(key, fallback, args);
     }

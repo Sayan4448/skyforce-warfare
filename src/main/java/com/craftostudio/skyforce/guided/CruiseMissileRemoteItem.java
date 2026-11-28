@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.guided;
 
+import com.craftostudio.skyforce.guided.client.CruiseMissileHud;
 import com.craftostudio.skyforce.registry.SkySounds;
 import com.craftostudio.skyforce.space.SpaceBlast;
 import com.craftostudio.skyforce.space.SpaceRemoteItem;
@@ -14,6 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.util.thread.EffectiveSide;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -54,8 +58,17 @@ public class CruiseMissileRemoteItem extends SpaceRemoteItem {
         return false;
     }
 
+    /**
+     * On the client (the tooltip line "range N blocks"): the signal range this server really gives, the same limit as
+     * the TV missile (the pilot's client only has the world within the view distance). On the server: the cap (the
+     * launch needs no target; the missile computes its own range, CruiseMissileEntity#signalRange).
+     */
     @Override
     public double range() {
+        if (EffectiveSide.get().isClient()) {
+            Double here = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> CruiseMissileHud::estimatedSignalRange);
+            if (here != null) return here;
+        }
         return CruiseMissileEntity.SIGNAL_RANGE;
     }
 
@@ -102,6 +115,9 @@ public class CruiseMissileRemoteItem extends SpaceRemoteItem {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        tooltip.add(Component.translatableWithFallback("tooltip.skyforce.cruise_missile_remote.range",
+                "Signal range set by the server view distance (at most %s blocks)", (int) CruiseMissileEntity.SIGNAL_RANGE)
+                .withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatableWithFallback("tooltip.skyforce.cruise_missile_remote.keys",
                 "Forward/back: pitch · Left/right: turn · Jump: boost · F or right click: detonate · Sneak: abort")
                 .withStyle(ChatFormatting.GRAY));

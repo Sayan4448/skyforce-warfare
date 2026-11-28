@@ -118,10 +118,16 @@ public final class GuidedCinematics {
         }
     }
 
-    /** 2: high above the target, level with the separation point: the bus falls in glowing and drops its warheads. */
+    /**
+     * 2: high above the target, level with the separation point: the bus falls in glowing and drops its warheads. It
+     * cuts to the ground {@link #HOLD} ticks after the first release, before the first impact (a warhead takes about 41
+     * ticks to fall the {@link MirvMissileEntity#SPLIT_HEIGHT} blocks), so shot 3 sees the whole chain land.
+     */
     private static final class BusShot implements Shot {
+        /** Ticks kept after the first release: with both fades, shot 3 is on screen ~12 ticks before the first impact. */
+        private static final int HOLD = 20;
         private final Mirv s;
-        private int doneAt = -1;
+        private int firstAt = -1, doneAt = -1;
 
         BusShot(Mirv s) {
             this.s = s;
@@ -134,9 +140,12 @@ public final class GuidedCinematics {
 
         @Override
         public boolean tick(int t) {
-            int released = GuidedVisuals.mirvReleased(s.id);
-            if (doneAt < 0 && (released >= s.count || s.phase() < 0 && t > 20)) doneAt = t;
-            return doneAt >= 0 && t >= doneAt + 26;
+            if (firstAt < 0 && GuidedVisuals.mirvReleased(s.id) >= 1) firstAt = t;
+            if (doneAt < 0) {
+                if (firstAt >= 0) doneAt = firstAt + HOLD;
+                else if (s.phase() < 0 && t > 20) doneAt = t; // the missile is gone (or out of sight)
+            }
+            return doneAt >= 0 && t >= doneAt;
         }
 
         @Override
@@ -149,8 +158,7 @@ public final class GuidedCinematics {
             if (bus != null) s.lastBus = bus;
             Vec3 look = s.lastBus != null ? s.lastBus : new Vec3(s.target.x, split + 30.0, s.target.z);
             // once the warheads go, tilt down to follow them toward the ground
-            int released = Math.max(0, GuidedVisuals.mirvReleased(s.id));
-            float down = ShotMath.smooth(released / (float) Math.max(1, s.count));
+            float down = firstAt < 0 ? 0.0f : ShotMath.smooth((t - firstAt) / (float) HOLD);
             look = look.lerp(s.target.add(0.0, 20.0, 0.0), down * 0.45);
             out.lookAt(look).fov(62.0f).roll(0.0f);
         }

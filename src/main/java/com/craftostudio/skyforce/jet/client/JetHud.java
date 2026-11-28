@@ -37,10 +37,16 @@ public final class JetHud {
         int throttle = Math.round(jet.getEngineTarget() * 100.0f);
         String gearKey = jet.gear >= 0.99f ? "down" : jet.gear <= 0.01f ? "up" : "moving";
         boolean afterburner = jet.isAfterburnerActive();
+        // Altitude = height above the ground (or water) under the jet, from FauconEntity's probe (">256" past its range).
+        // Sea-level altitude follows dimmed: the client only knows the default sea level, 63.
+        String groundHeight = jet.heightAboveGround >= FauconEntity.HUD_PROBE
+                ? ">" + (int) FauconEntity.HUD_PROBE : Integer.toString((int) Math.floor(jet.heightAboveGround));
+        int seaLevelAltitude = (int) Math.floor(jet.getY()) - jet.level().getSeaLevel();
 
         List<Line> lines = List.of(
                 new Line(Component.translatable("skyforce.hud.speed", kmh), TEXT),
-                new Line(Component.translatable("skyforce.hud.altitude", (int) Math.floor(jet.getY())), TEXT),
+                new Line(Component.translatable("skyforce.hud.altitude", groundHeight), TEXT),
+                new Line(Component.translatableWithFallback("skyforce.hud.altitude_msl", "MSL %s m", seaLevelAltitude), DIM),
                 new Line(Component.translatable("skyforce.hud.throttle", throttle), throttle >= 100 ? AMBER : TEXT),
                 new Line(Component.translatable("skyforce.hud.afterburner"), afterburner ? FLAME : DIM),
                 new Line(Component.translatable("skyforce.hud.gear", Component.translatable("skyforce.hud.gear." + gearKey)),

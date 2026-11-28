@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.jet;
 
+import com.craftostudio.skyforce.jet.client.JetEffects;
 import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.entity.AircraftEntity;
@@ -49,8 +50,11 @@ public class FauconEntity extends AirplaneEntity {
     private static final float ARCADE_YAW_GAIN = 1.0f / 30.0f;   // input per degree of error (step-tested: no overshoot)
     private static final float ARCADE_PITCH_GAIN = 1.0f / 35.0f;
 
-    // Gear automation (hysteresis), in blocks above ground and b/t
+    // Ground probe straight down: the gear logic needs a few blocks, the pilot's HUD reads up to HUD_PROBE
     private static final double GEAR_PROBE = 8.0;
+    public static final double HUD_PROBE = 256.0;
+
+    // Gear automation (hysteresis), in blocks above ground and b/t
     private static final double GEAR_UP_HEIGHT = 4.5;
     private static final double GEAR_UP_SPEED = 1.1;
     private static final double GEAR_DOWN_HEIGHT = 4.0;
@@ -66,8 +70,8 @@ public class FauconEntity extends AirplaneEntity {
     public float elevatorLeft, prevElevatorLeft;        // degrees, + = trailing edge up
     public float elevatorRight, prevElevatorRight;
     public float rudder, prevRudder;                    // degrees, + = trailing edge right
-    public double heightAboveGround;
-    public double visualSpeed;                          // b/t, from position delta: valid for remote jets too
+    public double heightAboveGround;                    // blocks down to a collider or fluid, = probe range when none
+    public double visualSpeed;                         // b/t, from position delta: valid for remote jets too
     private boolean gearDownTarget = true;
     private boolean wasAfterburner;
     private float bankYaw = Float.NaN;                  // yaw at the previous setZRot call
@@ -255,7 +259,8 @@ public class FauconEntity extends AirplaneEntity {
         visualSpeed += (moved - visualSpeed) * 0.5;
 
         if (tickCount % 2 == 0) {
-            heightAboveGround = probeGround();
+            // Only the pilot's client needs the long probe (HUD altitude); remote jets just drive their gear.
+            heightAboveGround = probeGround(isControlledByLocalInstance() ? HUD_PROBE : GEAR_PROBE);
         }
         if (gearDownTarget) {
             if (!onGround() && heightAboveGround > GEAR_UP_HEIGHT && visualSpeed > GEAR_UP_SPEED) {
@@ -290,11 +295,12 @@ public class FauconEntity extends AirplaneEntity {
         rudder += (-yawCmd * 18.0f - rudder) * 0.35f;
     }
 
-    private double probeGround() {
+    /** Blocks from the jet's origin down to the first collider or fluid; {@code range} when nothing is within range. */
+    private double probeGround(double range) {
         Vec3 from = position().add(0.0, 0.5, 0.0);
-        BlockHitResult hit = level().clip(new ClipContext(from, from.subtract(0.0, GEAR_PROBE, 0.0),
+        BlockHitResult hit = level().clip(new ClipContext(from, from.subtract(0.0, range, 0.0),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
-        return hit.getType() == HitResult.Type.MISS ? GEAR_PROBE : from.y - hit.getLocation().y - 0.5;
+        return hit.getType() == HitResult.Type.MISS ? range : Math.max(0.0, from.y - hit.getLocation().y - 0.5);
     }
 
     public boolean isGearDown() {
@@ -321,15 +327,8 @@ public class FauconEntity extends AirplaneEntity {
         }
 
         if (isAfterburnerActive()) {
-            double vx = getX() - xo;
-            double vy = getY() - yo;
-            double vz = getZ() - zo;
-            for (int i = 0; i < 3; i++) {
-                float push = 0.15f + random.nextFloat() * 0.35f;
-                level().addParticle(ParticleTypes.FLAME,
-                        nozzle.x() + back.x() * 0.3 * i, nozzle.y() + back.y() * 0.3 * i, nozzle.z() + back.z() * 0.3 * i,
-                        vx * 0.85 + back.x() * push, vy * 0.85 + back.y() * push, vz * 0.85 + back.z() * push);
-            }
+            // Client-only class, reached only from the client branch of tick(): never loaded on a dedicated server.
+            JetEffects.afterburnerFlames(this, random, nozzle, back);
         }
     }
 

@@ -1,0 +1,13 @@
+fill -40 -60 -40 -32 -20 40 minecraft:air
+fill -31 -60 -40 -23 -20 40 minecraft:air
+fill -22 -60 -40 -14 -20 40 minecraft:air
+fill -13 -60 -40 -5 -20 40 minecraft:air
+fill -4 -60 -40 4 -20 40 minecraft:air
+fill 5 -60 -40 13 -20 40 minecraft:air
+fill 14 -60 -40 22 -20 40 minecraft:air
+fill 23 -60 -40 31 -20 40 minecraft:air
+fill 32 -60 -40 40 -20 40 minecraft:air
+fill 41 -60 -40 49 -20 40 minecraft:air
+fill 50 -60 -40 58 -20 40 minecraft:air
+fill -40 -63 -40 58 -62 40 minecraft:dirt
+fill -40 -61 -40 58 -61 40 minecraft:grass_block

@@ -1,0 +1,14 @@
+# orbital regression: mobs must die without a protection mod
+wait 40
+cmd function sft:reset
+cmd function sft:orbital_hill
+cmd tp @s 0 -20 -70 0 20.1
+wait 20
+cmd item replace entity @s weapon.mainhand with skyforce:orbital_remote
+wait 20
+key use down
+wait 2
+key use up
+wait 260
+log orbital done
+quit

@@ -19,3 +19,23 @@
 11. **TACZ**: done. `tacz-forge-1.20.1-1.2.0-hotfix.jar` (Modrinth, sha512 checked) is in the Prism instance; its default guns are in its own creative tab. Optional: integrate it with our vehicles.
 12. **Libraries / other mods**: add one only if a feature really needs it (e.g. GeckoLib for complex animations), with Sayan's approval for each download.
 13. **Many bugs** to hunt: lingering sounds and others. In-game pass with captures.
+
+## Fixed names + ownership (V7 skeleton, architect)
+
+Registered once in the shared registries; modules never edit `registry/*`, `config/*`, `space/client/SpaceClientSetup` or `space/SpaceEntity`/`SpaceRemoteItem`. Ask the architect for any new id.
+
+- **Item** `skyforce:alien_invasion_remote` = `aliens.AlienInvasionRemoteItem` (extends `space.SpaceRemoteItem`, `launch()` stub returns false). `SkyItems.ALIEN_INVASION_REMOTE`.
+- **Entities** (`SkyEntities`): `alien_tripod` = `aliens.AlienTripodEntity` (Monster, 4x14), `alien_drone` = `aliens.AlienDroneEntity` (Monster, 1.2x0.8), attributes in `aliens.AlienSetup`; `wormhole` = `space.WormholeEntity` (SpaceEntity, shared by aliens + mothership). Keep the `(EntityType, Level)` constructors; base classes may change inside the owner's package.
+- **Renderers**: NoopRenderer placeholders at HIGHEST priority in `space/client/SpaceClientSetup`; each owner registers its real renderer in its own client setup at normal priority (it replaces the placeholder).
+- **Config**: `SkyClientConfig.COCKPIT_MUFFLE` (`sound.cockpitMuffle`, default true, read with `cockpitMuffle()`). `SkyConfig` crater/explosion keys unchanged.
+
+| Module | Owns |
+|---|---|
+| aliens | `aliens/**` |
+| space-fix | `space/mothership/**`, `space/blackhole/**`, `space/cannon/**`, `space/WormholeEntity` + its client |
+| bomber | `strike/**` |
+| flight-audio | `jet/**`, `heli/**`, `bombs/NukeBehavior` + `bombs/client` nuke visuals, client sound muffling (new package `audio/**`) |
+| models | `assets/skyforce/objects/<alien_tripod, alien_drone, heavy_bomber, mothership tweak>` |
+| data | lang, item models, recipes, docs |
+
+Rules for all: destructive effects go through `space.SpaceBlast` / `bombs.BombRules` gates; client code stays server-safe; looping sounds stop when their entity is removed; existing SkySounds / vanilla sounds only.

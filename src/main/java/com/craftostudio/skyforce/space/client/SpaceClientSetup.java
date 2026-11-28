@@ -20,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Client plumbing shared by the V5 space weapons (architect):
  * <ul>
- * <li>fallback renderers ({@link NoopRenderer}) for the 7 space entities, registered FIRST (highest priority): each
+ * <li>fallback renderers ({@link NoopRenderer}) for the space entities (V5) and the V7 wormhole and aliens, registered FIRST (highest priority): each
  * module registers its real renderer in its own client setup at normal priority, which replaces the fallback; an
  * entity whose module has no renderer yet is simply invisible instead of crashing the client;</li>
  * <li>the "recharging" readout of every {@link SpaceRemoteItem} (the vanilla item cooldown blocks use() client-side,
@@ -39,6 +39,10 @@ public final class SpaceClientSetup {
             event.registerEntityRenderer(SkyEntities.CRUISE_MISSILE.get(), NoopRenderer::new);
             event.registerEntityRenderer(SkyEntities.MIRV_MISSILE.get(), NoopRenderer::new);
             event.registerEntityRenderer(SkyEntities.MIRV_WARHEAD.get(), NoopRenderer::new);
+            // V7 placeholders: real renderers come from space-fix (wormhole) and aliens (aliens/client), normal priority
+            event.registerEntityRenderer(SkyEntities.WORMHOLE.get(), NoopRenderer::new);
+            event.registerEntityRenderer(SkyEntities.ALIEN_TRIPOD.get(), NoopRenderer::new);
+            event.registerEntityRenderer(SkyEntities.ALIEN_DRONE.get(), NoopRenderer::new);
         }
 
         private Renderers() {}

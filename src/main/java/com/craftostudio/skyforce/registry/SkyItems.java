@@ -32,6 +32,7 @@ import com.craftostudio.skyforce.space.blackhole.BlackHoleRemoteItem;
 import com.craftostudio.skyforce.space.cannon.JupiterCannonRemoteItem;
 import com.craftostudio.skyforce.space.meteor.MeteorRemoteItem;
 import com.craftostudio.skyforce.space.mothership.MothershipRemoteItem;
+import com.craftostudio.skyforce.aliens.AlienInvasionRemoteItem;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -132,6 +133,8 @@ public final class SkyItems {
     public static final RegistryObject<Item> MOTHERSHIP_REMOTE = reg("mothership_remote", () -> new MothershipRemoteItem(spaceRemote()));
     public static final RegistryObject<Item> CRUISE_MISSILE_REMOTE = reg("cruise_missile_remote", () -> new CruiseMissileRemoteItem(spaceRemote()));
     public static final RegistryObject<Item> MIRV_REMOTE = reg("mirv_remote", () -> new MirvRemoteItem(spaceRemote()));
+    // V7: aliens module (aliens.AlienInvasionRemoteItem)
+    public static final RegistryObject<Item> ALIEN_INVASION_REMOTE = reg("alien_invasion_remote", () -> new AlienInvasionRemoteItem(spaceRemote()));
 
     private static Item.Properties vehicle() { return new Item.Properties().stacksTo(1); }
     private static Item.Properties spaceRemote() { return new Item.Properties().durability(8).rarity(Rarity.EPIC); }

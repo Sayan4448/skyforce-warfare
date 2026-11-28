@@ -1,8 +1,4 @@
 ===== x20_park_air
 server ready after 48s
-STATUS: CONNECT HANG after 132s
-FAILURE: Build failed with an exception.
-===== x20_park_ground
-server ready after 48s
-STATUS: CONNECT HANG after 156s
-FAILURE: Build failed with an exception.
+STATUS: FINISHED after 90s
+docs\shots_x20_park_air.png (1710, 2118)

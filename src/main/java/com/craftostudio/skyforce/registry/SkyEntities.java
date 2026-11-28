@@ -30,6 +30,9 @@ import com.craftostudio.skyforce.space.blackhole.BlackHoleEntity;
 import com.craftostudio.skyforce.space.cannon.PlasmaBallEntity;
 import com.craftostudio.skyforce.space.meteor.MeteorEntity;
 import com.craftostudio.skyforce.space.mothership.MothershipEntity;
+import com.craftostudio.skyforce.space.WormholeEntity;
+import com.craftostudio.skyforce.aliens.AlienDroneEntity;
+import com.craftostudio.skyforce.aliens.AlienTripodEntity;
 import immersive_aircraft.entity.bullet.BulletEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -136,6 +139,16 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<MothershipEntity>> MOTHERSHIP = ENTITIES.register("mothership", () -> EntityType.Builder
             .<MothershipEntity>of(MothershipEntity::new, MobCategory.MISC).sized(8.0f, 4.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":mothership"));
+    // V7 (fixed names, see docs/V7-REQUESTS.md): wormhole shared by aliens + mothership; alien mobs (aliens module)
+    public static final RegistryObject<EntityType<WormholeEntity>> WORMHOLE = ENTITIES.register("wormhole", () -> EntityType.Builder
+            .<WormholeEntity>of(WormholeEntity::new, MobCategory.MISC).sized(4.0f, 4.0f).clientTrackingRange(32).updateInterval(1).fireImmune()
+            .build(SkyForce.MOD_ID + ":wormhole"));
+    public static final RegistryObject<EntityType<AlienTripodEntity>> ALIEN_TRIPOD = ENTITIES.register("alien_tripod", () -> EntityType.Builder
+            .<AlienTripodEntity>of(AlienTripodEntity::new, MobCategory.MONSTER).sized(4.0f, 14.0f).clientTrackingRange(16).fireImmune()
+            .build(SkyForce.MOD_ID + ":alien_tripod"));
+    public static final RegistryObject<EntityType<AlienDroneEntity>> ALIEN_DRONE = ENTITIES.register("alien_drone", () -> EntityType.Builder
+            .<AlienDroneEntity>of(AlienDroneEntity::new, MobCategory.MONSTER).sized(1.2f, 0.8f).clientTrackingRange(16)
+            .build(SkyForce.MOD_ID + ":alien_drone"));
     public static final RegistryObject<EntityType<CruiseMissileEntity>> CRUISE_MISSILE = ENTITIES.register("cruise_missile", () -> EntityType.Builder
             .<CruiseMissileEntity>of(CruiseMissileEntity::new, MobCategory.MISC).sized(0.6f, 0.6f).clientTrackingRange(16).updateInterval(1).fireImmune()
             .build(SkyForce.MOD_ID + ":cruise_missile"));

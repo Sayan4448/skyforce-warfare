@@ -54,6 +54,11 @@ RAMPS = {k: [hx(c) for c in v] for k, v in {
     "sand": ["6b5a3a", "837047", "9b8655", "b19b64", "c5af75", "d6c289"],
     "copper": ["4a2412", "66321a", "824222", "9c5530", "b66a3e", "cc8252"],
     "beacon": ["5a0606", "8a0c0c", "c01414", "ea2a20", "ff6448", "ffb49a"],
+    # V3: cockpit interior grey, Frelon two-tone grey-green, rotor blades
+    "cockpit": ["1d2125", "262b30", "30363c", "3b4248", "474f56", "555d65"],
+    "hornet_light": ["3f4636", "4f5743", "5f6850", "6f795e", "7f8a6c", "909b7b"],
+    "hornet_dark": ["262b22", "30362b", "3a4134", "454d3d", "515a47", "5d6752"],
+    "hornet_belly": ["4a5048", "5b6258", "6c7369", "7d847a", "8e958b", "a0a69d"],
 }.items()}
 
 
@@ -210,20 +215,127 @@ def army(ctx):
 
 
 def glass(ctx):
-    """Canopy glass: cyan vertical gradient + diagonal glints, dark frame border. Alpha < 255 so a
-    translucent render type can show the pilot; with IA's default cutout it renders opaque."""
+    """Canopy glass: light cyan, darker toward the sill, diagonal glints. V3: mostly transparent (alpha ~0.2-0.4)
+    because renderers draw glass_* elements translucent (the seated pilot shows through); with IA's default
+    cutout it renders opaque. params frame=True adds a dark 1 px border (V1 style, frames are separate in V3)."""
     lo, hi = ctx.elem_bounds
     t = (ctx.P[1] - lo[1]) / max(1e-6, hi[1] - lo[1])
-    if ctx.params.get("frame", True) and edge_dist(ctx) == 0 and ctx.w > 2 and ctx.h > 2:
+    if ctx.params.get("frame", False) and edge_dist(ctx) == 0 and ctx.w > 2 and ctx.h > 2:
         return pick("frame", 2 + grain(ctx, 0.2))
-    cols = [hx("0b3550", 200), hx("12557a", 190), hx("1d7ea6", 180), hx("3aa8cc", 170), hx("7fd6ee", 165)]
+    cols = [hx("2a6f8c", 100), hx("3a88a6", 86), hx("57a6c2", 74), hx("7cc3da", 64), hx("a8dcec", 56)]
     idx = int(t * 4.99)
     g = (ctx.P[1] * 1.0 + ctx.P[2] * 0.8 + ctx.P[0] * 0.3) % 13.0
     if g < 1.4:
-        return hx("e6fbff", 190)
+        return hx("eefcff", 150)
     if 3.0 < g < 3.9:
-        return hx("aeeaf8", 175)
+        return hx("c6eef8", 115)
     return cols[max(0, min(4, idx))]
+
+
+def hud_glass(ctx):
+    """HUD combiner: faint green glass with a bright reticle pixel in the middle."""
+    cx, cy = (ctx.w - 1) / 2, (ctx.h - 1) / 2
+    if abs(ctx.i - cx) < 0.6 and abs(ctx.j - cy) < 0.6:
+        return hx("7dff9a", 230)
+    if ctx.face in ("north", "south") and (abs(ctx.i - cx) < 0.6 or abs(ctx.j - cy) < 0.6) and ctx.w > 4:
+        return hx("6fe88a", 150)
+    return hx("8fe0b0", 70)
+
+
+def blade(ctx):
+    """Rotor blade: dark grey with a lighter leading strip, yellow/black tip bands (radius from the hub).
+    params rotor_hub = (x, y, z) px, axis = rotation axis ("x" or "y"), tip = radius where the tip bands start."""
+    p = ctx.params
+    hx_, hy_, hz_ = p.get("rotor_hub", (0.0, 0.0, 0.0))
+    if p.get("axis", "y") == "y":
+        r = math.hypot(ctx.P[0] - hx_, ctx.P[2] - hz_)
+    else:
+        r = math.hypot(ctx.P[1] - hy_, ctx.P[2] - hz_)
+    tip = p.get("tip", 1e9)
+    if r >= tip:
+        return pick("frame", 1) if (r - tip) % 6 < 1.5 else pick("yellow", 4 + grain(ctx, 0.2))
+    return pick("gunmetal", 2 + grain(ctx, 0.2) + bevel(ctx))
+
+
+def cockpit(ctx):
+    """Cockpit interior: dark grey, faint seams every 8 px, 1 px bevel."""
+    return pick("cockpit", 2 + grain(ctx, 0.25) + bevel(ctx) + (panel(ctx, [("z", 8, 3)]) // 2))
+
+
+def console(ctx):
+    """Side console / pedestal face: rows of small lit buttons and switches between dark separators."""
+    if edge_dist(ctx) == 0:
+        return pick("cockpit", 1)
+    if ctx.j % 4 == 0:
+        return pick("frame", 1)
+    if ctx.i % 3 == 1 and ctx.j % 4 == 2:
+        h = rnd(ctx.i, ctx.j, ctx.fid, ctx.seed)
+        if h < 0.25:
+            return hx("e8ecef")
+        if h < 0.45:
+            return hx("ffb02e")
+        if h < 0.6:
+            return hx("57e36b")
+        return pick("gunmetal", 4)
+    return pick("cockpit", 2 + grain(ctx, 0.2))
+
+
+def _screen(kind, x, y, n):
+    """Pixel of an n x n multifunction display (x, y inside, 0 = top-left)."""
+    c = (n - 1) / 2
+    if kind == "radar":  # green scope: own ship at the bottom, range arcs, a sweep line, one amber contact
+        dx, dy = x - c, (n - 1) - y
+        r = (dx * dx + dy * dy) ** 0.5
+        if x == round(c) and y == n - 1:
+            return hx("b8ffc6")
+        if abs(r - (n - 1) * 0.55) < 0.5 or abs(r - (n - 1) * 0.95) < 0.5:
+            return hx("1f8a3e")
+        if abs(dx - dy * 0.45) < 0.5 and dy > 0:
+            return hx("57e36b")
+        if (x, y) == (max(0, round(c) - 1), max(0, round(n * 0.3))):
+            return hx("ffb02e")
+        return hx("06210f")
+    # attitude: sky over ground, yellow aircraft symbol in the middle
+    if abs(x - c) < 1.1 and abs(y - c) < 0.6:
+        return hx("ffd447")
+    if y < c:
+        return hx("2f78c0") if (x + y) % 5 else hx("4b91d4")
+    if y == round(c) + (0 if n % 2 else 1) and abs(x - c) >= 1.1:
+        return hx("e8ecef")
+    return hx("7a4b25") if (x * 3 + y) % 7 else hx("8e5a2f")
+
+
+def instruments(ctx):
+    """Instrument panel face (seen by the pilot): two multifunction displays, round dials between them,
+    a warning-light strip on top and switches along the bottom. Adapts to the face size (~16 x 10 texels)."""
+    w, h, i, j = ctx.w, ctx.h, ctx.i, ctx.j
+    if i == 0 or j == 0 or i == w - 1 or j == h - 1:
+        return pick("frame", 1)
+    n = max(3, min(h - 4, (w - 5) // 3))  # screen size
+    y0 = 2
+    for x0, kind in ((1, ctx.params.get("left", "radar")), (w - 1 - n, ctx.params.get("right", "attitude"))):
+        if x0 - 1 <= i <= x0 + n and y0 - 1 <= j <= y0 + n:
+            if i in (x0 - 1, x0 + n) or j in (y0 - 1, y0 + n):
+                return pick("gunmetal", 2)  # bezel
+            return _screen(kind, i - x0, j - y0, n)
+    if j == 1:  # warning strip
+        k = (i * 7 + 3) % 5
+        return [hx("ffb02e"), hx("2a2f35"), hx("57e36b"), hx("2a2f35"), hx("ff4a3a")][k]
+    # dials: 3x3 gauges stacked between the screens
+    gx0, gx1 = n + 2, w - 2 - n
+    if gx1 - gx0 >= 2:
+        gc = (gx0 + gx1 - 1) / 2
+        for gy in range(y0, y0 + n + 1, 4):
+            if abs(i - gc) <= 1.01 and gy <= j <= gy + 2:
+                ci, cj = i - round(gc - 1), j - gy
+                if (ci, cj) == (1, 1):
+                    return hx("e8ecef")
+                if (ci, cj) == (2, 0):
+                    return hx("ff8a2a")  # needle tip
+                return pick("frame", 0) if (ci + cj) % 2 else pick("gunmetal", 1)
+    if j >= h - 2 and i % 2 == 1:
+        return hx("c9ced3") if (i // 2) % 3 else hx("ffb02e")
+    return pick("cockpit", 1 + grain(ctx, 0.2))
 
 
 def intake(ctx):
@@ -593,6 +705,12 @@ PAINTERS = {
     "jet": jet,
     "army": army,
     "glass": glass,
+    # V3 cockpits
+    "hud_glass": hud_glass,
+    "cockpit": cockpit,
+    "blade": blade,
+    "console": console,
+    "instruments": instruments,
     "intake": intake,
     "bore": bore,
     "nozzle": nozzle,

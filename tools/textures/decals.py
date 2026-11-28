@@ -291,17 +291,3 @@ SNOWFLAKE = fixed([  # cryo
     ".N.NNN.N.",
     "....N....",
 ])
-
-BOLT_FIXED = fixed(_BOLT_8)  # Tesla: yellow lightning bolt
-
-PULSE = fixed([  # EMP: wave pulse in a white ring
-    "..WWWWW..",
-    ".W.....W.",
-    "W.......W",
-    "W..Y....W",
-    "WYY.Y.YYW",
-    "W....Y..W",
-    "W.......W",
-    ".W.....W.",
-    "..WWWWW..",
-])

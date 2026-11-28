@@ -120,6 +120,15 @@ public final class AutoTestDriver {
                     }
                 }
             }
+            case "hold" -> { // hold <keymapping name> down|up : any binding (e.g. key.skyforce.fire_primary)
+                boolean down = p[1].equals("down");
+                for (KeyMapping k : mc.options.keyMappings) {
+                    if (k.getName().equals(p[0])) {
+                        k.setDown(down);
+                        if (down) KeyMapping.click(k.getKey());
+                    }
+                }
+            }
             case "persp" -> mc.options.setCameraType(switch (p[0]) {
                 case "3" -> CameraType.THIRD_PERSON_BACK;
                 case "3f" -> CameraType.THIRD_PERSON_FRONT;

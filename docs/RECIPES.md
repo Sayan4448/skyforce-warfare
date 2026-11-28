@@ -1,13 +1,13 @@
 # Recettes SkyForce Warfare
 
 Toutes les recettes se font sur une **table de craft** (3×3). Chaque lettre de la grille correspond à un objet de la légende ; `.` = case vide.
-Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés de la V2 sont marquées **(V2)**.
+Les objets marqués **(IA)** viennent d'Immersive Aircraft, ceux marqués **(SkyForce)** se fabriquent ailleurs dans cette page. Les nouveautés sont marquées **(V2)** et **(V3)**.
 Toutes les recettes apparaissent dans le livre de recettes dès que tu ramasses un lingot de fer. Les recettes de 2 lignes marchent dans n'importe quelles 2 lignes de la grille.
 
 Progression conseillée :
 1. **Début** : pièces de base → Jeep Mule.
-2. **Milieu** : Char Rhino, puis le Module radar pour le Char anti-aérien Hydre, et le Tube d'obusier pour l'Obusier automoteur Taureau.
-3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon, puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom).
+2. **Milieu** : Char Rhino, puis le Module radar pour le Char anti-aérien Hydre, et le Tube d'obusier pour l'Obusier automoteur Taureau. Dès que tu as un Ordinateur de visée : la Télécommande de missile guidé (V3, avec une longue-vue) ; avec un Module radar et 2 diamants : la Télécommande de frappe de missiles (V3).
+3. **Nether** (bâtons de Blaze pour les réacteurs) : Chasseur Faucon et Hélicoptère de combat Frelon (V3), puis les biréacteurs : Chasseur lourd Gerfaut (radar), Avion d'attaque Marteau (renforcement de coque) et Bombardier furtif Corbeau (panneaux furtifs : membranes de Phantom).
 4. **Fin de partie** (Wither + cristaux de l'End pour le Cœur orbital) : Télécommande orbitale, Lanceur de balise orbitale et Balises orbitales.
 
 ## Pièces de fabrication
@@ -235,6 +235,21 @@ S L S
 - **H** = Coque (IA)
 - **L** = Train d'atterrissage amélioré (IA)
 
+### Hélicoptère de combat Frelon (V3)
+
+```
+P G P
+A J A
+H Y H
+```
+
+- **P** = Hélice améliorée (IA)
+- **G** = Engrenages industriels (IA)
+- **A** = Plaque de blindage (SkyForce)
+- **J** = Réacteur (SkyForce)
+- **H** = Coque (IA)
+- **Y** = Gyroscope (IA)
+
 ## Armes (à placer dans les emplacements d'armes du véhicule)
 
 ### Canon de chasseur
@@ -411,6 +426,34 @@ C T C
 - **C** = Lingot de cuivre
 - **T** = TNT
 
+## Télécommandes (à utiliser à pied, clic droit)
+
+### Télécommande de missile guidé (V3)
+
+```
+. S .
+I T I
+I R I
+```
+
+- **S** = Longue-vue
+- **I** = Lingot de fer
+- **T** = Ordinateur de visée (SkyForce)
+- **R** = Poudre de redstone
+
+### Télécommande de frappe de missiles (V3)
+
+```
+. L .
+D R D
+M M M
+```
+
+- **L** = Torche de redstone
+- **D** = Diamant
+- **R** = Module radar (SkyForce)
+- **M** = Missile (SkyForce)
+
 ## Super-armes (il faut un Cœur orbital)
 
 ### Télécommande orbitale
@@ -460,3 +503,6 @@ I T I
 - Hydre = Rhino + Module radar + un 2e distributeur ; Taureau = Tube d'obusier + Ordinateur de visée, mais une plaque de blindage de moins que le Rhino (l'artillerie tire de loin).
 - Roquettes : 12 par TNT (tirées par salves de 6, non guidées). Obus d'artillerie : 4 pour 2 TNT. Bombes à sous-munitions : 2 pour 4 TNT (le double d'une bombe normale, mais 10 explosions chacune).
 - Balise orbitale : 2 balises par **Cœur orbital** (étoile du Nether + 4 blocs de diamant + 4 cristaux de l'End). La Télécommande orbitale donne 8 frappes par cœur, mais il faut viser à pied ; la balise se largue depuis un avion et chaque frappe coûte donc 4 fois plus cher.
+- Frelon (V3) : 1 Réacteur (comme le Faucon, donc le Nether) + 2 Hélices améliorées (rotor principal et rotor de queue), des Engrenages industriels, un Gyroscope (vol stationnaire stabilisé), 2 Coques et 2 Plaques de blindage : un peu plus cher que le Faucon, mais il décolle sans piste.
+- Télécommande de missile guidé (V3) : 16 utilisations, et chaque tir consomme 1 Missile (gratuit en créatif). Le missile se pilote depuis sa caméra pendant 15 s.
+- Télécommande de frappe de missiles (V3) : 8 utilisations de 6 missiles chacune (recharge 30 s), sans munitions à chaque tir. Elle coûte un Module radar, 2 diamants et 3 missiles : beaucoup moins cher qu'un Cœur orbital, mais aussi beaucoup moins destructeur que la frappe orbitale.

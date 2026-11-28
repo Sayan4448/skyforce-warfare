@@ -35,7 +35,10 @@
       "skyforce:rocket",
       "skyforce:cluster_bomb",
       "skyforce:orbital_beacon",
-      "skyforce:artillery_shell"
+      "skyforce:artillery_shell",
+      "skyforce:frelon",
+      "skyforce:missile_remote",
+      "skyforce:strike_remote"
     ]
   },
   "criteria": {

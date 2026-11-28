@@ -1,6 +1,9 @@
 package com.craftostudio.skyforce.heli.client;
 
 import com.craftostudio.skyforce.heli.FrelonEntity;
+import immersive_aircraft.client.FallbackKeyMapping;
+import immersive_aircraft.client.KeyBindings;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -79,7 +82,7 @@ public final class HeliHud {
             lines.add(new Line(tr("skyforce.hud.heli.spooling", "ROTOR SPOOLING UP..."), AMBER, -1));
         } else if (landed) {
             lines.add(new Line(pilot
-                    ? tr("skyforce.hud.heli.takeoff_hint", "%s: TAKE OFF", mc.options.keyJump.getTranslatedKeyMessage())
+                    ? tr("skyforce.hud.heli.takeoff_hint", "%s: TAKE OFF", climbKeyName())
                     : tr("skyforce.hud.heli.landed", "LANDED"), TEXT, -1));
         } else if (pilot && heli.isHoverHold()) {
             lines.add(new Line(tr("skyforce.hud.heli.hover", "AUTO HOVER"), HOLD, -1));
@@ -121,6 +124,19 @@ public final class HeliHud {
         if (!landed && vy < SINK_WARNING && heli.heightAboveGround < SINK_WARNING_HEIGHT && (heli.tickCount / 5) % 2 == 0) {
             g.drawCenteredString(font, tr("skyforce.hud.heli.sink_rate", "SINK RATE!"), width / 2, height / 2 + 14, WARNING);
         }
+    }
+
+    /**
+     * The key that really lifts: IA's climb key ({@link KeyBindings#up}, read by VehicleEntity.tickPilot). On Forge it
+     * is a FallbackKeyMapping that stays unbound and follows the vanilla jump key until the player binds it; on Fabric
+     * with IA's custom keybind system it is its own multi-key. Showing {@code up} itself would print "Not Bound".
+     */
+    private static Component climbKeyName() {
+        KeyMapping up = KeyBindings.up;
+        if (up instanceof FallbackKeyMapping fallback && fallback.isDefault()) {
+            up = fallback.fallbackKey.get();
+        }
+        return up.getTranslatedKeyMessage();
     }
 
     private static Component tr(String key, String fallback, Object... args) {

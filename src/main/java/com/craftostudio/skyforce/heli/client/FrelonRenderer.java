@@ -16,7 +16,6 @@ import immersive_aircraft.resources.bbmodel.BBFaceContainer;
 import immersive_aircraft.resources.bbmodel.BBModel;
 import immersive_aircraft.resources.bbmodel.BBObject;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -25,9 +24,11 @@ import net.minecraft.util.Mth;
  * Frelon renderer, model {@code skyforce:frelon} (assets/skyforce/objects/frelon.bbmodel). Hooks (V3-CONTRACT §7):
  * {@code rotor} spins about Y at its pivot, {@code tail_rotor} spins about X at its pivot (both from the rotor speed
  * every client derives the same way), and every element or group whose name starts with {@code glass} is drawn
- * translucent (entityTranslucent, no culling: the canopy is seen from inside too). {@code body}, {@code cockpit},
- * {@code skids} and {@code chin_gun} render as modelled (the chin gun fires along the nose, so it is not animated).
- * A missing group is never hooked; a missing model draws nothing.
+ * translucent with no culling (the canopy is seen from inside too). The glass is held back during the model pass and
+ * drawn last, after the slot weapons, without writing depth ({@link GlassRenderType}): the cockpit, the weapons and
+ * the crew stay visible through it whatever the outliner order and whenever the riders are rendered.
+ * {@code body}, {@code cockpit}, {@code skids} and {@code chin_gun} render as modelled (the chin gun fires along the
+ * nose, so it is not animated). A missing group is never hooked; a missing model draws nothing.
  */
 public class FrelonRenderer extends AircraftEntityRenderer<FrelonEntity> {
     private static final ResourceLocation MODEL_ID = new ResourceLocation(SkyForce.MOD_ID, "frelon");
@@ -36,6 +37,7 @@ public class FrelonRenderer extends AircraftEntityRenderer<FrelonEntity> {
     private float tickDelta;    // AnimationConsumers get seconds, not the partial tick
     private int glassDepth;     // > 0 while a glass group's children render (render thread only)
     private BBModel hookedModel; // model instance whose glass groups are hooked (a resource reload makes a new one)
+    private final GlassRecorder glass = new GlassRecorder();
 
     private final ModelPartRenderHandler<FrelonEntity> model = new ModelPartRenderHandler<FrelonEntity>()
             .add("rotor", (e, yaw, time, pose) ->
@@ -53,10 +55,10 @@ public class FrelonRenderer extends AircraftEntityRenderer<FrelonEntity> {
         return name != null && name.startsWith(GLASS_PREFIX);
     }
 
-    /** Translucent for glass, IA's default (cutout) for everything else. */
+    /** Glass is recorded for the late translucent pass; everything else uses IA's default (cutout). */
     private VertexConsumer buffer(MultiBufferSource source, BBFaceContainer container, BBFace face) {
         if (glassDepth > 0 || isGlass(container.getName())) {
-            return source.getBuffer(RenderType.entityTranslucent(face.texture.location));
+            return glass.begin(face.texture.location);
         }
         return BBModelRenderer.DEFAULT_VERTEX_CONSUMER_PROVIDER.getBuffer(source, container, face);
     }
@@ -103,7 +105,9 @@ public class FrelonRenderer extends AircraftEntityRenderer<FrelonEntity> {
         if (bbModel != null && bbModel != hookedModel) {
             hookGlassGroups(bbModel);
         }
-        super.renderLocal(entity, yaw, tickDelta, matrixStack, peek, vertexConsumerProvider, light);
+        glass.clear();
+        super.renderLocal(entity, yaw, tickDelta, matrixStack, peek, vertexConsumerProvider, light);  // model + weapons
+        glass.replay(vertexConsumerProvider);  // translucent last
     }
 
     @Override

@@ -1,8 +1,11 @@
 package com.craftostudio.skyforce.heli;
 
 import com.craftostudio.skyforce.registry.SkyItems;
+import com.google.common.collect.Iterables;
 import immersive_aircraft.entity.AircraftEntity;
 import immersive_aircraft.entity.Rotorcraft;
+import immersive_aircraft.entity.inventory.VehicleInventoryDescription;
+import immersive_aircraft.entity.inventory.slots.SlotDescription;
 import immersive_aircraft.entity.weapon.Weapon;
 import immersive_aircraft.item.upgrade.VehicleStat;
 import net.minecraft.core.BlockPos;
@@ -28,12 +31,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Frelon attack helicopter (V3-CONTRACT §7), keyboard only:
@@ -67,6 +73,7 @@ public class FrelonEntity extends Rotorcraft {
     private static final float DESCENT_RATE = 0.5f;       // b/t with the down key (the climb rate is the verticalSpeed stat)
     private static final float UNMANNED_DESCENT = 0.3f;   // nobody aboard: settles down while the rotor winds down
     private static final float LANDED_SINK = 0.1f;        // landed and no up key: keeps weight on the skids
+    private static final float FLOAT_RISE = 0.04f;        // skids in water or lava: back up to the surface (never sinks)
     private static final double FLARE_BASE = 0.12;        // auto-flare: max sink 0.12 b/t at the ground ...
     private static final double FLARE_PER_BLOCK = 0.13;   // ... plus 0.13 b/t per block of height
     private static final double LANDED_HEIGHT = 0.25;     // blocks: skids considered on the ground below this
@@ -107,6 +114,10 @@ public class FrelonEntity extends Rotorcraft {
     public float rotorAngle, prevRotorAngle;
     public float tailRotorAngle, prevTailRotorAngle;
     public double heightAboveGround = HUD_PROBE;  // blocks from the skids down to a collider or fluid, probe range if none
+    private boolean overFluid;                     // the probe hit a fluid surface, not a collider
+
+    // True only while super.tick() runs: getWeapons() then lists every weapon slot (see getWeapons)
+    private boolean padWeaponSlots;
 
     // Motion from own position samples, every side (on the server, client-driven moves land between ticks)
     public double visualSpeed;                     // horizontal b/t
@@ -241,11 +252,15 @@ public class FrelonEntity extends Rotorcraft {
         setXRot(getXRot() + Mth.clamp((targetPitch - getXRot()) * TILT_RESPONSE, -maxRate, maxRate));
 
         // Collective with altitude hold: aim for a vertical speed, thrust limited by the rotor.
+        boolean inLava = isInLava();
+        boolean inFluid = inLava || wasTouchingWater;
         double vyTarget;
         if (!piloted) {
             vyTarget = -UNMANNED_DESCENT;
         } else if (isLanded() && liftInput < 0.2f) {
-            vyTarget = -LANDED_SINK;  // sit on the skids until the up key
+            // Sit on the skids until the up key. On water (or lava) there is nothing to sit on: hold at the surface
+            // instead of sinking until the rotor drowns. The down key cannot push the skids under either.
+            vyTarget = inFluid ? FLOAT_RISE : overFluid ? 0.0 : -LANDED_SINK;
         } else {
             vyTarget = liftInput >= 0.0f ? liftInput * getProperties().get(VehicleStat.VERTICAL_SPEED) : liftInput * DESCENT_RATE;
             if (vyTarget < 0.0) {
@@ -253,7 +268,8 @@ public class FrelonEntity extends Rotorcraft {
             }
         }
         Vec3 v = getDeltaMovement();
-        double gravity = getGravity();  // negative; applyFriction has just added it
+        // Negative; applyFriction has just added it, scaled down in lava and water exactly like this.
+        double gravity = getGravity() * (inLava ? 0.125 : wasTouchingWater ? 0.25 : 1.0);
         double vyFree = v.y - gravity;  // vertical speed before this tick's gravity
         double thrust = Mth.clamp(-gravity + (vyTarget - vyFree) * COLLECTIVE_GAIN, 0.0, MAX_LIFT * liftSquare);
 
@@ -291,14 +307,17 @@ public class FrelonEntity extends Rotorcraft {
      * Soft touchdown: on the flying client a descent slower than {@link #SOFT_LANDING_SPEED} is shortened so that only
      * {@link #TOUCHDOWN_MARGIN} of it is blocked by the ground. IA's collision damage (VehicleEntity.move) then sees an
      * impact inside its dead zone and sends nothing, while vanilla still sets onGround. Faster impacts are untouched.
+     * The ground is what Entity.collide blocks on: block colliders and entity colliders (other vehicles' roofs).
      */
     @Override
     public void move(@NotNull MoverType type, @NotNull Vec3 movement) {
         if (type == MoverType.SELF && level().isClientSide
                 && movement.y < -TOUCHDOWN_MARGIN && movement.y > -SOFT_LANDING_SPEED) {
             AABB box = getBoundingBox();
-            double allowed = Shapes.collide(Direction.Axis.Y, box,
-                    level().getBlockCollisions(this, box.expandTowards(0.0, movement.y, 0.0)), movement.y);
+            AABB sweep = box.expandTowards(0.0, movement.y, 0.0);
+            Iterable<VoxelShape> colliders = Iterables.concat(
+                    level().getEntityCollisions(this, sweep), level().getBlockCollisions(this, sweep));
+            double allowed = Shapes.collide(Direction.Axis.Y, box, colliders, movement.y);
             if (allowed > movement.y) {
                 movement = new Vec3(movement.x, Math.max(movement.y, allowed - TOUCHDOWN_MARGIN), movement.z);
             }
@@ -346,10 +365,36 @@ public class FrelonEntity extends Rotorcraft {
 
     // --- Tick and visuals ----------------------------------------------------------------------
 
+    /**
+     * IA hands out gunner offsets in InventoryVehicleEntity.tick by counting the entries of getWeapons(), which only
+     * holds filled slots: with the nose-gun slot empty, the rockets in slot 1 would get offset 0 and go to the gunner.
+     * While super.tick() runs, every weapon slot is listed (empty ones with no weapon), so each weapon's offset is its
+     * slot index: slot 0 (nose gun) belongs to the last passenger (the gunner, or the pilot alone), slots 1-3 to the
+     * pilot, whatever is filled. The offsets stick until the next tick, so fire keys, SkyFireMessage and the rocket
+     * salvo (which checks it inside the weapon tick) all agree. Outside the tick the real map is returned untouched.
+     */
+    @Override
+    public Map<Integer, List<Weapon>> getWeapons() {
+        Map<Integer, List<Weapon>> weapons = super.getWeapons();
+        if (!padWeaponSlots) {
+            return weapons;
+        }
+        Map<Integer, List<Weapon>> padded = new LinkedHashMap<>();
+        for (SlotDescription slot : getInventoryDescription().getSlots(VehicleInventoryDescription.WEAPON)) {
+            padded.put(slot.index(), weapons.getOrDefault(slot.index(), List.of()));
+        }
+        return padded;
+    }
+
     @Override
     public void tick() {
         tickRotor();  // before the physics of this tick
-        super.tick();
+        padWeaponSlots = true;
+        try {
+            super.tick();
+        } finally {
+            padWeaponSlots = false;
+        }
         sampleMotion();
         if (level().isClientSide) {
             tickVisuals();
@@ -411,12 +456,22 @@ public class FrelonEntity extends Rotorcraft {
         return false;
     }
 
-    /** Blocks from the skids down to the first collider or fluid; {@code range} when nothing is within range. */
+    /**
+     * Blocks from the skids down to the first collider or fluid; {@code range} when nothing is within range.
+     * Also notes whether that surface is a fluid with nothing solid in it ({@link #overFluid}).
+     */
     private double probeGround(double range) {
         Vec3 from = position().add(0.0, 0.5, 0.0);
         BlockHitResult hit = level().clip(new ClipContext(from, from.subtract(0.0, range, 0.0),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
-        return hit.getType() == HitResult.Type.MISS ? range : Math.max(0.0, from.y - hit.getLocation().y - 0.5);
+        if (hit.getType() == HitResult.Type.MISS) {
+            overFluid = false;
+            return range;
+        }
+        BlockPos pos = hit.getBlockPos();
+        overFluid = !level().getFluidState(pos).isEmpty()
+                && level().getBlockState(pos).getCollisionShape(level(), pos).isEmpty();
+        return Math.max(0.0, from.y - hit.getLocation().y - 0.5);
     }
 
     /** Light turbine smoke from the two exhausts behind the rotor mast. */

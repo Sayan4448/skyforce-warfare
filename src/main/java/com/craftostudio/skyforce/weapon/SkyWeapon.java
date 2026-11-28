@@ -36,6 +36,20 @@ public abstract class SkyWeapon extends BulletWeapon {
     public abstract int getCooldown();
 
     /**
+     * Control group (left click, selected secondary, flares key). Not abstract, so subclasses written against the V1
+     * API (ground vehicle weapons, other modules) still compile: the default {@link WeaponGroup#NONE} is never fired by
+     * the skyforce air input handler. Ground vehicles keep IA's single use key and do not need a group.
+     */
+    public WeaponGroup group() {
+        return WeaponGroup.NONE;
+    }
+
+    /** Server: pitch of the firing sound. */
+    protected float soundPitch() {
+        return 0.9f + getEntity().level().random.nextFloat() * 0.2f;
+    }
+
+    /**
      * Server: a validated fire request from the weapon's gunner.
      * @param direction the client's unit aim direction, or null if it sent garbage
      */
@@ -130,7 +144,7 @@ public abstract class SkyWeapon extends BulletWeapon {
             NetworkHandler.sendToTrackingPlayers(new FireResponse(position, flash), vehicle);
         }
         if (sound != null) {
-            vehicle.playSound(sound, volume, 0.9f + vehicle.level().random.nextFloat() * 0.2f);
+            vehicle.playSound(sound, volume, soundPitch());
         }
     }
 }

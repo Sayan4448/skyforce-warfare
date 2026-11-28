@@ -18,6 +18,10 @@ public final class WeaponSetup {
             WeaponRegistry.register(SkyItems.MISSILE_POD.getId(), MissileLauncher::new);
             WeaponRegistry.register(SkyItems.BOMB_RACK.getId(), BombRack::new);
             WeaponRegistry.register(SkyItems.FLARE_LAUNCHER.getId(), FlareLauncher::new);
+            WeaponRegistry.register(SkyItems.ROCKET_POD.getId(), RocketPod::new);
+            WeaponRegistry.register(SkyItems.HEAVY_GUN.getId(), HeavyGun::new);
+            WeaponRegistry.register(SkyItems.CLUSTER_BOMB_RACK.getId(), ClusterBombRack::new);
+            WeaponRegistry.register(SkyItems.ORBITAL_BEACON_RACK.getId(), OrbitalBeaconRack::new);
             // Every weapon message, here only, in this fixed order: ids on skyforce:main follow registration order.
             NetworkHandler.registerMessage(SkyForce.MOD_ID, LockTargetMessage.class, LockTargetMessage::new);
             NetworkHandler.registerMessage(SkyForce.MOD_ID, SkyFireMessage.class, SkyFireMessage::new);

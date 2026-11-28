@@ -1,13 +1,14 @@
 package com.craftostudio.skyforce.weapon.client;
 
-import com.craftostudio.skyforce.weapon.BombRack;
-import com.craftostudio.skyforce.weapon.FlareLauncher;
-import com.craftostudio.skyforce.weapon.MissileLauncher;
+import com.craftostudio.skyforce.registry.SkyItems;
+import com.craftostudio.skyforce.weapon.OrbitalBeaconRack;
+import com.craftostudio.skyforce.weapon.WeaponGroup;
 import immersive_aircraft.entity.EngineVehicle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -22,7 +23,8 @@ import java.util.List;
 
 /** Weapon HUD: lock box on the target, missile warning, and a bottom-right panel (secondary, lock, cooldowns). */
 public final class WeaponHud {
-    private static final int YELLOW = 0xFFFFD23C, RED = 0xFFFF3030, GREEN = 0xFF55FF55, GRAY = 0xFFAAAAAA, WHITE = 0xFFFFFFFF;
+    private static final int YELLOW = 0xFFFFD23C, RED = 0xFFFF3030, GREEN = 0xFF55FF55, GRAY = 0xFFAAAAAA, WHITE = 0xFFFFFFFF,
+            ORANGE = 0xFFFF9A2E;
 
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f PROJECTION = new Matrix4f();
@@ -41,7 +43,7 @@ public final class WeaponHud {
         missileWarning(mc, g, width, height);
         if (!WeaponInput.active) return;
         lockBox(mc, g, partialTick, width, height);
-        panel(mc, g, width, height);
+        panel(mc, g, partialTick, width, height);
     }
 
     private static void missileWarning(Minecraft mc, GuiGraphics g, int width, int height) {
@@ -65,8 +67,8 @@ public final class WeaponHud {
             if (p == null) return; // behind the camera
             x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
         }
-        // At least 16 px, and wide brackets that close in while the seeker locks on.
-        float pad = 3.0f + (locked ? 0.0f : 14.0f * (1.0f - WeaponInput.lockTicks / (float) WeaponInput.LOCK_TICKS));
+        // At least 16 px, and wide brackets that close in while the seeker locks on (slower against stealth).
+        float pad = 3.0f + (locked ? 0.0f : 14.0f * (1.0f - WeaponInput.lockTicks / (float) Math.max(1, WeaponInput.lockRequired)));
         float cx = (x0 + x1) * 0.5f, cy = (y0 + y1) * 0.5f;
         float hw = Math.max(8.0f, (x1 - x0) * 0.5f) + pad, hh = Math.max(8.0f, (y1 - y0) * 0.5f) + pad;
         int l = Math.round(cx - hw), t = Math.round(cy - hh), r = Math.round(cx + hw), b = Math.round(cy + hh);
@@ -94,40 +96,52 @@ public final class WeaponHud {
 
     private record Row(Component label, int color, float cooldown) {} // cooldown < 0: text only
 
-    private static void panel(Minecraft mc, GuiGraphics g, int width, int height) {
+    private static void panel(Minecraft mc, GuiGraphics g, float partialTick, int width, int height) {
         Font font = mc.font;
         long now = mc.level.getGameTime();
+        boolean blink = (now / 5) % 2 == 0;
+        int secondaries = WeaponInput.secondaryCount();
         List<Row> rows = new ArrayList<>();
 
-        Component secondary = WeaponInput.hasMissiles || WeaponInput.hasBombs
-                ? Component.translatable(WeaponInput.selected == WeaponInput.Secondary.MISSILES ? "hud.skyforce.missiles" : "hud.skyforce.bombs")
-                : Component.translatable("hud.skyforce.none");
+        Component secondary = secondaries > 0 ? Component.translatable(WeaponInput.selected.langKey()) : Component.translatable("hud.skyforce.none");
         rows.add(new Row(Component.translatable("hud.skyforce.secondary", secondary), WHITE, -1));
 
-        if (WeaponInput.hasMissiles) {
-            rows.add(new Row(marked(WeaponInput.Secondary.MISSILES, "hud.skyforce.missiles"), WHITE,
-                    WeaponInput.groupCooldown(now, WeaponInput.lastMissile, MissileLauncher.COOLDOWN)));
+        for (WeaponGroup group : WeaponInput.SECONDARIES) {
+            if (!WeaponInput.has(group)) continue;
+            if (group == WeaponGroup.BEACON) {
+                // Server-synced recharge mirror: the gunner's item cooldown on the rack.
+                float left = mc.player.getCooldowns().getCooldownPercent(SkyItems.ORBITAL_BEACON_RACK.get(), partialTick);
+                MutableComponent label = marked(group, secondaries);
+                if (left > 0.0f) label.append(Component.literal(" " + (int) Math.ceil(left * OrbitalBeaconRack.rechargeTicks() / 20.0f) + " s"));
+                rows.add(new Row(label, WHITE, left));
+            } else {
+                rows.add(new Row(marked(group, secondaries), WHITE, WeaponInput.groupCooldown(now, WeaponInput.last(group), group.cooldown())));
+            }
         }
-        if (WeaponInput.hasBombs) {
-            rows.add(new Row(marked(WeaponInput.Secondary.BOMBS, "hud.skyforce.bombs"), WHITE,
-                    WeaponInput.groupCooldown(now, WeaponInput.lastBomb, BombRack.COOLDOWN)));
-        }
-        if (WeaponInput.hasFlares) {
+        if (WeaponInput.has(WeaponGroup.FLARES)) {
             rows.add(new Row(Component.translatable("hud.skyforce.flares", WeaponClientSetup.FLARES.getTranslatedKeyMessage()), WHITE,
-                    WeaponInput.groupCooldown(now, WeaponInput.lastFlares, FlareLauncher.COOLDOWN)));
+                    WeaponInput.groupCooldown(now, WeaponInput.last(WeaponGroup.FLARES), WeaponGroup.FLARES.cooldown())));
         }
-        if (WeaponInput.hasMissiles && WeaponInput.selected == WeaponInput.Secondary.MISSILES) {
+        if (WeaponInput.has(WeaponGroup.MISSILES) && WeaponInput.selected == WeaponGroup.MISSILES) {
             if (WeaponInput.lockedId >= 0) {
-                boolean blink = (now / 5) % 2 == 0;
-                rows.add(new Row(Component.translatable("hud.skyforce.lock.locked"), blink ? RED : 0xFFB02020, -1));
+                rows.add(new Row(stealthy(Component.translatable("hud.skyforce.lock.locked")), blink ? RED : 0xFFB02020, -1));
             } else if (WeaponInput.candidateId >= 0 && WeaponInput.lockTicks > 0) {
-                int pct = WeaponInput.lockTicks * 100 / WeaponInput.LOCK_TICKS;
-                rows.add(new Row(Component.translatable("hud.skyforce.lock.locking", pct), YELLOW, -1));
+                int pct = WeaponInput.lockTicks * 100 / Math.max(1, WeaponInput.lockRequired);
+                rows.add(new Row(stealthy(Component.translatable("hud.skyforce.lock.locking", pct)), YELLOW, -1));
             } else {
                 rows.add(new Row(Component.translatable("hud.skyforce.lock.search"), GRAY, -1));
             }
         }
-        if (WeaponInput.hasMissiles && WeaponInput.hasBombs) {
+        if (WeaponInput.has(WeaponGroup.BEACON)) {
+            boolean away = now - WeaponInput.beaconReleased < WeaponInput.BEACON_AWAY_TICKS && now >= WeaponInput.beaconReleased
+                    && mc.player.getCooldowns().isOnCooldown(SkyItems.ORBITAL_BEACON_RACK.get()); // the server took it
+            if (away) {
+                rows.add(new Row(Component.translatable("hud.skyforce.beacon.away"), ORANGE, -1));
+            } else if (WeaponInput.selected == WeaponGroup.BEACON) {
+                rows.add(new Row(Component.translatable("hud.skyforce.beacon.warning"), blink ? RED : 0xFFB02020, -1));
+            }
+        }
+        if (secondaries >= 2) {
             rows.add(new Row(Component.translatable("hud.skyforce.switch_hint", WeaponClientSetup.NEXT_WEAPON.getTranslatedKeyMessage()), GRAY, -1));
         }
 
@@ -151,10 +165,15 @@ public final class WeaponHud {
         }
     }
 
-    /** "> Missiles" for the selected secondary, plain otherwise. */
-    private static Component marked(WeaponInput.Secondary group, String key) {
-        boolean sel = WeaponInput.selected == group && WeaponInput.hasMissiles && WeaponInput.hasBombs;
-        return sel ? Component.literal("> ").append(Component.translatable(key)) : Component.translatable(key);
+    /** "> Missiles" for the selected secondary when there is a choice, plain otherwise. */
+    private static MutableComponent marked(WeaponGroup group, int secondaries) {
+        boolean sel = WeaponInput.selected == group && secondaries >= 2;
+        return sel ? Component.literal("> ").append(Component.translatable(group.langKey())) : Component.translatable(group.langKey());
+    }
+
+    /** Appends the stealth tag while the seeker works on a stealthy target. */
+    private static Component stealthy(MutableComponent text) {
+        return WeaponInput.stealthTarget ? text.append(" ").append(Component.translatable("hud.skyforce.lock.stealth")) : text;
     }
 
     private WeaponHud() {}

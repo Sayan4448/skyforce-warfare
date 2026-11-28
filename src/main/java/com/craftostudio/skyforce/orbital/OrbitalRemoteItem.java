@@ -104,15 +104,18 @@ public class OrbitalRemoteItem extends Item implements SelectableRemote {
         if (level.isClientSide) return InteractionResultHolder.success(stack);
 
         Vec3 target = hit.getLocation();
-        OrbitalStrikeEntity strike = OrbitalStrikeEntity.spawn((ServerLevel) level, target, player, power(stack), true);
+        int power = power(stack);
+        // Decided before the spawn: a shooter inside the blast zone gets no cinematic (it would hold him still, hide the
+        // DANGER warning and keep him in the dome), only the warning, so he can run (V4 contract section 3).
+        boolean inDanger = inDangerZone(player.position(), target, power);
+        OrbitalStrikeEntity.spawn((ServerLevel) level, target, player, power, !inDanger);
         boolean creative = player.getAbilities().instabuild;
         int cooldown = creative ? CREATIVE_COOLDOWN_TICKS : SkyConfig.ORBITAL_COOLDOWN_TICKS.get();
         if (cooldown > 0) player.getCooldowns().addCooldown(this, cooldown);
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand)); // no-op in creative
         player.awardStat(Stats.ITEM_USED.get(this));
 
-        double danger = strike.getRadius() + 4;
-        if (player.position().distanceToSqr(target) < danger * danger) {
+        if (inDanger) {
             player.displayClientMessage(Component.translatable("message.skyforce.orbital.danger").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
         } else {
             int seconds = Math.round(OrbitalTimeline.BEAM_LAND / 20f);
@@ -137,6 +140,20 @@ public class OrbitalRemoteItem extends Item implements SelectableRemote {
         tooltip.add(Component.translatableWithFallback("tooltip.skyforce.orbital_remote.power_keys",
                 "Sneak + mouse wheel or sneak + right click: change the power").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.skyforce.orbital_remote.warning", radius).withStyle(ChatFormatting.RED));
+    }
+
+    /** Extra blocks around the strike radius counted as the blast zone (warning, no cinematic). */
+    public static final double DANGER_MARGIN = 4.0;
+
+    /** Whether {@code pos} is in the blast zone of a strike of power {@code power} on {@code target}. */
+    public static boolean inDangerZone(Vec3 pos, Vec3 target, int power) {
+        return withinRadiusDanger(pos, target, OrbitalTimeline.radiusFor(power, configRadius()));
+    }
+
+    /** Same, from a known strike radius (clients: the radius sent with the visual). */
+    public static boolean withinRadiusDanger(Vec3 pos, Vec3 target, float radius) {
+        double danger = radius + DANGER_MARGIN;
+        return pos.distanceToSqr(target) < danger * danger;
     }
 
     /** Server config value, or its default when no world is loaded (e.g. tooltips in the main menu). */

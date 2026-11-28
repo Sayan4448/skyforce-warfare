@@ -49,7 +49,8 @@ import java.util.UUID;
  */
 public class OrbitalStrikeEntity extends Entity {
     public static final double VISUAL_RANGE = 512.0;
-    private static final int VISUAL_SYNC_TICKS = 10;
+    /** Server ticks between two visual messages (clients pace their local clock on it, orbital.client.OrbitalVisual). */
+    public static final int VISUAL_SYNC_TICKS = 10;
     private static final int MIN_RADIUS = 4, MAX_RADIUS = 64;
 
     /** Ticks since spawn (server). */

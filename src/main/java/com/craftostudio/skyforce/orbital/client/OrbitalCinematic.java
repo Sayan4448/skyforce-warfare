@@ -7,6 +7,7 @@ import com.craftostudio.skyforce.cinema.client.SceneRenderer;
 import com.craftostudio.skyforce.cinema.client.Shot;
 import com.craftostudio.skyforce.cinema.client.ShotMath;
 import com.craftostudio.skyforce.config.SkyClientConfig;
+import com.craftostudio.skyforce.orbital.OrbitalRemoteItem;
 import com.craftostudio.skyforce.orbital.OrbitalTimeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -34,6 +35,8 @@ public final class OrbitalCinematic {
         if (!enabled()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
+        // Defence in depth (the server already sends no cue then): never hold a shooter still inside his own blast zone.
+        if (OrbitalRemoteItem.withinRadiusDanger(player.position(), strike.position(), strike.radius)) return;
         SpaceScene scene = new SpaceScene(strike);
         CinematicDirector.play(Cinematic.of(
                 new ApproachShot(strike, scene),

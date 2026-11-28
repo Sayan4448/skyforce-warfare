@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -42,6 +43,11 @@ public final class WeaponHud {
     private static final Matrix4f VIEW = new Matrix4f();
     private static final Matrix4f PROJECTION = new Matrix4f();
     private static Vec3 cameraPos = Vec3.ZERO;
+    // V6: lock-tone flash (when the lock was gained) and the CCIP impact point, recomputed once per tick
+    private static int flashTarget = -1;
+    private static long flashStart;
+    private static long ccipTick = Long.MIN_VALUE;
+    @Nullable private static Vec3 ccipImpact;
 
     /** Called from the level render: keeps this frame's camera matrices for world -> screen projection. */
     static void capture(RenderLevelStageEvent event) {
@@ -61,6 +67,9 @@ public final class WeaponHud {
         if (!WeaponInput.active) return;
         boolean emp = EmpEffect.isDisabled(mc.player);
         if (!emp) target(mc, g, partialTick, width, height); // the EMP blinds the seeker display
+        if (!emp && (bombsSelected() || WeaponInput.selected == WeaponGroup.CLUSTER && WeaponInput.has(WeaponGroup.CLUSTER))) {
+            ccip(mc, g, partialTick, width, height);
+        }
         panel(mc, g, partialTick, width, height, emp);
     }
 
@@ -116,12 +125,87 @@ public final class WeaponHud {
         g.fill(r - len, t, r, t + th, color);      g.fill(r - th, t, r, t + len, color);
         g.fill(l, b - th, l + len, b, color);      g.fill(l, b - len, l + th, b, color);
         g.fill(r - len, b - th, r, b, color);      g.fill(r - th, b - len, r, b, color);
+        if (locked && flashTarget != id) {
+            flashTarget = id;
+            flashStart = mc.level.getGameTime();
+        } else if (!locked) {
+            flashTarget = -1;
+        }
+        long flash = mc.level.getGameTime() - flashStart;
+        if (locked && flash < 8) { // lock tone flash: a box that snaps in on the target
+            int grow = (int) ((8 - flash) * 4);
+            g.renderOutline(l - grow, t - grow, r - l + 2 * grow, b - t + 2 * grow, (flash % 2 == 0) ? WHITE : RED);
+        }
+        if (WeaponInput.has(WeaponGroup.GUN) && dist < 400.0) leadPipper(mc, g, pt, target, dist, width, height);
         if (locked) {
             boolean blink = (mc.level.getGameTime() / 3) % 2 == 0;
             big(g, mc.font, text("hud.skyforce.lock.big", "LOCK"), (l + r) / 2, t - 20, blink ? RED : DARK_RED, 2.0f);
             g.fill((l + r) / 2 - 2, (t + b) / 2 - 2, (l + r) / 2 + 2, (t + b) / 2 + 2, RED); // pipper
         }
         g.drawCenteredString(mc.font, String.format("%.0f m", dist), (l + r) / 2, b + 3, color);
+    }
+
+    /**
+     * Gun lead pipper: where to point the nose so a round (5 b/t on top of the vehicle speed, straight line) meets the
+     * target, from both velocities. Diamond with a dot; drawn only when it projects on screen.
+     */
+    private static void leadPipper(Minecraft mc, GuiGraphics g, float pt, Entity target, double dist, int width, int height) {
+        Entity own = mc.player.getRootVehicle();
+        double t = dist / 5.0;  // shortcut: JetGun muzzle speed, no drop; upgrade if guns get gravity
+        Vec3 rel = target.getDeltaMovement().subtract(own.getDeltaMovement());
+        Vec3 aim = target.getPosition(pt).add(0.0, target.getBbHeight() * 0.5, 0.0).add(rel.scale(t));
+        float[] p = project(aim, width, height);
+        if (p == null) return;
+        int x = Math.round(p[0]), y = Math.round(p[1]);
+        for (int i = 0; i < 5; i++) {
+            g.fill(x - 5 + i, y - i, x - 4 + i, y - i + 1, GREEN);
+            g.fill(x + 4 - i, y - i, x + 5 - i, y - i + 1, GREEN);
+            g.fill(x - 5 + i, y + i, x - 4 + i, y + i + 1, GREEN);
+            g.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, GREEN);
+        }
+        g.fill(x, y, x + 1, y + 1, GREEN);
+    }
+
+    /**
+     * CCIP for bombs: the impact point of a bomb released now (vehicle velocity, ThrowableProjectile drag 0.99 and
+     * gravity 0.05 b/t^2 as in FallingOrdnance), an impact cross there and a dotted fall line up to it.
+     */
+    private static void ccip(Minecraft mc, GuiGraphics g, float pt, int width, int height) {
+        Entity own = mc.player.getRootVehicle();
+        long now = mc.level.getGameTime();
+        if (now != ccipTick) {
+            ccipTick = now;
+            ccipImpact = null;
+            Vec3 pos = own.position().add(0.0, -1.0, 0.0), vel = own.getDeltaMovement();
+            for (int i = 0; i < 300 && pos.y > mc.level.getMinBuildHeight(); i++) {
+                pos = pos.add(vel);
+                vel = vel.scale(0.99).add(0.0, -0.05, 0.0);
+                BlockPos bp = BlockPos.containing(pos);
+                if (!mc.level.isLoaded(bp)) break;
+                if (!mc.level.getBlockState(bp).isAir() || !mc.level.getFluidState(bp).isEmpty()) {
+                    ccipImpact = pos;
+                    break;
+                }
+            }
+        }
+        if (ccipImpact == null) return;
+        float[] p = project(ccipImpact, width, height);
+        if (p == null) return;
+        int x = Math.round(p[0]), y = Math.round(p[1]);
+        // dotted fall line from ahead of the vehicle down to the impact point
+        float[] top = project(own.getPosition(pt).add(own.getDeltaMovement().scale(40.0)), width, height);
+        int x0 = top != null ? Math.round(top[0]) : x, y0 = top != null ? Math.round(top[1]) : y - 60;
+        int steps = Math.max(1, (int) (Math.hypot(x - x0, y - y0) / 4));
+        for (int i = 0; i < steps; i += 2) {
+            int px = x0 + (x - x0) * i / steps, py = y0 + (y - y0) * i / steps;
+            g.fill(px, py, px + 1, py + 2, GREEN);
+        }
+        g.fill(x - 7, y, x - 2, y + 1, GREEN);
+        g.fill(x + 3, y, x + 8, y + 1, GREEN);
+        g.fill(x, y - 7, x + 1, y - 2, GREEN);
+        g.fill(x, y + 3, x + 1, y + 8, GREEN);
+        g.renderOutline(x - 3, y - 3, 7, 7, GREEN);
+        g.drawCenteredString(mc.font, text("hud.skyforce.ccip", "CCIP"), x, y + 10, GREEN);
     }
 
     /** Arrow on the screen edge pointing toward a world position (also when it is behind the camera). */
@@ -169,7 +253,11 @@ public final class WeaponHud {
         g.pose().popPose();
     }
 
-    private record Row(Component label, int color, float cooldown) {} // cooldown < 0: text only
+    private record Row(Component label, int color, float cooldown, boolean selected) { // cooldown < 0: text only
+        Row(Component label, int color, float cooldown) {
+            this(label, color, cooldown, false);
+        }
+    }
 
     private static void panel(Minecraft mc, GuiGraphics g, float partialTick, int width, int height, boolean emp) {
         Font font = mc.font;
@@ -194,9 +282,10 @@ public final class WeaponHud {
                 float left = mc.player.getCooldowns().getCooldownPercent(SkyItems.ORBITAL_BEACON_RACK.get(), partialTick);
                 MutableComponent label = marked(group, secondaries);
                 if (left > 0.0f) label.append(Component.literal(" " + (int) Math.ceil(left * OrbitalBeaconRack.rechargeTicks() / 20.0f) + " s"));
-                rows.add(new Row(label, WHITE, left));
+                rows.add(new Row(label, WHITE, left, WeaponInput.selected == group));
             } else {
-                rows.add(new Row(marked(group, secondaries), WHITE, WeaponInput.groupCooldown(now, WeaponInput.last(group), group.cooldown())));
+                rows.add(new Row(marked(group, secondaries), WHITE, WeaponInput.groupCooldown(now, WeaponInput.last(group), group.cooldown()),
+                        WeaponInput.selected == group));
             }
         }
         if (WeaponInput.has(WeaponGroup.FLARES)) {
@@ -228,21 +317,33 @@ public final class WeaponHud {
         }
         rows.add(new Row(keyHint(secondaries), GRAY, -1));
 
-        final int barWidth = 34, lineHeight = 11;
-        int textWidth = 0;
+        // V6 panel: header strip, selected slot highlighted (accent bar), segmented reload bars.
+        final int barWidth = 34, lineHeight = 11, header = 12;
+        Component title = text("hud.skyforce.panel.title", "WEAPONS");
+        int textWidth = font.width(title);
         for (Row row : rows) textWidth = Math.max(textWidth, font.width(row.label()) + (row.cooldown() >= 0 ? barWidth + 6 : 0));
-        int panelWidth = textWidth + 8, panelHeight = rows.size() * lineHeight + 5;
+        int panelWidth = textWidth + 12, panelHeight = rows.size() * lineHeight + 6 + header;
         int x0 = width - panelWidth - 4, y0 = height - panelHeight - 4;
-        g.fill(x0, y0, width - 4, height - 4, 0x90000000);
+        g.fill(x0, y0, width - 4, height - 4, 0xA0060A0E);
+        g.fill(x0, y0, width - 4, y0 + header, 0xC0142028);
+        g.renderOutline(x0, y0, panelWidth, panelHeight, 0x80A0C8DC);
+        g.fill(x0, y0 + header, width - 4, y0 + header + 1, 0x80A0C8DC);
+        g.drawString(font, title, x0 + 6, y0 + 2, 0xFFA0C8DC, true);
 
-        int y = y0 + 4;
+        int y = y0 + header + 4;
         for (Row row : rows) {
-            g.drawString(font, row.label(), x0 + 4, y, row.color(), true);
+            if (row.selected()) {
+                g.fill(x0 + 1, y - 2, width - 5, y + lineHeight - 2, 0x4055FF55);
+                g.fill(x0 + 1, y - 2, x0 + 3, y + lineHeight - 2, GREEN);
+            }
+            g.drawString(font, row.label(), x0 + 6, y, row.color(), true);
             if (row.cooldown() >= 0) {
-                int bx1 = width - 8, bx0 = bx1 - barWidth, by = y + 3;
+                int bx1 = width - 9, bx0 = bx1 - barWidth, by = y + 2;
                 boolean ready = row.cooldown() <= 0.0f;
-                g.fill(bx0, by, bx1, by + 3, 0xFF303030);
-                g.fill(bx0, by, bx0 + Math.round(barWidth * (1.0f - row.cooldown())), by + 3, ready ? GREEN : YELLOW);
+                g.fill(bx0 - 1, by - 1, bx1 + 1, by + 5, 0xFF101010);
+                g.fill(bx0, by, bx1, by + 4, 0xFF303030);
+                g.fill(bx0, by, bx0 + Math.round(barWidth * (1.0f - row.cooldown())), by + 4, ready ? GREEN : YELLOW);
+                for (int i = 1; i < 5; i++) g.fill(bx0 + barWidth * i / 5, by, bx0 + barWidth * i / 5 + 1, by + 4, 0x80000000);
             }
             y += lineHeight;
         }
@@ -256,7 +357,7 @@ public final class WeaponHud {
         float cooldown = WeaponInput.groupCooldown(now, WeaponInput.last(WeaponGroup.BOMBS), WeaponGroup.BOMBS.cooldown());
         Entity vehicle = mc.player.getVehicle();
         if (vehicle == null || !BombClientState.known(vehicle.getId())) {
-            rows.add(new Row(marked(WeaponGroup.BOMBS, secondaries), WHITE, cooldown));
+            rows.add(new Row(marked(WeaponGroup.BOMBS, secondaries), WHITE, cooldown, WeaponInput.selected == WeaponGroup.BOMBS));
             return;
         }
         // only the selected type drops (never the next one in stock): show it even when it is empty
@@ -266,10 +367,11 @@ public final class WeaponHud {
         if (inStock) {
             int count = BombClientState.count(choice);
             label.append(count == BombChoice.UNLIMITED ? " ∞" : " ×" + count);
-            rows.add(new Row(label, BombChoice.color(choice), cooldown));
+            boolean low = count != BombChoice.UNLIMITED && count <= 1 && (now / 5) % 2 == 0; // low-stock blink
+            rows.add(new Row(label, low ? RED : BombChoice.color(choice), cooldown, WeaponInput.selected == WeaponGroup.BOMBS));
         } else {
             label.append(" ").append(text("hud.skyforce.bomb.empty", "empty"));
-            rows.add(new Row(label, GRAY, cooldown));
+            rows.add(new Row(label, GRAY, cooldown, WeaponInput.selected == WeaponGroup.BOMBS));
         }
         int types = BombClientState.availableTypes();
         if (WeaponInput.selected == WeaponGroup.BOMBS && (types >= 2 || types >= 1 && !inStock)) {

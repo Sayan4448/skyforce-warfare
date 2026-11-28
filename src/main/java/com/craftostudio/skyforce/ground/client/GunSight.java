@@ -135,6 +135,9 @@ public final class GunSight {
             int x = Math.round(p[0]), y = Math.round(p[1]);
             pipper(g, x + 1, y + 1, SHADOW);
             pipper(g, x, y, WHITE);
+            // V6: range under the pipper (where the gun line meets terrain or a target)
+            g.drawCenteredString(mc.font, net.minecraft.network.chat.Component.translatableWithFallback(
+                    "hud.skyforce.gunsight.range", "%s m", Math.round(distance)), x, y + 13, WHITE);
         }
     }
 
@@ -145,6 +148,12 @@ public final class GunSight {
         g.fill(x, y - 8, x + 1, y - 3, color);
         g.fill(x, y + 4, x + 1, y + 9, color);
         g.fill(x, y, x + 1, y + 1, color);
+        for (int i = 0; i < 16; i++) { // broken circle between the ticks
+            if (i % 4 == 0) continue;
+            double t = i * Math.PI / 8.0;
+            int px = x + (int) Math.round(Math.sin(t) * 6), py = y - (int) Math.round(Math.cos(t) * 6);
+            g.fill(px, py, px + 1, py + 1, color);
+        }
     }
 
     /** World position -> GUI coordinates, or null when behind the camera. */

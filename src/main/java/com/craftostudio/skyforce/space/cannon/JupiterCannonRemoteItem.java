@@ -5,10 +5,17 @@ import com.craftostudio.skyforce.space.SpaceBlast;
 import com.craftostudio.skyforce.space.SpaceRemoteItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * A station on Jupiter's ring charges and fires a giant plasma ball at the target. Item
@@ -24,14 +31,39 @@ public class JupiterCannonRemoteItem extends SpaceRemoteItem {
         super(properties);
     }
 
-    /**
-     * The blast zone (danger zone, tooltip, action bar): the damage reach of the plasma blast, not only its crater, so a
-     * user who gets the cinematic (held still) is never hurt.
-     */
+    /** Crater radius (tooltip and action bar "radius"). */
     @Override
     public float blastRadius(int power) {
-        return PlasmaBallEntity.dangerRadius(SpaceBlast.radius(RADIUS_AT_MAX_POWER, power));
+        return PlasmaBallEntity.blastRadius(power);
     }
+
+    /**
+     * Where the user can be hurt: the damage reach of the plasma blast ({@link PlasmaBallEntity#dangerRadius}), not only
+     * its crater, so a user who gets the cinematic (held still) is never hurt. Same signature as the
+     * {@code SpaceRemoteItem.dangerRadius(int)} hook asked of the architect (it becomes its override).
+     */
+    public float dangerRadius(int power) {
+        return PlasmaBallEntity.dangerRadius(blastRadius(power));
+    }
+
+    @Override
+    public boolean inDangerZone(Vec3 pos, Vec3 target, int power) {
+        return withinDanger(pos, target, dangerRadius(power));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        // The base warning counts from the crater radius: this weapon hurts further out (blast reach).
+        for (int i = 0; i < tooltip.size(); i++) {
+            if (tooltip.get(i).getContents() instanceof TranslatableContents t && WARNING_KEY.equals(t.getKey())) {
+                tooltip.set(i, Component.translatableWithFallback(WARNING_KEY, "Stay more than %s blocks away from the target!",
+                        Mth.floor(dangerRadius(power(stack))) + (int) DANGER_MARGIN).withStyle(ChatFormatting.RED));
+            }
+        }
+    }
+
+    private static final String WARNING_KEY = "tooltip.skyforce.space_remote.warning";
 
     @Override
     protected String descriptionFallback() {

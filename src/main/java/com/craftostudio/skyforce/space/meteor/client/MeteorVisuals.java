@@ -210,11 +210,14 @@ public final class MeteorVisuals {
         }
     }
 
+    /** Hearing range (blocks) of the entry roar: the fall starts about 580 blocks from the target. */
+    static final int ENTRY_SOUND_RANGE = 896;
+
     private static void sound(Minecraft mc, Rock r) {
         if (r.roaring || r.impacted() || r.clock.ageF() < MeteorEntity.PUSH_TICKS) return;
         r.roaring = true;
-        mc.getSoundManager().play(new FollowSound(SkySounds.METEOR_ENTRY.get(), SoundSource.BLOCKS, 6.0f, 0.8f, 40,
-                () -> r.position(r.clock.ageF()), () -> alive(r) && !r.impacted()));
+        mc.getSoundManager().play(new FollowSound(SkySounds.METEOR_ENTRY.get(), SoundSource.BLOCKS, 1.0f, 0.8f, 40,
+                ENTRY_SOUND_RANGE, () -> r.position(r.clock.ageF()), () -> alive(r) && !r.impacted()));
     }
 
     private static void particles(ClientLevel level, Rock r, Vec3 cam) {

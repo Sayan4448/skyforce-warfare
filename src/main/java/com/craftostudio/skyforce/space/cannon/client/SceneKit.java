@@ -295,8 +295,9 @@ public final class SceneKit {
     }
 
     /**
-     * A flat ring (annulus quad strip, ring texture U across) around {@code c} in the plane of unit axes a / b: charge
-     * rings around a muzzle, shock rings.
+     * A flat ring (annulus quad strip) around {@code c} in the plane of unit axes a / b: charge rings around a muzzle,
+     * shock rings. UVs as {@code textures/effect/ring.png} (128x16, the V4 orbital rings) wants them: U around the ring
+     * (6 repeats), V across it (0 inner, 1 outer).
      */
     public void halo(VertexConsumer vc, Vector3f c, Vector3f a, Vector3f b, float inner, float outer, int segments, float spinDeg,
                      float r, float g, float bl, float alpha) {
@@ -305,10 +306,10 @@ public final class SceneKit {
             float a0 = (s / (float) segments) * Mth.TWO_PI + spinDeg * Mth.DEG_TO_RAD;
             float a1 = ((s + 1) / (float) segments) * Mth.TWO_PI + spinDeg * Mth.DEG_TO_RAD;
             float t0 = s * 6f / segments, t1 = (s + 1) * 6f / segments;
-            haloVertex(vc, c, a, b, inner, a0, r, g, bl, alpha, 0f, t0);
-            haloVertex(vc, c, a, b, outer, a0, r, g, bl, alpha, 1f, t0);
-            haloVertex(vc, c, a, b, outer, a1, r, g, bl, alpha, 1f, t1);
-            haloVertex(vc, c, a, b, inner, a1, r, g, bl, alpha, 0f, t1);
+            haloVertex(vc, c, a, b, inner, a0, r, g, bl, alpha, t0, 0f);
+            haloVertex(vc, c, a, b, outer, a0, r, g, bl, alpha, t0, 1f);
+            haloVertex(vc, c, a, b, outer, a1, r, g, bl, alpha, t1, 1f);
+            haloVertex(vc, c, a, b, inner, a1, r, g, bl, alpha, t1, 0f);
         }
     }
 

@@ -62,6 +62,8 @@ public class MeteorEntity extends SpaceEntity {
     /** Saved: a fragment saved after its impact must never hit again after a reload. */
     private boolean impacted;
     @Nullable private Explosion shock;
+    /** The main blast's verdict (veto, owner online), decided in SpaceBlast.start: a disarmed blast has no shockwave. */
+    private boolean blastArmed;
     private boolean shockVetoed;
     private final Set<UUID> shockHit = new HashSet<>();
 
@@ -108,7 +110,8 @@ public class MeteorEntity extends SpaceEntity {
     static SpaceBlast.Spec spec(int power) {
         return SpaceBlast.spec(MeteorRemoteItem.RADIUS_AT_MAX_POWER)
                 .damage(90.0f).reach(REACH).knockback(2.2f).squash(1.3f).fire(0.05f)
-                .debris(Math.min(256, 40 + 36 * SpaceRemoteItem.clampPower(power)))
+                // Falling-block debris lands without a protection check (SpaceBlast, integration request): kept moderate.
+                .debris(30 + 26 * SpaceRemoteItem.clampPower(power))
                 .style(SpaceBlast.STYLE_ROCK)
                 .sound(SkySounds.METEOR_IMPACT.get(), 14.0f, 0.85f, 4.0f);
     }
@@ -154,7 +157,8 @@ public class MeteorEntity extends SpaceEntity {
         ServerPlayer owner = getOwner(level); // offline = cosmetic only (SpaceBlast fails closed)
         int power = getPower();
         visual(level, at, FLAG_IMPACT, false);
-        SpaceBlast.start(level, at, owner, this, power, spec(power));
+        // start() runs the blast's first tick, which asks the protection veto (or disarms it for an offline owner).
+        blastArmed = SpaceBlast.start(level, at, owner, this, power, spec(power)).armed();
         SoundEvent quake = SkySounds.QUAKE_RUMBLE.get();
         level.playSound(null, at.x, at.y, at.z, quake, SoundSource.BLOCKS, 10.0f, 0.6f);
         FarEffects.sound(level, FarEffects.fixedRange(quake.getLocation(), (float) SpaceBlast.FAR_RANGE), SoundSource.BLOCKS,
@@ -164,7 +168,8 @@ public class MeteorEntity extends SpaceEntity {
     /**
      * The ground shockwave: a ring running from {@link #SHOCK_INNER} to {@link #SHOCK_OUTER} x the crater radius that hits
      * every creature or vehicle on the ground once (light damage, thrown outward and up). Same rules as SpaceBlast: one
-     * veto, Detonate hook, PvP, creative / spectator spared, offline owner = nothing.
+     * veto, Detonate hook, PvP, creative / spectator spared, offline owner = nothing. Nothing at all when the main blast
+     * was vetoed or disarmed (owner offline at the impact), even if the owner comes back during it.
      */
     private void shockwave(ServerLevel level) {
         Vec3 c = impactPos;
@@ -173,8 +178,9 @@ public class MeteorEntity extends SpaceEntity {
             discard();
             return;
         }
+        if (!blastArmed || shockVetoed) return;
         ServerPlayer owner = getOwner(level);
-        if (owner == null || shockVetoed) return;
+        if (owner == null) return;
         float radius = blastRadius(getPower());
         double inner = radius * SHOCK_INNER, outer = radius * SHOCK_OUTER;
         if (shock == null) {

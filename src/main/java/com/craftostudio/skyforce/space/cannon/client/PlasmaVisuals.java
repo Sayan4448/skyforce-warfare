@@ -184,17 +184,21 @@ public final class PlasmaVisuals {
         }
     }
 
+    /** Hearing ranges (blocks) of the follow sounds: the star / ball start about 275 blocks from the target. */
+    static final int CHARGE_SOUND_RANGE = 576, FIRE_SOUND_RANGE = 640;
+
     private static void sounds(Minecraft mc, Ball b) {
         float age = b.clock.ageF();
         if (!b.charging && !b.impacted() && age < PlasmaBallEntity.CHARGE_TICKS - 10) {
             b.charging = true;
-            mc.getSoundManager().play(new FollowSound(SkySounds.ORBITAL_CHARGE.get(), SoundSource.BLOCKS, 3.0f, 1.35f, 10,
-                    () -> b.position(b.clock.ageF()), () -> alive(b) && !b.impacted() && b.clock.ageF() < PlasmaBallEntity.CHARGE_TICKS + 4));
+            mc.getSoundManager().play(new FollowSound(SkySounds.ORBITAL_CHARGE.get(), SoundSource.BLOCKS, 0.8f, 1.35f, 10,
+                    CHARGE_SOUND_RANGE, () -> b.position(b.clock.ageF()),
+                    () -> alive(b) && !b.impacted() && b.clock.ageF() < PlasmaBallEntity.CHARGE_TICKS + 4));
         }
         if (!b.flying && !b.impacted() && age >= PlasmaBallEntity.CHARGE_TICKS - 1) {
             b.flying = true;
-            mc.getSoundManager().play(new FollowSound(SkySounds.JUPITER_CANNON_FIRE.get(), SoundSource.BLOCKS, 5.0f, 0.95f, 4,
-                    () -> b.position(b.clock.ageF()), () -> alive(b) && !b.impacted()));
+            mc.getSoundManager().play(new FollowSound(SkySounds.JUPITER_CANNON_FIRE.get(), SoundSource.BLOCKS, 1.0f, 0.95f, 4,
+                    FIRE_SOUND_RANGE, () -> b.position(b.clock.ageF()), () -> alive(b) && !b.impacted()));
         }
     }
 
@@ -287,7 +291,9 @@ public final class PlasmaVisuals {
         DRAW.sprite(glow, false, p, r * 3.4f * flicker, 0.0f, 0.3f, 0.55f, 1.0f, 0.32f);
         DRAW.sprite(plasma, false, p, r * 1.3f * flicker, age * 0.11f, 0.55f, 0.8f, 1.0f, 0.95f);
         DRAW.sprite(plasma, false, p, r * 1.08f, -age * 0.17f + 1.3f, 0.75f, 0.9f, 1.0f, 0.75f);
-        DRAW.sprite(ring, false, p, r * 1.2f, age * 0.05f, 0.7f, 0.9f, 1.0f, 0.55f);
+        // Fresnel rim: a shell sphere that only glows at its silhouette (the ring texture is a band, not a rim)
+        DRAW.sphere(BombRenderTypes.glow(BombRenderTypes.SHELL), p, r * 1.12f, 8, 16, age * 0.04f, 1.0f,
+                0.6f, 0.85f, 1.0f, 0.9f);
         DRAW.sprite(glow, false, p, r * 0.6f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
         // lightning crawling over it
         for (int i = 0; i < 3; i++) {

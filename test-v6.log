@@ -1,0 +1,12 @@
+===== v6_space
+server ready after 45s
+STATUS: CLIENT EXITED after 2s
+FAILURE: Build failed with an exception.
+===== x20_park_air
+server ready after 39s
+Remove-Item: C:\Users\Sayan\Desktop\test claude\tools\test\run_test.ps1:45
+Line |
+  45 |  Remove-Item client-log.txt -ErrorAction SilentlyContinue
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Aucun objet au chemin d’accès spécifié C:\Users\Sayan\Desktop\test claude\client-log.txt n’existe.
+

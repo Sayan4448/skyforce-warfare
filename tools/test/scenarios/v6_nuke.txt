@@ -1,0 +1,22 @@
+# V6 nuke: wide shallow irradiated crater
+wait 40
+cmd function sft:reset
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 20
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:nuke_bomb 1
+cmd give @s skyforce:napalm_bomb 4
+wait 60
+shot s4_00_ready
+key use down
+wait 2
+key use up
+burst s4_10_nuke_cine 30 10
+wait 300
+burst s4_20_nuke_after 8 20
+wait 170
+cmd tp @s 0 60 -200 0 30
+wait 40
+shot n6_crater_high
+quit
+

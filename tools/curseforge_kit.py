@@ -18,6 +18,11 @@ GALLERY = [  # (capture, caption)
     ('x20fb_11_tesla_a_04', 'Bombe Tesla'),
     ('x20i_00_wall', 'Tous les objets du mod'),
     ('x20pg_10_frelon_34front', 'Le Frelon de pres'),
+    ('c6_blackhole_06', 'Trou noir'),
+    ('c6_cannon_02', 'Canon de Jupiter (cinematique)'),
+    ('c6_meteor_06', 'Frappe planetaire'),
+    ('c6_mothership_12', 'Vaisseau-mere alien'),
+    ('n6_crater_high', 'Nouvelle bombe nucleaire'),
 ]
 FONT = 'C:/Windows/Fonts/arialbd.ttf'
 

@@ -168,8 +168,10 @@ def scale_param(key, val, s):
         return [(z0 * s, z1 * s, r) for z0, z1, r in val]
     if key == "wheels":  # [(z, y, r)]
         return [tuple(c * s for c in w) for w in val]
-    if key == "win_x":
+    if key in ("win_x", "hazard", "holes"):  # [(a, b)] spans (V4 casing: hazard stripes, vent holes)
         return [(a * s, b * s) for a, b in val]
+    if key == "seams":  # [z]
+        return [z * s for z in val]
     if key in _TUPLE_PARAMS:
         return tuple(c * s for c in val)
     if key in _LENGTH_PARAMS:

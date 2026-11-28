@@ -39,6 +39,11 @@ try {
     $log = & $Blender -b --factory-startup --python-exit-code 1 --python tools\blender\preview_cockpit.py 2>&1 | ForEach-Object { "$_" }
     $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 30; throw "cockpit preview failed" }
+    # V4 special bombs: size lineup next to the classic bomb
+    $ErrorActionPreference = "Continue"
+    $log = & $Blender -b --factory-startup --python-exit-code 1 --python tools\blender\preview_bombs.py 2>&1 | ForEach-Object { "$_" }
+    $ErrorActionPreference = "Stop"
+    if ($LASTEXITCODE -ne 0) { $log | Select-Object -Last 30; throw "bomb lineup preview failed" }
 
     # 3. item icons, preview compression, contact sheet
     python tools\textures\icons.py

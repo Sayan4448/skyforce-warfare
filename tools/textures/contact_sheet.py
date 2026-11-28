@@ -1,4 +1,4 @@
-"""Montage of every Blender preview (V1 + V2 + V3) and item icon (x8), labelled.
+"""Montage of every Blender preview (V1 to V4) and item icon (x8), labelled.
 
 Writes docs/previews/contact_sheet.png and docs/previews/icons_x8.png.
 """
@@ -29,7 +29,16 @@ ICONS = ["faucon", "rhino", "mule", "jet_gun", "missile_pod", "bomb_rack", "flar
          "orbital_beacon_rack", "rocket", "cluster_bomb", "orbital_beacon", "artillery_shell", "stealth_panel",
          "radar_unit", "howitzer_barrel",
          # V3
-         "frelon", "missile_remote", "strike_remote"]
+         "frelon", "missile_remote", "strike_remote",
+         # V4
+         "nuke_bomb", "napalm_bomb", "thermobaric_bomb", "bunker_buster", "titan_bomb", "emp_bomb",
+         "singularity_bomb", "cryo_bomb", "tesla_bomb", "seismic_bomb", "smoke_bomb", "shrapnel_bomb",
+         "airstrike_remote"]
+# V4 special bombs (specs/bombs_v4.py) and their size lineup (preview_bombs.py)
+BOMBS_V4 = [f"{b}_projectile" for b in (
+    "nuke_bomb", "napalm_bomb", "thermobaric_bomb", "bunker_buster", "titan_bomb", "emp_bomb",
+    "singularity_bomb", "cryo_bomb", "tesla_bomb", "seismic_bomb", "smoke_bomb", "shrapnel_bomb")]
+LINEUP = ["bombs_v4_lineup_top", "bombs_v4_lineup_front34"]
 BG = (34, 38, 46)
 FG = (230, 232, 236)
 DIM = (150, 156, 168)
@@ -86,12 +95,17 @@ def main():
     armed = [j for j in ARMED if os.path.exists(os.path.join(PREV, f"{j}_armed_front34.png"))]
     n_veh = sum(len(v) for _, v in VEHICLES)
     crew = [c for c in CREW if os.path.exists(os.path.join(PREV, f"{c}_pov.png"))]
+    bombs = [b for b in BOMBS_V4 if os.path.exists(os.path.join(PREV, f"{b}_front34.png"))]
+    lineup = [v for v in LINEUP if os.path.exists(os.path.join(PREV, v + ".png"))]
+    lw, lh = 775, 581
     H = (70 + len(VEHICLES) * 40 + n_veh * (vh + 34) + 40 + len(crew) * (vh + 34)
          + 40 + ((len(armed) + 1) // 2) * (ah + 34)
-         + 40 + ((len(SMALL) + 3) // 4) * (sh + 30) + 50 + icons.height + 20)
+         + 40 + ((len(SMALL) + 3) // 4) * (sh + 30)
+         + 40 + ((len(bombs) + 3) // 4) * (sh + 30) + (lh + 34 if lineup else 0)
+         + 50 + icons.height + 20)
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    d.text((20, 18), "SkyForce Warfare V1 + V2 + V3 - modeles Blender (style cubique, echelle V3) et icones",
+    d.text((20, 18), "SkyForce Warfare V1 a V4 - modeles Blender (style cubique, echelle V3) et icones",
            fill=FG, font=title)
     y = 70
     for version, vehicles in VEHICLES:
@@ -133,6 +147,20 @@ def main():
             img.paste(thumb(os.path.join(PREV, f"{m}_front34.png"), sw, sh), (x, y + 20))
             img.paste(thumb(os.path.join(PREV, f"{m}_rear34.png"), sw, sh), (x + sw + 4, y + 20))
         y += sh + 30
+    d.text((20, y + 6), "V4 : les 12 bombes speciales (projectiles x1.25, nez +Z)", fill=FG, font=font(24))
+    y += 40
+    for r in range(0, len(bombs), 4):
+        for k, m in enumerate(bombs[r:r + 4]):
+            x = 20 + k * 2 * (sw + 5)
+            d.text((x, y), m, fill=DIM, font=font(15))
+            img.paste(thumb(os.path.join(PREV, f"{m}_front34.png"), sw, sh), (x, y + 20))
+            img.paste(thumb(os.path.join(PREV, f"{m}_rear34.png"), sw, sh), (x + sw + 4, y + 20))
+        y += sh + 30
+    if lineup:
+        d.text((20, y), "Tailles reelles : bombe classique puis les 12 (vue de dessus, vue 3/4)", fill=FG, font=sub)
+        for k, v in enumerate(lineup):
+            img.paste(thumb(os.path.join(PREV, v + ".png"), lw, lh), (20 + k * (lw + 10), y + 24))
+        y += lh + 34
     d.text((20, y + 10), "Icones d'objets 16x16 (x8)", fill=FG, font=sub)
     img.paste(icons, (20, y + 40))
     img.save(os.path.join(PREV, "contact_sheet.png"), optimize=True)

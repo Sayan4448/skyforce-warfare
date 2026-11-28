@@ -1,6 +1,5 @@
 package com.craftostudio.skyforce.orbital.client;
 
-import com.craftostudio.skyforce.orbital.OrbitalStrikeEntity;
 import com.craftostudio.skyforce.orbital.OrbitalTimeline;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleOptions;
@@ -11,18 +10,19 @@ import net.minecraft.util.RandomSource;
 import static com.craftostudio.skyforce.orbital.OrbitalTimeline.*;
 
 /**
- * Client-side particles of a strike, spawned once per client tick from its synced age.
+ * Client-side particles of a strike, spawned once per client tick from its {@link OrbitalVisual} (V4: no entity).
  * Forced (visible beyond 32 blocks) but scaled by the player's particle setting.
  */
 final class OrbitalParticles {
     private static final OrbitalTimeline.Ring RING = new OrbitalTimeline.Ring();
     private static final float[] P = new float[3], Q = new float[3];
 
-    static void tick(ClientLevel level, OrbitalStrikeEntity strike, float density) {
-        int age = strike.getAge();
+    static void tick(ClientLevel level, OrbitalVisual strike, float density) {
+        int age = strike.age();
+        OrbitalTimeline t = strike.timeline;
         RandomSource rnd = level.random;
-        double x = strike.getX(), y = strike.getY(), z = strike.getZ();
-        float radius = strike.getRadius();
+        double x = strike.x, y = strike.y, z = strike.z;
+        float radius = strike.radius;
 
         if (age < CHARGE_END) {
             // energy spiralling inward from each ring toward the core
@@ -38,7 +38,7 @@ final class OrbitalParticles {
                             -P[0] * 0.04 + tx / tl * 0.25, (FOCUS_HEIGHT - P[1]) * 0.04 + ty / tl * 0.25, -P[2] * 0.04 + tz / tl * 0.25);
                 }
             }
-            float core = coreSize(age);
+            float core = t.coreSize(age);
             for (int k = n(core > 0 ? 2f : 0f, density, rnd); k > 0; k--) {
                 double dx = rnd.nextGaussian(), dy = rnd.nextGaussian(), dz = rnd.nextGaussian();
                 double l = Math.max(1e-4, Math.sqrt(dx * dx + dy * dy + dz * dz)) / (core * 1.6);
@@ -54,7 +54,7 @@ final class OrbitalParticles {
             return;
         }
 
-        if (age < BEAM_END) {
+        if (age < t.beamEnd) {
             if (age == BEAM_LAND) { // impact
                 add(level, ParticleTypes.EXPLOSION_EMITTER, x, y + 1, z, 0, 0, 0);
                 ring(level, rnd, ParticleTypes.FLAME, x, y + 0.5, z, 1.5f, n(40f, density, rnd), 0.6, 0.3);
@@ -80,7 +80,7 @@ final class OrbitalParticles {
                             Mth.cos(ang) * 0.3, 0, Mth.sin(ang) * 0.3);
                 }
             }
-            if (age >= BEAM_END - 6) { // energy gathering before the burst
+            if (age >= t.beamEnd - 6) { // energy gathering before the burst
                 for (int k = n(8f, density, rnd); k > 0; k--) {
                     float ang = rnd.nextFloat() * Mth.TWO_PI, d = 6f + rnd.nextFloat() * 4f;
                     add(level, ParticleTypes.END_ROD, x + Mth.cos(ang) * d, y + 0.5 + rnd.nextFloat() * 3f, z + Mth.sin(ang) * d,
@@ -90,9 +90,9 @@ final class OrbitalParticles {
             return;
         }
 
-        if (age < DOME_END) {
-            float r = domeRadius(age, radius);
-            if (age == BEAM_END) { // burst
+        if (age < t.domeEnd) {
+            float r = t.domeRadius(age, radius);
+            if (age == t.beamEnd) { // burst
                 for (int k = 0; k < 3; k++) add(level, ParticleTypes.EXPLOSION_EMITTER, x + gauss(rnd, 3), y + 1, z + gauss(rnd, 3), 0, 0, 0);
                 add(level, ParticleTypes.FLASH, x, y + 2, z, 0, 0, 0);
                 ring(level, rnd, ParticleTypes.CLOUD, x, y + 0.5, z, 2f, n(60f, density, rnd), 1.0 + rnd.nextFloat() * 0.6, 0.05);
@@ -109,7 +109,7 @@ final class OrbitalParticles {
             return;
         }
 
-        if (age < FADE_END) { // smoke column, embers in the crater, falling ash
+        if (age < t.fadeEnd) { // smoke column, embers in the crater, falling ash
             for (int k = n(1.5f, density, rnd); k > 0; k--) {
                 add(level, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, x + gauss(rnd, 3), y + 0.5, z + gauss(rnd, 3), 0, 0.12, 0);
             }

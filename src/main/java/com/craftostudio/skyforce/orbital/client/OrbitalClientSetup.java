@@ -2,6 +2,7 @@ package com.craftostudio.skyforce.orbital.client;
 
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.registry.SkyEntities;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -13,7 +14,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class OrbitalClientSetup {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(SkyEntities.ORBITAL_STRIKE.get(), OrbitalStrikeRenderer::new);
+        // V4: the strike is drawn by OrbitalVisuals from its network messages (seen beyond tracking range), not by its entity.
+        event.registerEntityRenderer(SkyEntities.ORBITAL_STRIKE.get(), NoopRenderer::new);
     }
 
     @SubscribeEvent

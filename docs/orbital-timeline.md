@@ -41,3 +41,25 @@ The server syncs the age every tick; every client draws the same sequence from i
 - **Rings:** the best shot is from about 40 blocks away, 20 blocks up, during ticks 30–55.
 - **Beam landing:** tick 63.
 - **Dome burst:** tick 100; record from 60–100 blocks away to see the whole dome.
+
+## V4: power levels, far visuals, cinematic
+- **Power level 1-5** (on the remote, sneak + wheel / sneak + right click; the orbital beacon always fires level 5).
+  The charge is the same at every level (rings 0-60, beam lands at 63). Then:
+
+  | level | radius (config 22) | beam ends (dome bursts) | dome full | gone | beam pulse | dome damage |
+  |---|---|---|---|---|---|---|
+  | 1 | 4.4 | 80 | 104 | 134 | 4 | 30 |
+  | 2 | 8.8 | 85 | 113 | 143 | 8 | 60 |
+  | 3 | 13.2 | 90 | 122 | 152 | 12 | 90 |
+  | 4 | 17.6 | 95 | 131 | 161 | 16 | 120 |
+  | 5 | 22 | 100 | 140 | 170 | 20 | 100 000 (kills) |
+
+  Radius = `orbitalRadius` x level / 5 (at least 4). Shake and flash are scaled by 0.6 (level 1) to 1 (level 5).
+- **Seen from far:** the strike entity is no longer drawn and no longer syncs its age. Every 10 ticks the server sends
+  `OrbitalVisualMessage` (position, radius, level, age) to every player of the level within 512 blocks. Clients draw the
+  strike, its particles, shake and flash from that (`orbital.client.OrbitalVisuals`), even far outside entity tracking
+  range; a strike that stops sending (outside simulation distance) freezes after 15 ticks. Sounds also get fixed-range
+  copies out to 512 blocks.
+- **Cinematic** (shooter only, client option `cinematicOrbital`): space approach on the giant planet (age 0-22), rings
+  forming and spinning up around the satellite (22-54), the shot down into the planet (54-64, white flash), then the
+  ground view of the beam and dome until the fade.

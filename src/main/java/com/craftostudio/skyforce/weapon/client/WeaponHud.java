@@ -1,5 +1,8 @@
 package com.craftostudio.skyforce.weapon.client;
 
+import com.craftostudio.skyforce.bombs.BombChoice;
+import com.craftostudio.skyforce.bombs.EmpEffect;
+import com.craftostudio.skyforce.bombs.client.BombClientState;
 import com.craftostudio.skyforce.client.SkyKeys;
 import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.weapon.OrbitalBeaconRack;
@@ -28,6 +31,9 @@ import java.util.List;
  * Weapon HUD: lock brackets on the target with a big LOCK, an arrow at the screen edge toward a target out of view,
  * missile warning, and a compact bottom-right panel (secondary, cooldowns, lock state, key hints). Every text falls
  * back to English when the language file lacks its key.
+ * <p>
+ * V4 (bombs module): the bombs row shows the selected bomb type and its count, with the N / wheel hint; an EMP'd
+ * vehicle loses the target brackets and shows the EMP time left.
  */
 public final class WeaponHud {
     private static final int YELLOW = 0xFFFFD23C, RED = 0xFFFF3030, DARK_RED = 0xFFB02020, GREEN = 0xFF55FF55,
@@ -53,8 +59,19 @@ public final class WeaponHud {
         if (mc.options.hideGui || mc.player == null || mc.level == null) return;
         missileWarning(mc, g, width, height);
         if (!WeaponInput.active) return;
-        target(mc, g, partialTick, width, height);
-        panel(mc, g, partialTick, width, height);
+        boolean emp = EmpEffect.isDisabled(mc.player);
+        if (!emp) target(mc, g, partialTick, width, height); // the EMP blinds the seeker display
+        panel(mc, g, partialTick, width, height, emp);
+    }
+
+    /** V4 (bombs module): the local player mans a plain bomb rack aboard (N picks the bomb type). */
+    public static boolean bombsAvailable() {
+        return WeaponInput.active && WeaponInput.has(WeaponGroup.BOMBS);
+    }
+
+    /** V4 (bombs module): the bombs are the selected secondary group (the mouse wheel picks the bomb type). */
+    public static boolean bombsSelected() {
+        return bombsAvailable() && WeaponInput.selected == WeaponGroup.BOMBS;
     }
 
     private static void missileWarning(Minecraft mc, GuiGraphics g, int width, int height) {
@@ -154,19 +171,25 @@ public final class WeaponHud {
 
     private record Row(Component label, int color, float cooldown) {} // cooldown < 0: text only
 
-    private static void panel(Minecraft mc, GuiGraphics g, float partialTick, int width, int height) {
+    private static void panel(Minecraft mc, GuiGraphics g, float partialTick, int width, int height, boolean emp) {
         Font font = mc.font;
         long now = mc.level.getGameTime();
         boolean blink = (now / 5) % 2 == 0;
         int secondaries = WeaponInput.secondaryCount();
         List<Row> rows = new ArrayList<>();
 
+        if (emp) {
+            int seconds = (EmpEffect.ticksLeft(mc.player) + 19) / 20;
+            rows.add(new Row(text("hud.skyforce.emp.short", "EMP: systems down %s s", seconds), blink ? RED : DARK_RED, -1));
+        }
         Component secondary = secondaries > 0 ? WeaponInput.selected.displayName() : WeaponGroup.NONE.displayName();
         rows.add(new Row(text("hud.skyforce.secondary", "Secondary: %s", secondary), WHITE, -1));
 
         for (WeaponGroup group : WeaponInput.SECONDARIES) {
             if (!WeaponInput.has(group)) continue;
-            if (group == WeaponGroup.BEACON) {
+            if (group == WeaponGroup.BOMBS) {
+                bombRows(mc, rows, now, secondaries);
+            } else if (group == WeaponGroup.BEACON) {
                 // Server-synced recharge mirror: the gunner's item cooldown on the rack.
                 float left = mc.player.getCooldowns().getCooldownPercent(SkyItems.ORBITAL_BEACON_RACK.get(), partialTick);
                 MutableComponent label = marked(group, secondaries);
@@ -222,6 +245,34 @@ public final class WeaponHud {
                 g.fill(bx0, by, bx0 + Math.round(barWidth * (1.0f - row.cooldown())), by + 3, ready ? GREEN : YELLOW);
             }
             y += lineHeight;
+        }
+    }
+
+    /**
+     * V4 bombs: "> Bombs: Nuclear bomb x1" (type colour, cooldown bar), then while bombs are selected and there is a
+     * choice "N / wheel: next bomb (k types)". Before the server's stock arrives, the plain row.
+     */
+    private static void bombRows(Minecraft mc, List<Row> rows, long now, int secondaries) {
+        float cooldown = WeaponInput.groupCooldown(now, WeaponInput.last(WeaponGroup.BOMBS), WeaponGroup.BOMBS.cooldown());
+        Entity vehicle = mc.player.getVehicle();
+        if (vehicle == null || !BombClientState.known(vehicle.getId())) {
+            rows.add(new Row(marked(WeaponGroup.BOMBS, secondaries), WHITE, cooldown));
+            return;
+        }
+        int choice = BombClientState.effectiveChoice();
+        MutableComponent label = marked(WeaponGroup.BOMBS, secondaries).append(": ");
+        if (choice < 0) {
+            label.append(text("hud.skyforce.bomb.empty", "empty"));
+            rows.add(new Row(label, GRAY, cooldown));
+            return;
+        }
+        int count = BombClientState.count(choice);
+        label.append(BombChoice.name(choice)).append(count == BombChoice.UNLIMITED ? " ∞" : " ×" + count);
+        rows.add(new Row(label, BombChoice.color(choice), cooldown));
+        int types = BombClientState.availableTypes();
+        if (WeaponInput.selected == WeaponGroup.BOMBS && types >= 2) {
+            rows.add(new Row(text("hud.skyforce.bomb.next", "%s / wheel: next bomb (%s types)",
+                    SkyKeys.NEXT_BOMB.getTranslatedKeyMessage(), types), GRAY, -1));
         }
     }
 

@@ -62,6 +62,9 @@ public final class JetClient {
             // SkyKeys are active aboard any skyforce vehicle: only a jet pilot's press switches the jet mode.
             while (SkyKeys.CONTROL_MODE.consumeClick()) {
                 if (jet != null) {
+                    // The player's rotation is the world look in both modes (CockpitView): mouse mode steers toward it
+                    // as it is, and keyboard flight rebuilds its cockpit-relative look from it, so the view does not jump.
+                    CockpitCamera.resetLook();
                     ControlMode.mouseAim = !ControlMode.mouseAim;
                     mc.player.displayClientMessage(ControlMode.mouseAim
                             ? Component.translatableWithFallback("skyforce.jet.mode_mouse", "Pilotage : souris (l'avion suit le regard)")

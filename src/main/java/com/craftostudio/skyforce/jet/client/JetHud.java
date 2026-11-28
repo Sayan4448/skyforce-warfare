@@ -6,11 +6,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 
 /**
- * Compact flight panel (V3), bottom-left, shown only to the pilot of a skyforce jet. Three rows:
- * speed and height above ground; throttle bar, percentage and afterburner tag; gear, control mode and stealth tags.
+ * Compact flight panel (V3), bottom-left, shown only to the pilot of a skyforce jet. Four rows:
+ * speed and height above ground; throttle bar, percentage and afterburner tag; gear, control mode and stealth tags;
+ * (V4) attitude: pitch above the horizon, bank, and an upside-down tag (loops are allowed).
  * A flashing stall warning sits under the crosshair. Every text has a French fallback, so a missing lang key never
  * shows as a raw key.
  */
@@ -59,12 +61,22 @@ public final class JetHud {
                 ? Component.translatableWithFallback("skyforce.hud.mode.mouse", "SOURIS")
                 : Component.translatableWithFallback("skyforce.hud.mode.keyboard", "CLAVIER");
         Component stealth = jet.isStealthy() ? Component.translatableWithFallback("skyforce.hud.stealth", "FURTIF") : null;
+        // V4 attitude, canonical triple (unambiguous through loops): nose above the horizon (+) or below, bank
+        // (+ = right wing down), and a tag when flying upside down.
+        int noseUp = Math.round(-jet.getXRot());
+        int bankDeg = Math.round(Mth.wrapDegrees(jet.roll));
+        boolean inverted = Math.abs(bankDeg) > 90;
+        Component pitchText = Component.translatableWithFallback("skyforce.hud.pitch", "TANG %s°",
+                (noseUp > 0 ? "+" : "") + noseUp);
+        Component bankText = Component.translatableWithFallback("skyforce.hud.bank", "INCL %s°", bankDeg);
+        Component invertedTag = Component.translatableWithFallback("skyforce.hud.inverted", "DOS");
 
         int row1 = font.width(speed) + GAP + font.width(altitude);
         int row2 = BAR_WIDTH + 4 + font.width(throttleText) + (afterburner != null ? GAP + font.width(afterburner) : 0);
         int row3 = font.width(gear) + GAP + font.width(mode) + (stealth != null ? GAP + font.width(stealth) : 0);
-        int boxW = Math.max(row1, Math.max(row2, row3)) + PADDING * 2;
-        int boxH = 3 * LINE + PADDING * 2 - 1;
+        int row4 = font.width(pitchText) + GAP + font.width(bankText) + GAP + font.width(invertedTag);  // room for the tag
+        int boxW = Math.max(Math.max(row1, row4), Math.max(row2, row3)) + PADDING * 2;
+        int boxH = 4 * LINE + PADDING * 2 - 1;
         int x = MARGIN;
         // Bottom-left corner, clear of the centre column: hotbar (±91) and IA's mini-HUD speed readout (from centre - 100).
         // Too narrow: lifted above everything stacked over the hotbar (vanilla bars, IA's vehicle hearts), as ForgeGui
@@ -102,6 +114,15 @@ public final class JetHud {
         g.drawString(font, mode, cx, ty, DIM, true);
         if (stealth != null) {
             g.drawString(font, stealth, cx + font.width(mode) + GAP, ty, STEALTH, true);
+        }
+
+        // Row 4: attitude (pitch, bank, inverted tag)
+        ty += LINE;
+        g.drawString(font, pitchText, tx, ty, TEXT, true);
+        cx = tx + font.width(pitchText) + GAP;
+        g.drawString(font, bankText, cx, ty, inverted ? AMBER : TEXT, true);
+        if (inverted) {
+            g.drawString(font, invertedTag, cx + font.width(bankText) + GAP, ty, AMBER, true);
         }
 
         // Stall warning: flashing, just under the crosshair where the pilot looks

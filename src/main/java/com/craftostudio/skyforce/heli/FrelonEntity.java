@@ -1,5 +1,7 @@
 package com.craftostudio.skyforce.heli;
 
+import com.craftostudio.skyforce.jet.Attitude;
+import com.craftostudio.skyforce.jet.CockpitView;
 import com.craftostudio.skyforce.registry.SkyItems;
 import com.google.common.collect.Iterables;
 import immersive_aircraft.entity.AircraftEntity;
@@ -53,8 +55,12 @@ import java.util.Map;
  * Speeds in blocks per tick (b/t): 1 b/t = 20 m/s = 72 km/h. Per-vehicle stats live in data/skyforce/aircraft/frelon.json:
  * engineSpeed = horizontal acceleration at full tilt, verticalSpeed = climb rate, yawSpeed = deg/tick,
  * pitchSpeed = max tilt rate (deg/tick), rollFactor = bank in turns (deg).
+ * <p>
+ * V4: both seats get the per-frame cockpit camera (jet.client.CockpitCamera, {@link CockpitView}): the camera builds
+ * the view from the interpolated tilt and bank times the rider's look relative to the cabin, every frame, instead of
+ * IA's camera hook, and keeps the rider's own rotation the world look (the gunner's turret aims along it).
  */
-public class FrelonEntity extends Rotorcraft {
+public class FrelonEntity extends Rotorcraft implements CockpitView {
     private static final float DEG = (float) Math.PI / 180.0f;
 
     // Rotor: 0 -> 100 % in 100 ticks (5 s, scaled by the acceleration stat); spin-down takes 10 s.
@@ -363,6 +369,38 @@ public class FrelonEntity extends Rotorcraft {
         super.setZRot(Mth.lerp(BANK_SMOOTHING, roll, target));
     }
 
+    // --- Cockpit camera (V4) --------------------------------------------------------------------
+
+    @Override
+    public boolean cockpitFollows(Entity rider) {
+        return true;  // keyboard only: the view always rides with the cabin
+    }
+
+    /**
+     * Free look for a local rider (no ±105° clamp): its rotation is the world look that CockpitCamera writes every
+     * frame (IA's yaw follow, adaptPlayerRotation, is off meanwhile, see tick).
+     */
+    @Override
+    public void copyEntityData(@NotNull Entity entity) {
+        if (level().isClientSide && entity instanceof Player player && player.isLocalPlayer()) {
+            entity.setYBodyRot(getYRot());
+        } else {
+            super.copyEntityData(entity);
+        }
+    }
+
+    /** No tilt for IA's camera hook while CockpitCamera sets up this helicopter's camera (CockpitView.Window). */
+    @Override
+    public float getViewXRot(float partialTick) {
+        return CockpitView.Window.isOpenFor(this) ? 0.0f : super.getViewXRot(partialTick);
+    }
+
+    /** No bank for IA's camera hook while CockpitCamera sets up this helicopter's camera (CockpitView.Window). */
+    @Override
+    public float getRoll(float tickDelta) {
+        return CockpitView.Window.isOpenFor(this) ? 0.0f : super.getRoll(tickDelta);
+    }
+
     // --- Tick and visuals ----------------------------------------------------------------------
 
     /**
@@ -389,6 +427,9 @@ public class FrelonEntity extends Rotorcraft {
     @Override
     public void tick() {
         tickRotor();  // before the physics of this tick
+        if (level().isClientSide) {
+            adaptPlayerRotation = !hasLocalRider();  // CockpitCamera keeps a local rider's world look
+        }
         padWeaponSlots = true;
         try {
             super.tick();
@@ -397,6 +438,7 @@ public class FrelonEntity extends Rotorcraft {
         }
         sampleMotion();
         if (level().isClientSide) {
+            Attitude.keepYawContinuous(this);
             tickVisuals();
         }
     }

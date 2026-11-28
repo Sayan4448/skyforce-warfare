@@ -1,0 +1,43 @@
+# Rebuilds every SkyForce model, texture, icon and preview, then validates with IA's parser.
+#   powershell -ExecutionPolicy Bypass -File tools\build_assets.ps1            (everything)
+#   powershell -ExecutionPolicy Bypass -File tools\build_assets.ps1 faucon     (some models)
+# Needs: Python 3 with Pillow + numpy, Blender 5.x (set $env:BLENDER to override the path),
+# JDK 17 and a Gradle cache filled by `gradlew compileJava` (for the validator).
+param([string[]]$Only = @())
+$ErrorActionPreference = "Stop"
+$Repo = Resolve-Path (Join-Path $PSScriptRoot "..")
+$Blender = if ($env:BLENDER) { $env:BLENDER } else { "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" }
+$Assets = Join-Path $Repo "src\main\resources\assets\skyforce"
+
+Push-Location $Repo
+try {
+    # 1. specs -> UV atlas + painted textures + layouts (tools/build/<id>.json)
+    python tools\textures\paint.py @Only
+    if ($LASTEXITCODE -ne 0) { throw "paint.py failed" }
+
+    # 2. Blender: build scene, render previews, save .blend, export .bbmodel
+    $ids = if ($Only.Count) { $Only } else { Get-ChildItem tools\build -Filter *.json | ForEach-Object { $_.BaseName } }
+    foreach ($id in $ids) {
+        # Windows PowerShell turns native stderr lines into errors under "Stop": relax it for Blender
+        $ErrorActionPreference = "Continue"
+        $log = & $Blender -b --factory-startup --python-exit-code 1 --python tools\blender\build_scene.py -- `
+            "tools\build\$id.json" "$Assets\textures\entity\$id.png" "docs\previews" `
+            "tools\blender\blend\$id.blend" "$Assets\objects\$id.bbmodel" 2>&1 | ForEach-Object { "$_" }
+        $ErrorActionPreference = "Stop"
+        $ok = $log | Select-String "SKYFORCE_OK"
+        if ($LASTEXITCODE -ne 0 -or -not $ok) { $log | Select-Object -Last 30; throw "Blender failed on $id" }
+        Write-Host $ok
+    }
+
+    # 3. item icons, preview compression, contact sheet
+    python tools\textures\icons.py
+    if ($LASTEXITCODE -ne 0) { throw "icons.py failed" }
+    python tools\textures\contact_sheet.py
+    if ($LASTEXITCODE -ne 0) { throw "contact_sheet.py failed" }
+
+    # 4. validate every .bbmodel with Immersive Aircraft's real parser
+    & powershell -NoProfile -ExecutionPolicy Bypass -File tools\validate\validate.ps1
+    if ($LASTEXITCODE -ne 0) { throw "validation failed" }
+} finally {
+    Pop-Location
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "DAD",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "D": {
+      "item": "minecraft:black_dye"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    }
+  },
+  "result": {
+    "item": "skyforce:stealth_panel",
+    "count": 2
+  }
+}

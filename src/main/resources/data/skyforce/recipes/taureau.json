@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " B ",
+    "AEA",
+    "TCT"
+  ],
+  "key": {
+    "B": {
+      "item": "skyforce:howitzer_barrel"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    },
+    "E": {
+      "item": "immersive_aircraft:engine"
+    },
+    "T": {
+      "item": "skyforce:tank_track"
+    },
+    "C": {
+      "item": "skyforce:targeting_computer"
+    }
+  },
+  "result": {
+    "item": "skyforce:taureau"
+  }
+}

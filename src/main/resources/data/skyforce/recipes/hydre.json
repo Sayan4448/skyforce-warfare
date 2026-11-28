@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DRD",
+    "AEA",
+    "TAT"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "R": {
+      "item": "skyforce:radar_unit"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    },
+    "E": {
+      "item": "immersive_aircraft:engine"
+    },
+    "T": {
+      "item": "skyforce:tank_track"
+    }
+  },
+  "result": {
+    "item": "skyforce:hydre"
+  }
+}

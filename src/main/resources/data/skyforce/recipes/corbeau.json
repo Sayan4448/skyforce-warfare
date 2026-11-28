@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SYS",
+    "JHJ",
+    "SLS"
+  ],
+  "key": {
+    "S": {
+      "item": "skyforce:stealth_panel"
+    },
+    "Y": {
+      "item": "immersive_aircraft:gyroscope"
+    },
+    "J": {
+      "item": "skyforce:jet_engine"
+    },
+    "H": {
+      "item": "immersive_aircraft:hull"
+    },
+    "L": {
+      "item": "immersive_aircraft:improved_landing_gear"
+    }
+  },
+  "result": {
+    "item": "skyforce:corbeau"
+  }
+}

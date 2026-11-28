@@ -18,20 +18,29 @@ public final class JetEffects {
      * Vanilla flames live 12-44 ticks with 0.96 friction: shed by a jet flying 2-7 b/t they piled up into a solid column
      * many blocks long behind it. These live 3-5 ticks, start with the jet's own velocity and drift back slowly.
      *
-     * @param nozzleCount nozzles lit this tick: twin-engine jets share the single-nozzle particle budget
+     * @param nozzleIndex index of this nozzle in the jet type's nozzle list
+     * @param nozzleCount nozzles lit this tick: twin-engine jets share the single-nozzle particle budget (2 licks per tick,
+     *                    1 on DECREASED). The remainder goes to the nozzles in turn, starting one further along each tick,
+     *                    so a twin jet on DECREASED alternates its single lick between both nozzles.
      */
-    public static void afterburnerFlames(JetEntity jet, RandomSource random, Vector4f nozzle, Vector3f back, int nozzleCount) {
+    public static void afterburnerFlames(JetEntity jet, RandomSource random, Vector4f nozzle, Vector3f back,
+                                         int nozzleIndex, int nozzleCount) {
         Minecraft mc = Minecraft.getInstance();
         ParticleStatus status = mc.options.particles().get();
         if (status == ParticleStatus.MINIMAL
                 || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(nozzle.x(), nozzle.y(), nozzle.z()) > MAX_DISTANCE_SQR) {
             return;
         }
+        int total = status == ParticleStatus.DECREASED ? 1 : 2;
+        int nozzles = Math.max(1, nozzleCount);
+        int count = total / nozzles + (Math.floorMod(nozzleIndex - jet.tickCount, nozzles) < total % nozzles ? 1 : 0);
+        if (count == 0) {
+            return;  // this nozzle's turn comes on another tick
+        }
         double vx = jet.getX() - jet.xo;
         double vy = jet.getY() - jet.yo;
         double vz = jet.getZ() - jet.zo;
         float length = JetRenderer.flameLength(JetRenderer.flameThrust(jet));
-        int count = Math.max(1, (status == ParticleStatus.DECREASED ? 1 : 2) / Math.max(1, nozzleCount));
         for (int i = 0; i < count; i++) {
             float along = length * (0.6f + random.nextFloat() * 0.45f);  // blocks behind the nozzle
             float push = 0.04f + random.nextFloat() * 0.08f;            // b/t backward, relative to the jet

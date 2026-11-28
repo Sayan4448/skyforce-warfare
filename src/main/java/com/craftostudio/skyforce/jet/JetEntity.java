@@ -318,7 +318,8 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
         Vector3f back = transformVector(0.0f, 0.0f, -1.0f);
         boolean afterburner = isAfterburnerActive();
 
-        for (Vec3 n : t.nozzles) {
+        for (int i = 0; i < t.nozzles.size(); i++) {
+            Vec3 n = t.nozzles.get(i);
             Vector4f nozzle = transformPosition(transform, (float) n.x, (float) n.y, (float) n.z);
 
             // Heat smoke, thinner at full power
@@ -329,7 +330,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy {
 
             if (afterburner) {
                 // Client-only class, reached only from the client branch of tick(): never loaded on a dedicated server.
-                JetEffects.afterburnerFlames(this, random, nozzle, back, t.nozzles.size());
+                JetEffects.afterburnerFlames(this, random, nozzle, back, i, t.nozzles.size());
             }
         }
     }

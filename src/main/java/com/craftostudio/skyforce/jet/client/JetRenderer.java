@@ -18,7 +18,8 @@ import net.minecraft.util.Mth;
 /**
  * One renderer for every skyforce jet: model {@code skyforce:<type id>} (assets/skyforce/objects/&lt;id&gt;.bbmodel).
  * Part names follow V1-CONTRACT §4 / V2-CONTRACT §4: body, canopy, gear_front/left/right, elevator_left/right,
- * rudder (optional), afterburner (optional, root group), nozzle_glow (root group). A group missing from a model is simply
+ * rudder or rudder_left/rudder_right for twin fins (optional, each pivoted on its own hinge), afterburner (optional,
+ * root group), nozzle_glow (root group). A group missing from a model is simply
  * never hooked; a missing model draws nothing. Every value read here is computed on each client by JetEntity,
  * so all players see the same animation.
  */
@@ -45,8 +46,12 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
                     pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(tickDelta, e.prevElevatorLeft, e.elevatorLeft))))
             .add("elevator_right", (e, yaw, time, pose) ->
                     pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(tickDelta, e.prevElevatorRight, e.elevatorRight))))
-            .add("rudder", (e, yaw, time, pose) ->
-                    pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(tickDelta, e.prevRudder, e.rudder))))
+            // Single fin: "rudder". Twin fins (Gerfaut, Marteau): "rudder_left" / "rudder_right", each pivoted on its own
+            // fin hinge. IA rotates each group about its own pivot, so one centreline group holding both rudders would
+            // swing them in an arc around x = 0 instead of hinging them on their fins.
+            .add("rudder", (e, yaw, time, pose) -> rudder(e, pose))
+            .add("rudder_left", (e, yaw, time, pose) -> rudder(e, pose))
+            .add("rudder_right", (e, yaw, time, pose) -> rudder(e, pose))
             // Hinge at the rear of the canopy: a negative X rotation lifts the front.
             .add("canopy", (e, yaw, time, pose) ->
                     pose.mulPose(Axis.XP.rotationDegrees(-CANOPY_OPEN_DEG * Mth.lerp(tickDelta, e.prevCanopy, e.canopy))))
@@ -99,6 +104,10 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
     private static float flicker(JetEntity e, float time) {
         float t = time + (e.getId() & 63) * 0.71f;
         return 1.0f + 0.045f * Mth.sin(t * 23.0f) + 0.03f * Mth.sin(t * 41.0f + 1.3f) + 0.015f * Mth.sin(t * 67.0f + 2.1f);
+    }
+
+    private void rudder(JetEntity e, PoseStack pose) {
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(tickDelta, e.prevRudder, e.rudder)));
     }
 
     private void retract(JetEntity e, PoseStack pose, float direction) {

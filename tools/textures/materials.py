@@ -754,3 +754,116 @@ PAINTERS = {
     "lizard_plain": simple("lizard_grey", 3),
     "stealth_plain": simple("stealth", 2, gr=0.15),
 }
+
+
+# ---------------------------------------------------------------------------
+# V4 special bombs (docs/V4-CONTRACT.md section 2): 12 projectile casings
+# ---------------------------------------------------------------------------
+RAMPS.update({k: [hx(c) for c in v] for k, v in {
+    "ice": ["3f7290", "5d93b2", "7fb4d0", "a2d1e6", "c6e9f6", "eafaff"],        # cryo casing, light blue
+    "electric": ["0b1d57", "123a9c", "1d5fdb", "3a8cff", "7cbcff", "d2ebff"],   # EMP coils (rendered bright)
+    "plasma": ["2a0a4a", "4a137e", "7020b4", "9a3fe0", "c27cf5", "ead0ff"],     # singularity accretion ring
+    "void": ["040207", "0a0510", "120a1c", "1b1029", "251737", "301f47"],       # singularity core
+    "ceramic": ["6d6a60", "8e8a7e", "aca898", "c7c3b2", "dedacb", "f2efe2"],    # Tesla insulators
+}.items()})
+
+
+def casing(ctx):
+    """Special bomb casing: `ramp`/`base` plus world-space markings, all optional params:
+    bands [(z0, z1, ramp)] colour rings (band_base tone), hazard [(z0, z1)] yellow/black diagonal stripes
+    (hazard_w px wide), seams [z] dark 1 px rings with rivets, holes [(z0, z1)] rows of dark vent holes,
+    frag n = pre-scored diamond grid every n px (fragmentation sleeve), frost p = white ice crystals."""
+    p = ctx.params
+    P = ctx.P
+    z = P[2]
+    side = ctx.face not in ("north", "south")
+    t = P[1] if ctx.face in ("east", "west") else P[0]  # coordinate across the face, around the axis
+    for z0, z1 in p.get("hazard", ()):
+        if z0 <= z < z1:
+            on = math.floor((z + P[0] + P[1]) / p.get("hazard_w", 2.0)) % 2 == 0
+            ramp, idx = ("yellow", 4) if on else ("frame", 1)
+            return pick(ramp, idx + grain(ctx, 0.12) + bevel(ctx))
+    ramp, base = p.get("ramp", "white"), p.get("base", 3)
+    for z0, z1, bramp in p.get("bands", ()):
+        if z0 <= z < z1:
+            ramp, base = bramp, p.get("band_base", 3)
+    idx = base + grain(ctx, p.get("grain", 0.25)) + bevel(ctx)
+    for s in p.get("seams", ()):
+        if side and math.floor(z) == math.floor(s):
+            return pick(ramp, idx - (3 if math.floor(t) % 4 == 1 else 2))  # seam line, rivet every 4 px
+    for z0, z1 in p.get("holes", ()):
+        if side and z0 <= z < z1 and edge_dist(ctx) > 0:
+            if math.floor(z - z0) % 3 == 1 and math.floor(t) % 3 == 1:
+                return pick("frame", 0)
+    fr = p.get("frag")
+    if fr and side and (math.floor(z + t) % fr == 0 or math.floor(z - t) % fr == 0):
+        idx -= 1
+    fz = p.get("frost", 0.0)
+    if fz and rnd(math.floor(P[0]), math.floor(P[1]), math.floor(P[2]), ctx.seed + 31) < fz:
+        return pick("ice", 5 if rnd(math.floor(P[2]), math.floor(t), 7) > 0.4 else 4)
+    return pick(ramp, idx)
+
+
+def coil(ctx):
+    """Wire coil wound around the bomb axis: alternating bright/dark 1 px turns along Z with a highlight
+    stripe in the middle of each face; end faces show concentric turns. params ramp (electric = glowing EMP
+    coil, copper = Tesla winding), base."""
+    p = ctx.params
+    ramp, base = p.get("ramp", "copper"), p.get("base", 3)
+    if ctx.face in ("north", "south"):
+        return pick(ramp, base + (1 if edge_dist(ctx) % 2 == 0 else -1))
+    turn = math.floor(ctx.P[2]) % 2
+    if ctx.face in ("up", "down"):
+        mid = abs(ctx.i + 0.5 - ctx.w / 2) < max(1.0, ctx.w / 5)
+    else:
+        mid = abs(ctx.j + 0.5 - ctx.h / 2) < max(1.0, ctx.h / 5)
+    return pick(ramp, base + (1 if turn else -1) + (1 if mid else 0))
+
+
+def void(ctx):
+    """Singularity core: near-black violet faces with a glowing violet rim on every face edge (so the core
+    reads as a dark mass outlined in light) and sparse white-violet sparks."""
+    P = ctx.P
+    h = rnd(math.floor(P[0]), math.floor(P[1]), math.floor(P[2]), ctx.seed + 9)
+    d = edge_dist(ctx)
+    if h > 0.96:
+        return pick("plasma", 5)
+    if d == 0:
+        return pick("plasma", 3 + (1 if h > 0.6 else 0))
+    if d == 1:
+        return pick("plasma", 1) if h > 0.45 else pick("void", 5)
+    return pick("void", 1 + (1 if h > 0.7 else 0))
+
+
+def accretion(ctx):
+    """Accretion disc around the singularity: hot white-violet inside, darker outside, swirling arms
+    (world-space radius and angle about the bomb axis; params radius = outer radius in px)."""
+    x, y = ctx.P[0], ctx.P[1]
+    r = math.hypot(x, y) / max(1.0, ctx.params.get("radius", 7.0))
+    arm = math.floor(math.atan2(y, x) / (2 * math.pi) * 8 + r * 4) % 2
+    return pick("plasma", 5 - min(4, int(r * 4.2)) + (0 if arm else -1))
+
+
+def grid_fin(ctx):
+    """Lattice (grid) fin: steel frame, 1 px lattice every 3 px with dark cells (world-space, both sides match)."""
+    if edge_dist(ctx) == 0:
+        return pick("steel", 3 + bevel(ctx))
+    axes = [k for k in range(3) if abs(ctx.N[k]) < 0.5]
+    if any(math.floor(ctx.P[a]) % 3 == 0 for a in axes):
+        return pick("steel", 2 + grain(ctx, 0.2))
+    return pick("frame", 0)
+
+
+PAINTERS.update({
+    "casing": casing,
+    "coil": coil,
+    "void": void,
+    "accretion": accretion,
+    "grid_fin": grid_fin,
+    "ice_plain": simple("ice", 3, gr=0.3),
+    "icicle": simple("ice", 4, gr=0.25),
+    "orange": simple("orange", 4, gr=0.2),
+    "ceramic": simple("ceramic", 3, gr=0.2),
+    "plasma": simple("plasma", 4, gr=0.2, bev=False),
+    "spike": simple("steel", 4, gr=0.3),
+})

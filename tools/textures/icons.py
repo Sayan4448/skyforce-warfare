@@ -38,9 +38,12 @@ MATS = {
     "c": ("copper", 3), "w": ("white", 2), "q": ("stealth", 5),
     # V3
     "I": ("hornet_light", 3), "i": ("hornet_dark", 2),
+    # V4 special bombs
+    "y": ("yellow", 3), "b": ("frame", 2), "e": ("electric", 4), "p": ("plasma", 4), "v": ("void", 2),
+    "n": ("ice", 3), "s": ("ceramic", 4), "t": ("orange", 4), "a": ("bare", 4), "x": ("bare", 2),
 }
 # letters that keep their tone (no edge shading): glows, screens, lights
-FLAT = set("NFELlYr")
+FLAT = set("NFELlYrep")
 
 
 def blank():
@@ -831,6 +834,311 @@ def strike_remote():
     ])
 
 
+# ---------------------------------------------------------------------------
+# V4: the 12 special bombs (tail bottom-left, nose top-right like `bomb`) and the airstrike remote
+# ---------------------------------------------------------------------------
+def capsule(s, s0, s1, r, nose=2.0, tail=1.5):
+    """Half-width at s of a body from s0 (tail) to s1 (nose) with elliptic ends; -1 outside."""
+    if s < s0 or s >= s1:
+        return -1.0
+    if s > s1 - nose:
+        u = (s - (s1 - nose)) / nose
+        return r * math.sqrt(max(0.0, 1 - u * u))
+    if s < s0 + tail:
+        u = ((s0 + tail) - s) / tail
+        return r * math.sqrt(max(0.0, 1 - u * u))
+    return r
+
+
+def cross_fins(s, w, s0, s1, span, core=0.55, inner=None):
+    """Side view of a cruciform tail: the two fins seen edge-on (|w| beyond `inner`) and the vertical one
+    as a thin line in the middle."""
+    aw = abs(w)
+    inner = span - 0.9 if inner is None else inner
+    return s0 <= s < s1 and aw <= span and (aw > inner or aw < core)
+
+
+def bomb_icon(prof, start=(1.5, 14.5), extra=()):
+    c = blank()
+    diag(c, prof, start=start)
+    for x, y, m in extra:
+        c[y][x] = m
+    return c
+
+
+def nuke_bomb():
+    # fat yellow casing, black nose cap and joint band, radiation trefoil, striped box tail
+    sc = 9.9  # trefoil centre along the casing
+
+    def prof(s, w):
+        aw = abs(w)
+        if 0.0 <= s < 3.8 and aw <= 3.1:
+            if aw > 2.2 or s < 0.9:
+                return "Y" if int(s + aw + 0.5) % 2 == 0 else "b"
+            return "b" if aw < 0.55 else None
+        h = capsule(s, 3.0, 16.4, 4.0, nose=3.6, tail=2.4)
+        if h >= 0 and aw <= h:
+            if s >= 14.6:
+                return "b"
+            if 6.2 <= s < 7.0:
+                return "b"
+            if abs(s - sc) < 0.6 and aw < 0.6:
+                return "b"  # trefoil hub
+            for bs, bw in ((1.9, 0.0), (-1.0, 1.65), (-1.0, -1.65)):  # three blades
+                if 0 < math.hypot(s - sc - bs, w - bw) < 0.95:
+                    return "b"
+            return "y"
+        return None
+    return bomb_icon(prof, start=(3.0, 13.0))
+
+
+def napalm_bomb():
+    # aluminium fire canister: rounded ends, red bands, flame pictogram, stub fins, red igniter
+    def prof(s, w):
+        aw = abs(w)
+        if s >= 14.4 and s < 15.4 and aw <= 0.6:
+            return "R"
+        h = capsule(s, 1.8, 14.4, 2.3, nose=2.4, tail=1.6)
+        if h >= 0 and aw <= h:
+            if 4.2 <= s < 5.0 or 11.0 <= s < 11.8:
+                return "R"
+            return "a"
+        if cross_fins(s, w, 0.8, 2.6, 3.0, core=0.0, inner=2.2):
+            return "M"
+        return None
+    return bomb_icon(prof, extra=((8, 8, "N"), (7, 8, "F"), (8, 7, "F"), (9, 8, "N")))
+
+
+def thermobaric_bomb():
+    # dark olive fuel-air bomb, orange rings, white vent band, long standoff probe
+    def prof(s, w):
+        aw = abs(w)
+        if 14.6 <= s < 15.8 and aw <= 0.95:
+            return "A"
+        if 11.0 <= s < 14.6 and aw <= 0.45:
+            return "S"
+        h = capsule(s, 2.6, 11.6, 2.6, nose=1.8, tail=1.4)
+        if h >= 0 and aw <= h:
+            if 4.4 <= s < 5.1 or 9.0 <= s < 9.7:
+                return "t"
+            if 6.5 <= s < 7.6:
+                return "d" if aw < 1.4 and int(w + 9) % 2 == 0 else "W"
+            return "o" if aw > h - 0.7 else "O"
+        if cross_fins(s, w, 0.5, 3.0, 2.9, inner=2.0):
+            return "o"
+        return None
+    return bomb_icon(prof)
+
+
+def bunker_buster():
+    # long slim penetrator: dark case, pointed steel nose, yellow band, olive tail kit and canards
+    def prof(s, w):
+        aw = abs(w)
+        if 12.6 <= s < 17.4 and aw <= 1.45 * (17.4 - s) / 4.8 + 0.1:
+            return "S"
+        if 12.0 <= s < 12.6 and aw <= 1.45:
+            return "Y"
+        if 2.0 <= s < 12.0 and aw <= 1.45:
+            return "O" if s < 4.6 else "D"
+        if 0.4 <= s < 2.0 and aw <= 1.0:
+            return "O"
+        if cross_fins(s, w, 0.3, 3.0, 2.7, core=0.0, inner=1.5):
+            return "O"
+        if 9.4 <= s < 10.4 and 1.45 < aw <= 2.2:
+            return "O"
+        return None
+    return bomb_icon(prof, start=(1.0, 15.0))
+
+
+def titan_bomb():
+    # huge khaki blast bomb filling the icon: olive nose, yellow and black rings, lattice grid fins
+    def prof(s, w):
+        aw = abs(w)
+        if 0.0 <= s < 2.8 and 1.7 <= aw <= 4.1:  # lattice grid fins
+            return "k" if (int(s + 0.5) % 2 and int(aw + 0.5) % 2) else "M"
+        h = capsule(s, 1.2, 17.6, 3.0, nose=3.2, tail=2.4)
+        if h >= 0 and aw <= h:
+            if s >= 15.4:
+                return "O"
+            if 13.2 <= s < 14.0:
+                return "Y"
+            if 4.6 <= s < 5.4:
+                return "b"
+            return "H"
+        return None
+    return bomb_icon(prof, start=(3.0, 13.0))
+
+
+def emp_bomb():
+    # navy casing with three glowing blue coils and a cyan emitter nose
+    def prof(s, w):
+        aw = abs(w)
+        if 13.8 <= s < 14.8 and aw <= 1.0:
+            return "E"
+        for c0 in (4.2, 7.0, 9.8):
+            if c0 <= s < c0 + 1.1 and aw <= 2.9:
+                return "e"
+        h = capsule(s, 2.4, 14.0, 2.2, nose=2.2, tail=1.4)
+        if h >= 0 and aw <= h:
+            return "X"
+        if cross_fins(s, w, 0.5, 3.0, 2.8, inner=1.9):
+            return "d"
+        return None
+    return bomb_icon(prof)
+
+
+def singularity_bomb():
+    # black caps joined by a cage around a dark core with a glowing violet rim and accretion disc
+    def prof(s, w):
+        aw = abs(w)
+        if 8.0 <= s < 8.8 and aw <= 4.0:
+            return "p"
+        if 6.0 <= s < 10.8:
+            if aw <= 2.0:
+                return "v" if (aw < 1.2 and 6.6 <= s < 10.2) else "p"
+            if aw <= 2.6:
+                return "z"
+            return None
+        h = capsule(s, 2.4, 14.4, 2.6, nose=3.2, tail=1.6)
+        if h >= 0 and aw <= h:
+            if 5.4 <= s < 6.0 or 10.8 <= s < 11.4:
+                return "p"
+            return "z"
+        if cross_fins(s, w, 0.5, 3.0, 3.0, inner=2.0):
+            return "p" if aw > 2.6 else "z"
+        return None
+    return bomb_icon(prof)
+
+
+def cryo_bomb():
+    # frosted light-blue casing, navy rings, white frost, icicles hanging below
+    frost = {(7, 6), (10, 5), (9, 8), (6, 9), (11, 3)}
+
+    def prof(s, w):
+        aw = abs(w)
+        h = capsule(s, 2.4, 14.6, 2.4, nose=2.4, tail=1.5)
+        if h >= 0 and aw <= h:
+            if 4.4 <= s < 5.1 or 11.0 <= s < 11.7:
+                return "X"
+            return "n"
+        if cross_fins(s, w, 0.5, 3.0, 2.9, inner=2.0):
+            return "n"
+        return None
+    c = bomb_icon(prof)
+    for x, y in frost:
+        if c[y][x] == "n":
+            c[y][x] = "W"
+    for x, y in ((8, 11), (11, 8), (12, 7)):  # icicles under the casing (below-right side)
+        if c[y][x] is None:
+            c[y][x] = "C"
+    return c
+
+
+def tesla_bomb():
+    # gunmetal tail, copper coil, ceramic insulators, steel electrode ball with cyan sparks
+    def prof(s, w):
+        aw = abs(w)
+        if math.hypot(s - 13.6, w) <= 2.0:
+            return "S"
+        if 10.6 <= s < 12.0 and aw <= 1.5:
+            return "s" if int(s * 2) % 2 == 0 else "w"
+        if 5.6 <= s < 10.6 and aw <= 2.7:
+            return "c" if int(s * 2) % 2 == 0 else "B"
+        h = capsule(s, 2.4, 5.6, 1.9, nose=0.1, tail=1.2)
+        if h >= 0 and aw <= h:
+            return "D"
+        if cross_fins(s, w, 0.5, 3.0, 2.8, inner=1.9):
+            return "D"
+        return None
+    return bomb_icon(prof, extra=((15, 1, "E"), (13, 0, "E"), (15, 4, "E")))
+
+
+def seismic_bomb():
+    # long heavy dark-steel earthquake bomb: long tail cone, red rings, raised ring, long fins
+    def prof(s, w):
+        aw = abs(w)
+        if s < 6.5:
+            h = 0.7 + (s - 1.0) * 0.36 if s >= 1.0 else -1
+        else:
+            h = capsule(s, 6.5, 17.6, 2.7, nose=3.0, tail=0.1)
+        if h >= 0 and aw <= h:
+            if 12.4 <= s < 13.1 or 7.6 <= s < 8.2:
+                return "R"
+            return "D"
+        if 9.8 <= s < 10.4 and aw <= 3.1:
+            return "M"
+        if 0.2 <= s < 5.4 and aw <= 3.2 and aw > h + 0.4 and (aw > 2.4 or s < 1.4):
+            return "m"
+        return None
+    return bomb_icon(prof, start=(0.8, 15.2))
+
+
+def smoke_bomb():
+    # grey canister with emission holes and a pale band, smoke puffing from the nose nozzle
+    def prof(s, w):
+        aw = abs(w)
+        if 12.4 <= s < 13.4 and aw <= 1.3:
+            return "d"
+        h = capsule(s, 2.4, 12.6, 2.3, nose=1.4, tail=1.4)
+        if h >= 0 and aw <= h:
+            if 7.0 <= s < 7.9:
+                return "W"
+            if (4.6 <= s < 5.4 or 9.6 <= s < 10.4) and int(w + 9) % 2 == 0 and aw < h - 0.4:
+                return "k"
+            return "x"
+        if cross_fins(s, w, 0.5, 3.0, 2.8, inner=1.9):
+            return "m"
+        return None
+    c = bomb_icon(prof)
+    for x, y, m in ((11, 3, "w"), (12, 3, "W"), (12, 2, "W"), (13, 2, "W"), (14, 2, "w"), (12, 1, "w"),
+                    (13, 1, "W"), (14, 1, "W"), (15, 1, "w"), (14, 0, "w")):  # smoke cloud from the nozzle
+        if c[y][x] is None:
+            c[y][x] = m
+    return c
+
+
+def shrapnel_bomb():
+    # olive scored casing bristling with steel spikes, yellow band, nose spike
+    def prof(s, w):
+        aw = abs(w)
+        if 13.0 <= s < 15.8 and aw <= 0.45 * (15.8 - s) / 2.8 + 0.2:
+            return "S"
+        for c0 in (5.8, 8.6, 11.4):
+            if 1.6 < aw <= 4.6 and abs(s - c0) <= (0.55 if aw < 3.8 else 0.3):
+                return "S"
+        h = capsule(s, 2.4, 13.4, 2.3, nose=2.2, tail=1.4)
+        if h >= 0 and aw <= h:
+            if 4.2 <= s < 4.9:
+                return "Y"
+            return "o" if (int(s + w) + int(s - w)) % 3 == 0 else "O"
+        if cross_fins(s, w, 0.5, 3.0, 2.8, inner=1.9):
+            return "o"
+        return None
+    return bomb_icon(prof)
+
+
+def airstrike_remote():
+    # military radio: whip antenna, green screen with a white jet silhouette, buttons and red call key
+    return grid([
+        "....R...........",
+        "....S...........",
+        "....S...........",
+        "....S...........",
+        "...dDd..........",
+        "..OOOOOOOOOOO...",
+        "..OLLLLWLLLLO...",
+        "..OLWWWWWWWLO...",
+        "..OLLLLWLLLLO...",
+        "..OLLLWWWLLLO...",
+        "..OOOOOOOOOOO...",
+        "..OkYkORRRROO...",
+        "..OYkYORRRROO...",
+        "..OdddOdddddO...",
+        "..OOOOOOOOOOO...",
+        "...ooooooooo....",
+    ])
+
+
 ICONS = {
     "faucon": faucon, "rhino": rhino, "mule": mule,
     "jet_gun": jet_gun, "missile_pod": missile_pod, "bomb_rack": bomb_rack, "flare_launcher": flare_launcher,
@@ -845,6 +1153,12 @@ ICONS = {
     "radar_unit": radar_unit, "howitzer_barrel": howitzer_barrel,
     # V3
     "frelon": frelon, "missile_remote": missile_remote, "strike_remote": strike_remote,
+    # V4
+    "nuke_bomb": nuke_bomb, "napalm_bomb": napalm_bomb, "thermobaric_bomb": thermobaric_bomb,
+    "bunker_buster": bunker_buster, "titan_bomb": titan_bomb, "emp_bomb": emp_bomb,
+    "singularity_bomb": singularity_bomb, "cryo_bomb": cryo_bomb, "tesla_bomb": tesla_bomb,
+    "seismic_bomb": seismic_bomb, "smoke_bomb": smoke_bomb, "shrapnel_bomb": shrapnel_bomb,
+    "airstrike_remote": airstrike_remote,
 }
 
 

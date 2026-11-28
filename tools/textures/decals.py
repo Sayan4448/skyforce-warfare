@@ -240,3 +240,68 @@ def scaled(d, s):
     out["tol"] = d["tol"] * s
     out["rows"] = _apply_flips(d["src"].at(s), d["flipv"], d["fliph"])
     return out
+
+
+# ---------------------------------------------------------------------------
+# V4 special bomb markings (drawn at their final texel size: the scaled model reuses the same rows)
+# ---------------------------------------------------------------------------
+def fixed(rows):
+    """A bitmap that keeps its texel size whatever the model scale (art drawn for the scaled model)."""
+    rows = list(rows)
+    return Bitmap(rows, lambda s: rows)
+
+
+TREFOIL = fixed([  # nuke: radiation trefoil (black blades and hub on a yellow disc), original pixel art
+    "....YYYYY....",
+    "..YYYYYYYYY..",
+    ".YOOYYYYYOOY.",
+    ".YOOOYYYOOOY.",
+    "YOOOOYYYOOOOY",
+    "YOOOOYOYOOOOY",
+    "YYYYYOOOYYYYY",
+    "YYYYYYOYYYYYY",
+    "YYYYYYYYYYYYY",
+    ".YYYYOOOYYYY.",
+    ".YYYOOOOOYYY.",
+    "..YYOOOOOYY..",
+    "....YYYYY....",
+])
+
+FLAME = fixed([  # napalm: flame pictogram
+    "....R....",
+    "...RR....",
+    "...RAR..R",
+    "..RAAR.RR",
+    ".RAAYAR.R",
+    ".RAYYAAR.",
+    "RAYYWYAR.",
+    "RAYWWYAR.",
+    ".RAYYAR..",
+    "..RRRR...",
+])
+
+SNOWFLAKE = fixed([  # cryo
+    "....N....",
+    ".N.NNN.N.",
+    "..N.N.N..",
+    ".N.NNN.N.",
+    "NNNNWNNNN",
+    ".N.NNN.N.",
+    "..N.N.N..",
+    ".N.NNN.N.",
+    "....N....",
+])
+
+BOLT_FIXED = fixed(_BOLT_8)  # Tesla: yellow lightning bolt
+
+PULSE = fixed([  # EMP: wave pulse in a white ring
+    "..WWWWW..",
+    ".W.....W.",
+    "W.......W",
+    "W..Y....W",
+    "WYY.Y.YYW",
+    "W....Y..W",
+    "W.......W",
+    ".W.....W.",
+    "..WWWWW..",
+])

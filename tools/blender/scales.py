@@ -22,6 +22,10 @@ SCALES = {
     "missile_projectile": PROJECTILE, "bomb_projectile": PROJECTILE, "shell_projectile": PROJECTILE,
     "rocket_projectile": PROJECTILE, "bomblet_projectile": PROJECTILE, "beacon_projectile": PROJECTILE,
     "artillery_shell_projectile": PROJECTILE, "cluster_bomb_projectile": PROJECTILE,
+    # V4 special bombs (specs/bombs_v4.py), same factor as every projectile
+    **{f"{b}_projectile": PROJECTILE for b in (
+        "nuke_bomb", "napalm_bomb", "thermobaric_bomb", "bunker_buster", "titan_bomb", "emp_bomb",
+        "singularity_bomb", "cryo_bomb", "tesla_bomb", "seismic_bomb", "smoke_bomb", "shrapnel_bomb")},
 }
 
 

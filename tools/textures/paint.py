@@ -25,7 +25,7 @@ TEX_DIR = os.path.join(REPO, "src", "main", "resources", "assets", "skyforce", "
 BUILD = os.path.join(TOOLS, "build")
 SPEC_MODULES = ["faucon", "rhino", "mule", "weapons", "projectiles", "satellite",
                 "gerfaut", "marteau", "corbeau", "hydre", "taureau", "weapons_v2", "projectiles_v2",
-                "frelon"]
+                "frelon", "bombs_v4"]
 GUTTER = 1
 
 

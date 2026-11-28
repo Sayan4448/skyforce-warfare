@@ -1,0 +1,444 @@
+{
+ "meta": {
+  "format_version": "4.9",
+  "model_format": "free",
+  "box_uv": false
+ },
+ "name": "shell_projectile",
+ "model_identifier": "",
+ "visible_box": [
+  1,
+  1,
+  0
+ ],
+ "variable_placeholders": "",
+ "variable_placeholder_buttons": [],
+ "timeline_setups": [],
+ "unhandled_root_fields": {},
+ "resolution": {
+  "width": 32,
+  "height": 32
+ },
+ "elements": [
+  {
+   "name": "case",
+   "type": "cube",
+   "uuid": "c38c8749-7d8d-5bd7-a575-ab213ea27485",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -1.0,
+    -1.0,
+    -3.0
+   ],
+   "to": [
+    1.0,
+    1.0,
+    1.5
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      13.0,
+      8.0,
+      15.0,
+      10.0
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      17.0,
+      1.0,
+      21.5,
+      3.0
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      17.0,
+      8.0,
+      19.0,
+      10.0
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      24.0,
+      1.0,
+      28.5,
+      3.0
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      1.0,
+      1.0,
+      3.0,
+      5.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      5.0,
+      1.0,
+      7.0,
+      5.5
+     ],
+     "texture": 0
+    }
+   }
+  },
+  {
+   "name": "tip",
+   "type": "mesh",
+   "uuid": "644da537-a2ae-5a10-b6bd-51bdf3ab89dd",
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "export": true,
+   "visibility": true,
+   "locked": false,
+   "render_order": "default",
+   "vertices": {
+    "v0": [
+     0.4,
+     0.4,
+     4.5
+    ],
+    "v1": [
+     1.0,
+     1.0,
+     1.5
+    ],
+    "v2": [
+     0.4,
+     -0.4,
+     4.5
+    ],
+    "v3": [
+     1.0,
+     -1.0,
+     1.5
+    ],
+    "v4": [
+     -1.0,
+     1.0,
+     1.5
+    ],
+    "v5": [
+     -0.4,
+     0.4,
+     4.5
+    ],
+    "v6": [
+     -1.0,
+     -1.0,
+     1.5
+    ],
+    "v7": [
+     -0.4,
+     -0.4,
+     4.5
+    ]
+   },
+   "faces": {
+    "f0": {
+     "vertices": [
+      "v2",
+      "v3",
+      "v1",
+      "v0"
+     ],
+     "uv": {
+      "v2": [
+       1.0,
+       9.4
+      ],
+      "v3": [
+       4.0594,
+       10.0
+      ],
+      "v1": [
+       4.0594,
+       8.0
+      ],
+      "v0": [
+       1.0,
+       8.6
+      ]
+     },
+     "texture": 0
+    },
+    "f1": {
+     "vertices": [
+      "v7",
+      "v2",
+      "v0",
+      "v5"
+     ],
+     "uv": {
+      "v7": [
+       9.0,
+       12.8
+      ],
+      "v2": [
+       9.8,
+       12.8
+      ],
+      "v0": [
+       9.8,
+       12.0
+      ],
+      "v5": [
+       9.0,
+       12.0
+      ]
+     },
+     "texture": 0
+    },
+    "f2": {
+     "vertices": [
+      "v6",
+      "v7",
+      "v5",
+      "v4"
+     ],
+     "uv": {
+      "v6": [
+       7.0,
+       10.0
+      ],
+      "v7": [
+       10.0594,
+       9.4
+      ],
+      "v5": [
+       10.0594,
+       8.6
+      ],
+      "v4": [
+       7.0,
+       8.0
+      ]
+     },
+     "texture": 0
+    },
+    "f3": {
+     "vertices": [
+      "v5",
+      "v0",
+      "v1",
+      "v4"
+     ],
+     "uv": {
+      "v5": [
+       9.6,
+       4.0594
+      ],
+      "v0": [
+       10.4,
+       4.0594
+      ],
+      "v1": [
+       11.0,
+       1.0
+      ],
+      "v4": [
+       9.0,
+       1.0
+      ]
+     },
+     "texture": 0
+    },
+    "f4": {
+     "vertices": [
+      "v6",
+      "v3",
+      "v2",
+      "v7"
+     ],
+     "uv": {
+      "v6": [
+       13.0,
+       4.0594
+      ],
+      "v3": [
+       15.0,
+       4.0594
+      ],
+      "v2": [
+       14.4,
+       1.0
+      ],
+      "v7": [
+       13.6,
+       1.0
+      ]
+     },
+     "texture": 0
+    }
+   }
+  },
+  {
+   "name": "tracer",
+   "type": "cube",
+   "uuid": "5740fc81-b473-534b-b24a-0ae1f18fb928",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -0.75,
+    -0.75,
+    -3.5
+   ],
+   "to": [
+    0.75,
+    0.75,
+    -3.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      21.0,
+      8.0,
+      22.5,
+      9.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      25.0,
+      8.0,
+      25.5,
+      9.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "texture": null
+    },
+    "west": {
+     "uv": [
+      28.0,
+      8.0,
+      28.5,
+      9.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      1.0,
+      12.0,
+      2.5,
+      12.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      5.0,
+      12.0,
+      6.5,
+      12.5
+     ],
+     "texture": 0
+    }
+   }
+  }
+ ],
+ "outliner": [
+  {
+   "name": "shell",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "color": 0,
+   "uuid": "a9bffa7b-1ce4-5ca1-91c5-ced7086f8570",
+   "export": true,
+   "mirror_uv": false,
+   "isOpen": false,
+   "locked": false,
+   "visibility": true,
+   "autouv": 0,
+   "children": [
+    "c38c8749-7d8d-5bd7-a575-ab213ea27485",
+    "644da537-a2ae-5a10-b6bd-51bdf3ab89dd",
+    "5740fc81-b473-534b-b24a-0ae1f18fb928"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "path": "",
+   "name": "shell_projectile.png",
+   "folder": "",
+   "namespace": "",
+   "id": "0",
+   "width": 32,
+   "height": 32,
+   "uv_width": 32,
+   "uv_height": 32,
+   "particle": false,
+   "use_as_default": false,
+   "layers_enabled": false,
+   "sync_to_project": "",
+   "render_mode": "default",
+   "render_sides": "auto",
+   "frame_time": 1,
+   "frame_order_type": "loop",
+   "frame_order": "",
+   "frame_interpolate": false,
+   "visible": true,
+   "internal": true,
+   "saved": false,
+   "uuid": "6c0052ed-72d3-581e-82a1-2c079af04357",
+   "relative_path": "../textures/entity/shell_projectile.png",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEklEQVR4nO2UsU7CUBSGv5ouJi4w3V7D7uoAgw+BjCwsPoAjmw+gD6EDC6Nxd3VQI7xDA+1mTGAuQzmNHCIUTVOH8y1tb9v8//nPuTd4vDvPAOLZAoDW6QkAkW8A8Jx0AXDOAeCj/DpPUgCayS1liHyDZP5ZPPeGkwDgqNTfFRLqygVx69YVC1L5IYhGPFts6YSddmtD8CdDOvo0XbfgYDubhHpBCwsi7FUivUHey18beH2LdwpXzVYCmqtB/08V7iO4H42z7wsS8cdkCuTbz0euaMHy/QYAPTvC5dlxOeHuyz/Zhnq6BTl49DuZFalcDiydRFlqTyDIni6yXR88fF0X91UMZO0J1G7AMAzDMAzDWAHwYFY844ZOAQAAAABJRU5ErkJggg=="
+  }
+ ]
+}

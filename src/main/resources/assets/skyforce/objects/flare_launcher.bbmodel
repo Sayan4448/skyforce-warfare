@@ -1,0 +1,244 @@
+{
+ "meta": {
+  "format_version": "4.9",
+  "model_format": "free",
+  "box_uv": false
+ },
+ "name": "flare_launcher",
+ "model_identifier": "",
+ "visible_box": [
+  1,
+  1,
+  0
+ ],
+ "variable_placeholders": "",
+ "variable_placeholder_buttons": [],
+ "timeline_setups": [],
+ "unhandled_root_fields": {},
+ "resolution": {
+  "width": 32,
+  "height": 32
+ },
+ "elements": [
+  {
+   "name": "mount",
+   "type": "cube",
+   "uuid": "0aac3275-b348-5f7a-a6cd-170d40eba827",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -1.5,
+    -1.0,
+    -2.0
+   ],
+   "to": [
+    1.5,
+    0.0,
+    2.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      18.0,
+      17.0,
+      21.0,
+      18.0
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      6.0,
+      17.0,
+      10.0,
+      18.0
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      23.0,
+      17.0,
+      26.0,
+      18.0
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      12.0,
+      17.0,
+      16.0,
+      18.0
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      27.0,
+      11.0,
+      30.0,
+      15.0
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      1.0,
+      17.0,
+      4.0,
+      21.0
+     ],
+     "texture": 0
+    }
+   }
+  },
+  {
+   "name": "box",
+   "type": "cube",
+   "uuid": "58ae6f9e-81bb-5f9b-91a8-faed78021200",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -3.0,
+    -4.5,
+    -4.0
+   ],
+   "to": [
+    3.0,
+    -1.0,
+    4.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.0,
+      11.0,
+      17.0,
+      14.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      17.0,
+      1.0,
+      25.0,
+      4.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      19.0,
+      11.0,
+      25.0,
+      14.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      1.0,
+      11.0,
+      9.0,
+      14.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      1.0,
+      1.0,
+      7.0,
+      9.0
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      9.0,
+      1.0,
+      15.0,
+      9.0
+     ],
+     "texture": 0
+    }
+   }
+  }
+ ],
+ "outliner": [
+  {
+   "name": "launcher",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "color": 0,
+   "uuid": "29ec28e7-dc1b-502e-b519-c6fede032533",
+   "export": true,
+   "mirror_uv": false,
+   "isOpen": false,
+   "locked": false,
+   "visibility": true,
+   "autouv": 0,
+   "children": [
+    "0aac3275-b348-5f7a-a6cd-170d40eba827",
+    "58ae6f9e-81bb-5f9b-91a8-faed78021200"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "path": "",
+   "name": "flare_launcher.png",
+   "folder": "",
+   "namespace": "",
+   "id": "0",
+   "width": 32,
+   "height": 32,
+   "uv_width": 32,
+   "uv_height": 32,
+   "particle": false,
+   "use_as_default": false,
+   "layers_enabled": false,
+   "sync_to_project": "",
+   "render_mode": "default",
+   "render_sides": "auto",
+   "frame_time": 1,
+   "frame_order_type": "loop",
+   "frame_order": "",
+   "frame_interpolate": false,
+   "visible": true,
+   "internal": true,
+   "saved": false,
+   "uuid": "1dd2aa6f-998c-51c0-900b-0357cbdf258a",
+   "relative_path": "../textures/entity/flare_launcher.png",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACC0lEQVR4nO2Wv2sTYRjHP1duFJOQO6+ng6WtjYVOgQihUEHI0KV/gJuL6KAd3Iqjk+CkgygoXfoHdHEQAkaCIBaLLf0h4ppc70ISSbvWITyvd7m7xEjrLfdd7nkennuf7/O8z/Pwarfv3D/Fh5bnkjdMWp4LQN4wGYZ6rarkDy8vAHDzXi+gA0xVtrSo/yeGnv4foIvw88d3pmfnlCyQCtRrVU6OexRLZQ72dlhcuhU4KC570UcSyGRzqvzdTjvkeHLci5T9ZR43OIAudy1oeS6ZbC5Eolgqq94olsqhg+KCiz5ViSYwUZhfoDC/EDBGVeBgb4f37zaVfFbQD/d3A0GnZ+cCUyCIu4LB7h7MNC5zRUCyP9zfpdtphwILZq5dJ5PNkTfMyCv4V+ifP30MGAbLL1MgE+K3nQUS3wPa1ZmC2oTDNtnaxo2/OtAwLTzXwTAtAKTCD1dXAbhy2ebN23UA1l+/0BKvgFpEozbZ4lLfTzZiZXmFeq0a2ogyVf5t6seXra9Y1uQfAuNuMhnBlucGxtE/Pd1OW01M3FQpAqOCi7620ferLK+on/2yTM+vboeLmazS5bu9/Q0Ax2kGCCTeA9qz569OAWx7kkajGXIYx+44R1jWpZCv4xwB8PTJ49CbIPEK6Lbd78hGo6mYRmVxbgSijI8e3I18Pp0LAenOpJB4D6RIkSJFit8mp+wwUwpxRQAAAABJRU5ErkJggg=="
+  }
+ ]
+}

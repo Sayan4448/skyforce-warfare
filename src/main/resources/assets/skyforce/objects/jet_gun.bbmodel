@@ -1,0 +1,410 @@
+{
+ "meta": {
+  "format_version": "4.9",
+  "model_format": "free",
+  "box_uv": false
+ },
+ "name": "jet_gun",
+ "model_identifier": "",
+ "visible_box": [
+  1,
+  1,
+  0
+ ],
+ "variable_placeholders": "",
+ "variable_placeholder_buttons": [],
+ "timeline_setups": [],
+ "unhandled_root_fields": {},
+ "resolution": {
+  "width": 32,
+  "height": 32
+ },
+ "elements": [
+  {
+   "name": "housing",
+   "type": "cube",
+   "uuid": "955b8f4d-627a-59d5-b87b-07036f5833ec",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -1.5,
+    -1.5,
+    -4.0
+   ],
+   "to": [
+    1.5,
+    1.5,
+    3.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.0,
+      10.0,
+      13.0,
+      13.0
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      23.0,
+      1.0,
+      30.0,
+      4.0
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      15.0,
+      10.0,
+      18.0,
+      13.0
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      1.0,
+      10.0,
+      8.0,
+      13.0
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      1.0,
+      1.0,
+      4.0,
+      8.0
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      6.0,
+      1.0,
+      9.0,
+      8.0
+     ],
+     "texture": 0
+    }
+   }
+  },
+  {
+   "name": "barrel",
+   "type": "cube",
+   "uuid": "a94c96a7-eef2-58b2-9310-9118d60dd5fb",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -1.0,
+    -1.0,
+    3.0
+   ],
+   "to": [
+    1.0,
+    1.0,
+    9.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "texture": null
+    },
+    "east": {
+     "uv": [
+      9.0,
+      15.0,
+      15.0,
+      17.0
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      6.0,
+      20.0,
+      8.0,
+      22.0
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      17.0,
+      15.0,
+      23.0,
+      17.0
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      11.0,
+      1.0,
+      13.0,
+      7.0
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      15.0,
+      1.0,
+      17.0,
+      7.0
+     ],
+     "texture": 0
+    }
+   }
+  },
+  {
+   "name": "muzzle",
+   "type": "cube",
+   "uuid": "c25d7b1b-8dad-5871-804b-e6a174bfe3eb",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -1.25,
+    -1.25,
+    9.0
+   ],
+   "to": [
+    1.25,
+    1.25,
+    11.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      20.0,
+      10.0,
+      22.5,
+      12.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      1.0,
+      15.0,
+      3.0,
+      17.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      25.0,
+      10.0,
+      27.5,
+      12.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      5.0,
+      15.0,
+      7.0,
+      17.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      25.0,
+      15.0,
+      27.5,
+      17.0
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      1.0,
+      20.0,
+      3.5,
+      22.0
+     ],
+     "texture": 0
+    }
+   }
+  },
+  {
+   "name": "feed",
+   "type": "cube",
+   "uuid": "2c1bf4e2-c863-5980-8a4d-ee2afb7b8876",
+   "box_uv": false,
+   "rescale": false,
+   "locked": false,
+   "render_order": "default",
+   "from": [
+    -1.0,
+    -2.5,
+    -3.0
+   ],
+   "to": [
+    1.0,
+    -1.5,
+    1.0
+   ],
+   "autouv": 0,
+   "color": 0,
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      22.0,
+      20.0,
+      24.0,
+      21.0
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      10.0,
+      20.0,
+      14.0,
+      21.0
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      26.0,
+      20.0,
+      28.0,
+      21.0
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      16.0,
+      20.0,
+      20.0,
+      21.0
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "texture": null
+    },
+    "down": {
+     "uv": [
+      19.0,
+      1.0,
+      21.0,
+      5.0
+     ],
+     "texture": 0
+    }
+   }
+  }
+ ],
+ "outliner": [
+  {
+   "name": "gun",
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "color": 0,
+   "uuid": "e2c7f2ef-b3c0-53c7-8daf-418a8b116c75",
+   "export": true,
+   "mirror_uv": false,
+   "isOpen": false,
+   "locked": false,
+   "visibility": true,
+   "autouv": 0,
+   "children": [
+    "955b8f4d-627a-59d5-b87b-07036f5833ec",
+    "a94c96a7-eef2-58b2-9310-9118d60dd5fb",
+    "c25d7b1b-8dad-5871-804b-e6a174bfe3eb",
+    "2c1bf4e2-c863-5980-8a4d-ee2afb7b8876"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "path": "",
+   "name": "jet_gun.png",
+   "folder": "",
+   "namespace": "",
+   "id": "0",
+   "width": 32,
+   "height": 32,
+   "uv_width": 32,
+   "uv_height": 32,
+   "particle": false,
+   "use_as_default": false,
+   "layers_enabled": false,
+   "sync_to_project": "",
+   "render_mode": "default",
+   "render_sides": "auto",
+   "frame_time": 1,
+   "frame_order_type": "loop",
+   "frame_order": "",
+   "frame_interpolate": false,
+   "visible": true,
+   "internal": true,
+   "saved": false,
+   "uuid": "74612a0d-4f0c-5e92-a42d-7fd6ff65c7f9",
+   "relative_path": "../textures/entity/jet_gun.png",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACNklEQVR4nO2WvWsUQRiHn5WrcxvdzW4CIoaQSjEJRrQIKCms7IKKYKFgQBBUJAiiaGGjhU3SWVmqZ2Fjl0JPMFgkKQIhIUREo7vZXbzLP3AWyzvMftzdIh6X4p7q9p135v2Ymd+cceXazQaAZTt8/VIF4NSZKQA21tcQ7t6+hc6v317i++OnzwAEuz4A5kFLjVm2Qxj4WLbDxvoa9dofAJaqi8YBukzJsh0grrZs9gMQBr5ykGzTFQueF9ul8mPHTwDwc2dH+YSBTxQGRGGQTUAPlkaCt8J1XQDsgbgQ348T2t7aTPhJcek1S/rHj+/fADhk2YlJeQwNxoGbdaYoaguiMKCvbGYcJGNp9cT4WKHAS9VFo1AC+hakK9bbJa1OB5ZOvHq5UChgJoH0XqUDt9qG/0GpvUvM9auX/6nCdhgiRFEYqMMnwiHdGR4ZVRPybHK9ZL7u9+TxIyDeOjlHD+buqGK6L0T6x/bWJsMjo0o40kRhwF69BsRdAhLSKh3Im3t/7h5nz01n7MbpqekGwF69Rl/ZpGz2qwWbiUc7ZC2AycmTmfH5F8/24RYcPnJUGfWrd+niTGbS0KDL8spqwjYxPsbyyqrSC+H1m0rLBLrfgWbq10qAdDXUFdJ1XTzPS3RBv5q5r2HaIPc7z7kTtFXCTimgYJy/MNOA5FWbnb2RcKpU3qnf8u7rBLs+9oCD48Stl/8EaWT8+dOH++caqgQ6/eo1o9Br+OH9246egx49evToKn8BOgbgzHNadSoAAAAASUVORK5CYII="
+  }
+ ]
+}

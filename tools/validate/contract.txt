@@ -1,0 +1,13 @@
+# Part names the Java modules look up (docs/V1-CONTRACT.md section 4).
+# root:<name> = must be a top-level group (renderOptionalObject). name@x,y,z = pivot in blocks.
+faucon: body canopy@0,1.35,1.0 root:gear gear_front@0,0.6,2.2 gear_left@0.9,0.6,-0.4 gear_right@-0.9,0.6,-0.4 elevator_left@1.1,0.95,-3.0 elevator_right@-1.1,0.95,-3.0 rudder@0,1.6,-3.0 root:afterburner@0,1.0,-3.5 root:nozzle_glow
+rhino: hull turret@0,1.35,-0.2 barrel@0,1.75,0.7 mg@-0.5,2.05,-0.5 root:track_0 root:track_1 root:track_2 root:track_3
+mule: body steer_fl@0.85,0.4,1.15 wheel_fl@0.85,0.4,1.15 steer_fr@-0.85,0.4,1.15 wheel_fr@-0.85,0.4,1.15 wheel_rl@0.85,0.4,-1.15 wheel_rr@-0.85,0.4,-1.15
+jet_gun:
+missile_pod:
+bomb_rack:
+flare_launcher:
+missile_projectile:
+bomb_projectile:
+shell_projectile:
+orbital_satellite:

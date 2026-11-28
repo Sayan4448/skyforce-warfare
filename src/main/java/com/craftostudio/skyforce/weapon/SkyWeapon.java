@@ -1,0 +1,121 @@
+package com.craftostudio.skyforce.weapon;
+
+import com.craftostudio.skyforce.ground.GroundVehicleEntity;
+import immersive_aircraft.cobalt.network.NetworkHandler;
+import immersive_aircraft.entity.VehicleEntity;
+import immersive_aircraft.entity.misc.WeaponMount;
+import immersive_aircraft.entity.weapon.BulletWeapon;
+import immersive_aircraft.network.c2s.FireMessage;
+import immersive_aircraft.network.s2c.FireResponse;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+/**
+ * Base of every skyforce vehicle weapon.
+ * Client: fires only when our input handler armed it this tick (IA's single use key would otherwise fire everything).
+ * Server: never trusts the client, re-checks cooldown, ammo and direction.
+ */
+public abstract class SkyWeapon extends BulletWeapon {
+    private long armedTick = Long.MIN_VALUE;
+    private long lastServerShot = Long.MIN_VALUE / 2;
+    protected int clientCooldown;
+
+    protected SkyWeapon(VehicleEntity entity, ItemStack stack, WeaponMount mount, int slot) {
+        super(entity, stack, mount, slot);
+    }
+
+    /** Ticks between two shots of this weapon instance. */
+    public abstract int getCooldown();
+
+    /** Remaining client cooldown, 0 (ready) .. 1, for the HUD. */
+    public float getCooldownProgress() {
+        return clientCooldown <= 0 ? 0.0f : Math.min(1.0f, clientCooldown / (float) getCooldown());
+    }
+
+    @Override
+    public void tick() {
+        if (clientCooldown > 0) clientCooldown--;
+    }
+
+    /** Client: called by the skyforce input handler right before {@link #clientFire(int)}. */
+    public void arm() {
+        armedTick = getEntity().level().getGameTime();
+    }
+
+    // Ground vehicles keep IA's default single-key behaviour (the ground module owns their input).
+    protected boolean isArmed() {
+        return armedTick == getEntity().level().getGameTime() || getEntity() instanceof GroundVehicleEntity;
+    }
+
+    @Override
+    public void clientFire(int index) {
+        if (!isArmed() || clientCooldown > 0) return;
+        clientCooldown = getCooldown();
+        NetworkHandler.sendToServer(new FireMessage(getSlot(), index, aimDirection()));
+    }
+
+    /** Unit vector given in mount space, in world space. */
+    protected Vector3f mountToWorld(float x, float y, float z) {
+        Vector3f d = new Vector3f(x, y, z);
+        d.mul(new Matrix3f(getMount().transform()));
+        d.mul(getEntity().getVehicleNormalTransform());
+        return d.normalize();
+    }
+
+    /** Direction sent with the fire message (mount forward by default). */
+    protected Vector3f aimDirection() {
+        return mountToWorld(0.0f, 0.0f, 1.0f);
+    }
+
+    /** Server rate gate, with 2 ticks of slack for network jitter. */
+    protected boolean serverReady() {
+        long now = getEntity().level().getGameTime();
+        if (now - lastServerShot < getCooldown() - 2) return false;
+        lastServerShot = now;
+        return true;
+    }
+
+    /** The client's direction if sane and close to the server's own estimate, else the server's. */
+    protected static Vector3f trusted(Vector3f client, Vector3f server, float maxDegrees) {
+        if (!Float.isFinite(client.x()) || !Float.isFinite(client.y()) || !Float.isFinite(client.z()) || client.lengthSquared() < 1.0e-6f) {
+            return server;
+        }
+        Vector3f c = new Vector3f(client).normalize();
+        return c.dot(server) >= (float) Math.cos(Math.toRadians(maxDegrees)) ? c : server;
+    }
+
+    /**
+     * Server: spawns projectiles at the barrel like {@link BulletWeapon#fire}, but sends the muzzle flash only to
+     * players tracking the vehicle (IA sends it to the whole level).
+     */
+    protected void spawn(Vector3f direction, int count, boolean muzzleFlash, @Nullable SoundEvent sound, float volume) {
+        VehicleEntity vehicle = getEntity();
+        Vector4f position = getBarrelOffset();
+        position.mul(getMount().transform());
+        position.mul(vehicle.getVehicleTransform());
+        float length = getBarrelLength();
+        position.add(direction.x() * length, direction.y() * length, direction.z() * length, 0.0f);
+
+        Vec3 speed = vehicle.getSpeedVector();
+        for (int i = 0; i < count; i++) {
+            Entity bullet = getBullet(vehicle, position, direction);
+            if (bullet == null) continue;
+            bullet.setDeltaMovement(bullet.getDeltaMovement().add(speed));
+            vehicle.level().addFreshEntity(bullet);
+        }
+
+        if (muzzleFlash) {
+            Vector3f flash = new Vector3f(direction).mul(0.25f).add((float) speed.x, (float) speed.y, (float) speed.z);
+            NetworkHandler.sendToTrackingPlayers(new FireResponse(position, flash), vehicle);
+        }
+        if (sound != null) {
+            vehicle.playSound(sound, volume, 0.9f + vehicle.level().random.nextFloat() * 0.2f);
+        }
+    }
+}

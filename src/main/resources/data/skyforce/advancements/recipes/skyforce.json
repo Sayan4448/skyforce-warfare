@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:recipes/root",
+  "rewards": {
+    "recipes": [
+      "skyforce:jet_engine",
+      "skyforce:armor_plate",
+      "skyforce:tank_track",
+      "skyforce:wheel",
+      "skyforce:targeting_computer",
+      "skyforce:orbital_core",
+      "skyforce:faucon",
+      "skyforce:rhino",
+      "skyforce:mule",
+      "skyforce:jet_gun",
+      "skyforce:missile_pod",
+      "skyforce:bomb_rack",
+      "skyforce:flare_launcher",
+      "skyforce:missile",
+      "skyforce:bomb",
+      "skyforce:tank_shell",
+      "skyforce:flare_cartridge",
+      "skyforce:orbital_remote"
+    ]
+  },
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:iron_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ]
+}

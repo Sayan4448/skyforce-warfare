@@ -34,18 +34,21 @@ public final class MinimapHud {
     private static final int ALT_SHOWN = 8;         // altitude ticks for players / vehicles this far above or below
     private static final int SIDEBAR_GAP = 3;       // space kept between the map and the vanilla scoreboard sidebar
 
-    private static final int FRAME = 0x8C05080C;
+    private static final int FRAME = 0x8C05080C;           // alpha 0.55, dark
+    private static final int BEZEL = 0xE0161C22;
+    private static final int BEZEL_HI = 0x90DCE6F0;
+    private static final int ROSE = 0x70B4C4D2;
     private static final int RIM = 0xC8B4C4D2;
     private static final int RANGE = 0x34FFFFFF;
     private static final int TICK = 0xB0B4C4D2;
     private static final int NORTH = 0xFFFF5A4A;
     private static final int LABEL_BG = 0xB4000000;
     private static final int OUTLINE = 0xC8000000;
-    private static final int SELF = 0xFF7FE8FF;
+    private static final int SELF = 0xFFFFFFFF;
     private static final int LOCK = 0xFFFF3030;
     private static final int TEXT = 0xFFDCE4EA;
     private static final int TEXT_BG = 0x80000000;
-    private static final int[] KIND_COLOR = {0, 0xFF5BE05B, 0xFFFF4040, 0xFFFFA030, 0xFFFFFFFF, 0xFFFFD23C};
+    private static final int[] KIND_COLOR = {0, 0xFF5BE05B, 0xFFFF3A3A, 0xFFFFE840, 0xFFE8F4FF, 0xFFFF9A2E};
 
     /** Unit circle, counter-clockwise on screen (y down), so GUI back-face culling keeps every triangle. */
     private static final float[] COS = new float[SEGMENTS + 1], SIN = new float[SEGMENTS + 1];
@@ -129,6 +132,8 @@ public final class MinimapHud {
         g.flush();
         VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
         disc(vc, m, fcx, fcy, r + 2, FRAME);
+        ring(vc, m, fcx, fcy, r + 1, r + 4, BEZEL);        // bezel
+        ring(vc, m, fcx, fcy, r + 4, r + 5, BEZEL_HI);
         g.flush();
 
         // 2. Terrain
@@ -137,7 +142,16 @@ public final class MinimapHud {
         // 3. Rings, cardinals, markers, self arrow
         vc = g.bufferSource().getBuffer(RenderType.gui());
         ring(vc, m, fcx, fcy, r, r + 1, RIM);
-        ring(vc, m, fcx, fcy, r * 0.5f - 0.5f, r * 0.5f + 0.5f, RANGE);
+        ring(vc, m, fcx, fcy, r / 3.0f - 0.5f, r / 3.0f + 0.5f, RANGE);
+        ring(vc, m, fcx, fcy, r * 2.0f / 3.0f - 0.5f, r * 2.0f / 3.0f + 0.5f, RANGE);
+        // Compass rose: a small tick every 30 degrees, turning with the heading
+        for (int a = 30; a < 360; a += 30) {
+            if (a % 90 == 0) continue;
+            float wa = a * Mth.DEG_TO_RAD, wx = Mth.sin(wa), wz = -Mth.cos(wa); // world direction of bearing a (0 = north)
+            float dx = -wx * cos - wz * sin, dy = wx * sin - wz * cos;
+            int px = Mth.floor(fcx + dx * (r - 2)), py = Mth.floor(fcy + dy * (r - 2));
+            rect(vc, m, px, py, px + 1, py + 1, ROSE);
+        }
         // Screen direction of a world direction (dx, dz): x = -dx cos - dz sin, y = dx sin - dz cos
         tick(vc, m, fcx, fcy, r - 3, -cos, sin);   // east
         tick(vc, m, fcx, fcy, r - 3, -sin, -cos);  // south
@@ -199,7 +213,7 @@ public final class MinimapHud {
         // Screen offset -> world offset (heading up): dx = k(-sx cos + sy sin), dz = k(-sx sin - sy cos)
         float u = uc + (-sx * cos + sy * sin) * scale;
         float v = vc + (-sx * sin - sy * cos) * scale;
-        bb.vertex(m, fcx + sx, fcy + sy, 0.0f).uv(u, v).color(255, 255, 255, 240).endVertex();
+        bb.vertex(m, fcx + sx, fcy + sy, 0.0f).uv(u, v).color(150, 165, 150, 140).endVertex(); // dimmed, translucent: the dark frame shows through
     }
 
     private static void markers(VertexConsumer vc, Matrix4f m, Minecraft mc, float pt, float fcx, float fcy, int r,

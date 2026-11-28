@@ -2,8 +2,8 @@ package com.craftostudio.skyforce.hud.client;
 
 /** Minimap display sizes, cycled with {@code SkyKeys.MINIMAP} (M): small, large, hidden. */
 public enum MinimapMode {
-    SMALL("small", 96, 64),
-    LARGE("large", 160, 128),
+    SMALL("small", 90, 64),
+    LARGE("large", 150, 128),
     HIDDEN("hidden", 0, 0);
 
     private static final MinimapMode[] VALUES = values();

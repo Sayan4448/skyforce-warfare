@@ -77,10 +77,13 @@ public final class TurretHud {
             return;
         }
         if (vehicle instanceof RhinoEntity tank) {
+            reloadRing(g, width, height, tank.reload, RhinoEntity.RELOAD_TICKS, partialTick);
             rhino(mc, g, partialTick, height, tank);
         } else if (vehicle instanceof HydreEntity aa) {
+            reloadRing(g, width, height, aa.samReload, SamLauncher.RELOAD_TICKS, partialTick);
             hydre(mc, g, partialTick, width, height, aa);
         } else if (vehicle instanceof TaureauEntity gun) {
+            reloadRing(g, width, height, gun.reload, Howitzer.RELOAD_TICKS, partialTick);
             taureau(mc, g, partialTick, width, height, gun);
         }
     }
@@ -90,6 +93,7 @@ public final class TurretHud {
     private static void rhino(Minecraft mc, GuiGraphics g, float partialTick, int height, RhinoEntity tank) {
         Font font = mc.font;
         int x = 8, y = height - 72;
+        panel(g, x, y, 4);
         reloadBar(g, font, x, y, tank.reload, RhinoEntity.RELOAD_TICKS, partialTick, "hud.skyforce.rhino.ready");
 
         // Ammo (creative pilots fire for free)
@@ -99,7 +103,7 @@ public final class TurretHud {
         g.drawString(font, tr("hud.skyforce.rhino.ammo", shells, rounds), x, y + 20,
                 !free && tank.getShells() == 0 ? RED : WHITE);
 
-        turretDial(g, x + 96, y + 13, tank.turretYaw);
+        turretDial(g, x + 122, y + 14, tank.turretYaw, tank.elevation);
         g.drawString(font, tr("hud.skyforce.rhino.turret", Math.round(tank.turretYaw)), x, y + 32, WHITE);
         g.drawString(font, tr("hud.skyforce.rhino.keys", key(SkyKeys.FIRE_PRIMARY), key(SkyKeys.FIRE_SECONDARY)), x, y + 44, GREY);
     }
@@ -111,6 +115,7 @@ public final class TurretHud {
 
         Font font = mc.font;
         int x = 8, y = height - 84;
+        panel(g, x, y, 5);
         reloadBar(g, font, x, y, aa.samReload, SamLauncher.RELOAD_TICKS, partialTick, "hud.skyforce.hydre.sam_ready");
 
         boolean free = mc.player.getAbilities().instabuild;
@@ -127,7 +132,7 @@ public final class TurretHud {
             g.drawString(font, tr("hud.skyforce.lock.search"), x, y + 32, GREY);
         }
 
-        turretDial(g, x + 96, y + 13, aa.turretYaw);
+        turretDial(g, x + 122, y + 14, aa.turretYaw, aa.elevation);
         g.drawString(font, turretLine(aa), x, y + 44, WHITE);
         g.drawString(font, tr("hud.skyforce.hydre.keys", key(SkyKeys.FIRE_PRIMARY), key(SkyKeys.FIRE_SECONDARY),
                 key(SkyKeys.CYCLE_TARGET)), x, y + 56, GREY);
@@ -195,12 +200,13 @@ public final class TurretHud {
 
         Font font = mc.font;
         int x = 8, y = height - 84;
+        panel(g, x, y, 5);
         reloadBar(g, font, x, y, gun.reload, Howitzer.RELOAD_TICKS, partialTick, "hud.skyforce.taureau.ready");
 
         boolean free = mc.player.getAbilities().instabuild;
         g.drawString(font, tr("hud.skyforce.taureau.ammo", count(free, gun.getPrimaryAmmo())), x, y + 20, WHITE);
 
-        turretDial(g, x + 96, y + 13, gun.turretYaw);
+        turretDial(g, x + 122, y + 14, gun.turretYaw, gun.elevation);
         g.drawString(font, turretLine(gun), x, y + 32, WHITE);
 
         MutableComponent range;
@@ -235,13 +241,25 @@ public final class TurretHud {
 
     /** Thin crosshair with a centre gap, drawn while zoomed. */
     private static void reticle(GuiGraphics g, int width, int height) {
-        int cx = width / 2, cy = height / 2, color = 0xC0FFFFFF;
+        int cx = width / 2, cy = height / 2, color = 0xC0FFFFFF, shade = 0x60000000;
+        g.fill(cx - 40, cy + 1, cx - 6, cy + 2, shade);   // 1 px shadow keeps the lines readable on snow / sky
+        g.fill(cx + 6, cy + 1, cx + 40, cy + 2, shade);
         g.fill(cx - 40, cy, cx - 6, cy + 1, color);
         g.fill(cx + 6, cy, cx + 40, cy + 1, color);
         g.fill(cx, cy + 6, cx + 1, cy + 30, color);
+        g.fill(cx, cy - 20, cx + 1, cy - 6, color);
         for (int i = 1; i <= 3; i++) {
             g.fill(cx - 3, cy + 6 + i * 6, cx + 4, cy + 7 + i * 6, color); // range ladder below the centre
         }
+        for (int i = 10; i <= 40; i += 10) { // mil ticks on the horizontal bar
+            g.fill(cx - i, cy - 2, cx - i + 1, cy, color);
+            g.fill(cx + i, cy - 2, cx + i + 1, cy, color);
+        }
+        int bw = 70, bh = 48, l = 8; // corner brackets of the zoomed sight
+        g.fill(cx - bw, cy - bh, cx - bw + l, cy - bh + 1, color);  g.fill(cx - bw, cy - bh, cx - bw + 1, cy - bh + l, color);
+        g.fill(cx + bw - l, cy - bh, cx + bw, cy - bh + 1, color);  g.fill(cx + bw - 1, cy - bh, cx + bw, cy - bh + l, color);
+        g.fill(cx - bw, cy + bh - 1, cx - bw + l, cy + bh, color);  g.fill(cx - bw, cy + bh - l, cx - bw + 1, cy + bh, color);
+        g.fill(cx + bw - l, cy + bh - 1, cx + bw, cy + bh, color);  g.fill(cx + bw - 1, cy + bh - l, cx + bw, cy + bh, color);
     }
 
     // ---- shared parts ----
@@ -250,17 +268,64 @@ public final class TurretHud {
         float ready = 1.0f - Mth.clamp((reload - partialTick) / total, 0.0f, 1.0f);
         boolean loaded = reload <= 0;
         g.drawString(font, tr(loaded ? readyKey : "hud.skyforce.rhino.reloading"), x, y, loaded ? 0x55FF55 : ORANGE);
-        g.fill(x, y + 10, x + 82, y + 16, 0x90000000);
+        g.fill(x, y + 10, x + 82, y + 16, 0xFF101010);
+        g.fill(x + 1, y + 11, x + 81, y + 15, 0xFF303030);
         g.fill(x + 1, y + 11, x + 1 + Math.round(80 * ready), y + 15, loaded ? 0xFF55FF55 : 0xFFFFAA00);
+        for (int i = 1; i < 8; i++) g.fill(x + 1 + i * 10, y + 11, x + 2 + i * 10, y + 15, 0x80000000);
     }
 
-    /** Hull outline (nose up) with a dotted line toward the turret. */
-    private static void turretDial(GuiGraphics g, int cx, int cy, float turretYaw) {
-        g.fill(cx - 4, cy - 7, cx + 5, cy + 8, 0x50FFFFFF);
+    /**
+     * Turret azimuth compass: a ring with a tick every 45 degrees, the hull (nose up, with its arrow) in the middle and
+     * the gun line toward the turret; an elevation scale beside it (-10 to +70 degrees, caret on the current value).
+     */
+    private static void turretDial(GuiGraphics g, int cx, int cy, float turretYaw, float elevation) {
+        int ring = 0x90B4C4D2, hull = 0x90FFFFFF, gun = 0xFFFFDD55;
+        for (int i = 0; i < 32; i++) {
+            float a = i * Mth.TWO_PI / 32;
+            int px = cx + Math.round(Mth.sin(a) * 13), py = cy - Math.round(Mth.cos(a) * 13);
+            g.fill(px, py, px + 1, py + 1, i % 4 == 0 ? 0xFFDCE4EA : ring);
+        }
+        g.fill(cx - 3, cy - 5, cx + 4, cy + 7, hull);           // hull
+        g.fill(cx - 4, cy - 4, cx - 3, cy + 6, 0x60FFFFFF);     // tracks
+        g.fill(cx + 4, cy - 4, cx + 5, cy + 6, 0x60FFFFFF);
+        g.fill(cx, cy - 9, cx + 1, cy - 6, hull);               // hull arrow (nose)
+        g.fill(cx - 1, cy - 8, cx + 2, cy - 7, hull);
         float a = turretYaw * Mth.DEG_TO_RAD;
-        for (int i = 2; i <= 11; i += 2) {
+        for (int i = 0; i <= 11; i++) {
             int px = cx + Math.round(Mth.sin(a) * i), py = cy - Math.round(Mth.cos(a) * i);
-            g.fill(px, py, px + 2, py + 2, 0xFFFFDD55);
+            g.fill(px, py, px + 1, py + 1, gun);
+        }
+        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, gun);            // turret ring
+        // elevation scale
+        int sx = cx + 19, top = cy - 13, bottom = cy + 13;
+        g.fill(sx, top, sx + 1, bottom + 1, ring);
+        for (int e = -10; e <= 70; e += 10) {
+            int y = bottom - Math.round((e + 10) * 26.0f / 80.0f);
+            g.fill(sx - (e == 0 ? 3 : 1), y, sx + 1, y + 1, e == 0 ? 0xFFDCE4EA : ring);
+        }
+        int ey = bottom - Math.round((Mth.clamp(elevation, -10.0f, 70.0f) + 10.0f) * 26.0f / 80.0f);
+        g.fill(sx + 2, ey, sx + 5, ey + 1, gun);
+        g.fill(sx + 2, ey - 1, sx + 3, ey + 2, gun);
+    }
+
+    /** Dark rounded-corner panel behind the bottom-left readout ({@code rows} text rows under the reload bar). */
+    private static void panel(GuiGraphics g, int x, int y, int rows) {
+        int x0 = x - 4, y0 = y - 4, x1 = x + 152, y1 = y + 20 + rows * 12;
+        g.fill(x0 + 1, y0, x1 - 1, y1, 0xA0060A0E);
+        g.fill(x0, y0 + 1, x0 + 1, y1 - 1, 0xA0060A0E);
+        g.fill(x1 - 1, y0 + 1, x1, y1 - 1, 0xA0060A0E);
+        g.fill(x0 + 1, y0, x1 - 1, y0 + 1, 0x80A0C8DC);
+    }
+
+    /** Ring of 24 dots around the crosshair, lit as the main gun reloads; full green ring = loaded. */
+    private static void reloadRing(GuiGraphics g, int width, int height, int reload, int total, float partialTick) {
+        float ready = 1.0f - Mth.clamp((reload - partialTick) / total, 0.0f, 1.0f);
+        int cx = width / 2, cy = height / 2, lit = Math.round(ready * 24);
+        int on = reload <= 0 ? 0xC055FF55 : 0xE0FFAA00;
+        for (int i = 0; i < 24; i++) {
+            float a = i * Mth.TWO_PI / 24;
+            int px = cx + Math.round(Mth.sin(a) * 11), py = cy - Math.round(Mth.cos(a) * 11);
+            g.fill(px, py, px + 1, py + 1, i < lit ? on : 0x50FFFFFF);
         }
     }
 

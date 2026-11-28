@@ -55,9 +55,11 @@ public final class JetHud {
         int boxW = textWidth + PADDING * 2;
         int boxH = lines.size() * LINE + PADDING * 2 - 1;
         int x = MARGIN;
-        // Bottom-left corner; lifted above hotbar, hearts and XP bar when the screen is too narrow to fit beside the hotbar.
-        boolean besideHotbar = x + boxW + 4 <= width / 2 - 91;
-        int y = height - boxH - (besideHotbar ? MARGIN : 62);
+        // Bottom-left corner, clear of the centre column: hotbar (±91) and IA's mini-HUD speed readout (from centre - 100).
+        // Too narrow: lifted above everything stacked over the hotbar (vanilla bars, IA's vehicle hearts), as ForgeGui
+        // counted it this frame (this overlay renders last). The weapon panel stays bottom-right.
+        boolean besideHotbar = x + boxW + 4 <= width / 2 - 100;
+        int y = height - boxH - (besideHotbar ? MARGIN : Math.max(gui.leftHeight, gui.rightHeight) + 2);
 
         g.fill(x, y, x + boxW, y + boxH, BACKGROUND);
         g.fill(x, y, x + boxW, y + 1, BORDER);

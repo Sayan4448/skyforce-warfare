@@ -5,6 +5,7 @@ import com.craftostudio.skyforce.registry.SkySounds;
 import immersive_aircraft.entity.AircraftEntity;
 import immersive_aircraft.entity.AirplaneEntity;
 import immersive_aircraft.entity.misc.TrailDescriptor;
+import immersive_aircraft.entity.weapon.Weapon;
 import immersive_aircraft.item.upgrade.VehicleStat;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import java.util.List;
 
 /**
  * "Faucon" multirole fighter jet. Speeds are in blocks per tick (b/t): 1 b/t = 20 m/s = 72 km/h.
@@ -67,6 +70,7 @@ public class FauconEntity extends AirplaneEntity {
     public double visualSpeed;                          // b/t, from position delta: valid for remote jets too
     private boolean gearDownTarget = true;
     private boolean wasAfterburner;
+    private float bankYaw = Float.NaN;                  // yaw at the previous setZRot call
 
     public FauconEntity(EntityType<? extends AircraftEntity> type, Level level) {
         super(type, level, true);
@@ -118,6 +122,15 @@ public class FauconEntity extends AirplaneEntity {
         return super.getFuelConsumption() * (isAfterburnerActive() ? AFTERBURNER_FUEL_FACTOR : 1.0f);
     }
 
+    @Override
+    public void fireWeapon(int slot, int index, Vector3f direction) {
+        // IA's FireMessage trusts the client: ignore slots and indices that do not exist
+        List<Weapon> list = getWeapons().get(slot);
+        if (list != null && index >= 0 && index < list.size()) {
+            super.fireWeapon(slot, index, direction);
+        }
+    }
+
     // --- Flight model ------------------------------------------------------------------------
 
     @Override
@@ -162,12 +175,14 @@ public class FauconEntity extends AirplaneEntity {
     /** Called by AircraftEntity.tick with the input-based roll: bank from the real yaw rate instead, so remote clients see it too. */
     @Override
     public void setZRot(float rot) {
+        // Own yaw sample: Level.tickNonPassenger has just set yRotO = yRot, so yRotO gives no rate here.
+        // This is the yaw change since the previous tick's call, the same on every side.
+        float yawRate = Float.isNaN(bankYaw) ? 0.0f : Mth.wrapDegrees(getYRot() - bankYaw);
+        bankYaw = getYRot();
         if (onGround()) {
             super.setZRot(rot);  // wings level out on the runway
             return;
         }
-        // yRotO is not reset yet here: this is the previous tick's yaw change, the same on every side
-        float yawRate = Mth.wrapDegrees(getYRot() - yRotO);
         float yawSpeed = Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED));
         float target = Mth.clamp(yawRate / yawSpeed, -1.2f, 1.2f) * getProperties().get(VehicleStat.ROLL_FACTOR) * (1.0f - inWaterLevel);
         super.setZRot(Mth.lerp(BANK_SMOOTHING, roll, target));
@@ -213,12 +228,12 @@ public class FauconEntity extends AirplaneEntity {
         boolean client = level().isClientSide;
         if (client) {
             adaptPlayerRotation = !isLocalArcade();  // arcade: the camera does not turn or roll with the jet
-            tickVisuals();
         }
 
         super.tick();
 
         if (client) {
+            tickVisuals();
             boolean afterburner = isAfterburnerActive();
             if (afterburner && !wasAfterburner) {
                 level().playLocalSound(getX(), getY() + NOZZLE_Y, getZ(), SkySounds.JET_AFTERBURNER.get(), getSoundSource(),
@@ -231,7 +246,10 @@ public class FauconEntity extends AirplaneEntity {
         }
     }
 
-    /** Runs before super.tick(): yRotO/xRotO/prevRoll/xo still hold last tick's values, so rates match on every client. */
+    /**
+     * Runs after super.tick(): xo/yo/zo, yRotO, xRotO and prevRoll hold the start-of-tick values (setOldPosAndRot runs
+     * just before tick) and position/rotation/roll the new ones, so the deltas are this tick's motion on every client.
+     */
     private void tickVisuals() {
         double moved = Math.sqrt(distanceToSqr(xo, yo, zo));
         visualSpeed += (moved - visualSpeed) * 0.5;

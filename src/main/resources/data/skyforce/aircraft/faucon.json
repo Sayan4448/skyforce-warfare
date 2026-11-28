@@ -24,8 +24,9 @@
     {"type": "weapon", "x": 50, "y": 24},
     {"type": "weapon", "x": 72, "y": 24},
     {"type": "weapon", "x": 50, "y": 46},
-    {"type": "upgrade", "x": 72, "y": 46},
+    {"type": "weapon", "x": 72, "y": 46},
     {"type": "upgrade", "x": 50, "y": 68},
+    {"type": "upgrade", "x": 72, "y": 68},
     {"type": "booster", "x": 17, "y": 66},
     {"type": "boiler", "x": 17, "y": 40},
     {"type": "inventory", "x": 98, "y": 18, "cols": 3, "rows": 3}
@@ -45,6 +46,11 @@
       "FRONT": [{"x": 0.45, "y": 0.95, "z": 2.6}],
       "ROTATING": [{"x": 0.0, "y": 1.6, "z": -1.2}],
       "DROP": [{"x": 0.0, "y": 0.45, "z": -0.2}]
+    },
+    {
+      "FRONT": [{"x": 0.0, "y": 0.45, "z": 1.0}],
+      "ROTATING": [{"x": 0.0, "y": 1.6, "z": -1.8}],
+      "DROP": [{"x": 0.0, "y": 0.6, "z": -3.0}]
     }
   ],
   "passengerPositions": [

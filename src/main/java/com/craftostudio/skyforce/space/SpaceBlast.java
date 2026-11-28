@@ -385,7 +385,8 @@ public final class SpaceBlast {
             if (!mayAffect(owner, e)) continue;
             double d = distToBox(center, e.getBoundingBox());
             float f = (float) Math.max(0.1, 1.0 - d / reachRadius);
-            if (damage > 0.0f) hurt(level, kind, direct, e, owner, damage * f);
+            // damage refused (spared, immune, vetoed): no fire or knockback either
+            if (damage > 0.0f && !hurt(level, kind, direct, e, owner, damage * f)) continue;
             if (fireChance > 0.0f || kind == Kind.FIRE) e.setSecondsOnFire(3 + power);
             if (knockback > 0.0f) push(e, away(center, e).scale(knockback * f).add(0.0, 0.3 * knockback * f, 0.0));
         }
@@ -438,6 +439,7 @@ public final class SpaceBlast {
         if (!level.getBlockState(pos.above()).isAir()) return false;
         FallingBlockEntity block = FallingBlockEntity.fall(level, pos.immutable(), state);
         block.dropItem = false;
+        block.disableDrop(); // vanishes on landing: never re-placed outside the checked crater (protected land)
         Vec3 out = Vec3.atCenterOf(pos).subtract(center).multiply(1.0, 0.0, 1.0);
         out = out.lengthSqr() < 1.0e-4 ? new Vec3(1.0, 0.0, 0.0) : out.normalize();
         double speed = 0.4 + level.random.nextDouble() * 0.6;

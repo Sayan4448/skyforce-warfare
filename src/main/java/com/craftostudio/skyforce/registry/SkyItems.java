@@ -135,6 +135,9 @@ public final class SkyItems {
     public static final RegistryObject<Item> MIRV_REMOTE = reg("mirv_remote", () -> new MirvRemoteItem(spaceRemote()));
     // V7: aliens module (aliens.AlienInvasionRemoteItem)
     public static final RegistryObject<Item> ALIEN_INVASION_REMOTE = reg("alien_invasion_remote", () -> new AlienInvasionRemoteItem(spaceRemote()));
+    // V8: missile launcher block (launcher.*)
+    public static final RegistryObject<Item> MISSILE_LAUNCHER = reg("missile_launcher",
+            () -> new net.minecraft.world.item.BlockItem(SkyBlocks.MISSILE_LAUNCHER.get(), new Item.Properties()));
 
     private static Item.Properties vehicle() { return new Item.Properties().stacksTo(1); }
     private static Item.Properties spaceRemote() { return new Item.Properties().durability(8).rarity(Rarity.EPIC); }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "skyforce:block/missile_launcher_side",
+    "top": "skyforce:block/missile_launcher_top",
+    "bottom": "skyforce:block/missile_launcher_bottom"
+  }
+}

@@ -1,0 +1,27 @@
+{
+ "materials": [
+  {
+   "item": {
+    "tag": "forge:ingots/iron"
+   },
+   "count": 40
+  },
+  {
+   "item": {
+    "tag": "forge:gems/diamond"
+   },
+   "count": 2
+  },
+  {
+   "item": {
+    "tag": "forge:glass"
+   },
+   "count": 4
+  }
+ ],
+ "result": {
+  "type": "gun",
+  "id": "skyforce_arsenal:sfs"
+ },
+ "type": "tacz:gun_smith_table_crafting"
+}

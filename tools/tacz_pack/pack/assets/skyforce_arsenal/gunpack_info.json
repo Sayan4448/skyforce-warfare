@@ -1,0 +1,11 @@
+{
+ "version": "1.0.0",
+ "name": "pack.skyforce_arsenal.name",
+ "desc": "pack.skyforce_arsenal.desc",
+ "license": "All Rights Reserved",
+ "authors": [
+  "Sayan"
+ ],
+ "date": "2026-11-29",
+ "logo": "skyforce_arsenal:textures/pack.png"
+}

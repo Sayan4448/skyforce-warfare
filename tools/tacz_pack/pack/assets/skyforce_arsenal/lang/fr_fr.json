@@ -1,0 +1,19 @@
+{
+ "pack.skyforce_arsenal.name": "Arsenal SkyForce",
+ "pack.skyforce_arsenal.desc": "Armes cubiques pour SkyForce Warfare.",
+ "skyforce_arsenal.gun.sf7.name": "Fusil d'assaut SF-7",
+ "skyforce_arsenal.gun.sf7.desc": "Fusil reglementaire SkyForce. Fiable, tir automatique.",
+ "skyforce_arsenal.gun.sfm2.name": "Mitrailleuse lourde SF-M2",
+ "skyforce_arsenal.gun.sfm2.desc": "Alimentation par bande. Lourde, lente a viser, devastatrice.",
+ "skyforce_arsenal.gun.sfs.name": "Fusil de precision SF-S",
+ "skyforce_arsenal.gun.sfs.desc": "Fusil a verrou longue portee avec lunette integree.",
+ "skyforce_arsenal.gun.sf12.name": "Fusil a pompe de combat SF-12",
+ "skyforce_arsenal.gun.sf12.desc": "Fusil a pompe automatique a chargeur, combat rapproche.",
+ "skyforce_arsenal.gun.sfrpg.name": "Lance-roquettes SF-RPG",
+ "skyforce_arsenal.gun.sfrpg.desc": "Lance-roquettes a l'epaule. Les roquettes explosent a l'impact.",
+ "skyforce_arsenal.ammo.sf_rifle_round.name": "Munition de fusil SF",
+ "skyforce_arsenal.ammo.sf_heavy_round.name": "Munition lourde SF",
+ "skyforce_arsenal.ammo.sf_marksman_round.name": "Munition de precision SF",
+ "skyforce_arsenal.ammo.sf_shell.name": "Cartouche de chevrotine SF",
+ "skyforce_arsenal.ammo.sf_rocket.name": "Roquette SF"
+}

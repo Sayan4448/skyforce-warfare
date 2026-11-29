@@ -493,5 +493,20 @@
   "message.skyforce.launcher.cooldown": "Reloading: %s s",
   "message.skyforce.launcher.no_ammo": "No ammo for %s in the launcher",
   "message.skyforce.launcher.blocked": "The launcher is blocked: clear the block above it",
-  "message.skyforce.launcher.lost": "Launch lost: the target area is no longer loaded"
+  "message.skyforce.launcher.lost": "Launch lost: the target area is no longer loaded",
+  "block.skyforce.missile_launcher.description": "Place it, then right click: pick your missile, type the target X/Z or click the mini-map, then Fire. Uses the missiles loaded in the launcher.",
+  "container.skyforce.missile_launcher": "Missile Launcher",
+  "gui.skyforce.missile_launcher.missile": "Missile: %s",
+  "gui.skyforce.missile_launcher.next": "Next missile",
+  "gui.skyforce.missile_launcher.x": "Target X",
+  "gui.skyforce.missile_launcher.z": "Target Z",
+  "gui.skyforce.missile_launcher.map_hint": "Click the map to aim",
+  "gui.skyforce.missile_launcher.fire": "Fire",
+  "gui.skyforce.missile_launcher.distance": "Distance: %s blocks",
+  "message.skyforce.missile_launcher.fired": "Missile launched at %s, %s",
+  "message.skyforce.missile_launcher.no_missile": "No missile of this type in the launcher",
+  "message.skyforce.missile_launcher.out_of_range": "Target out of range (%s blocks max)",
+  "message.skyforce.missile_launcher.cooldown": "Launcher reloading: %s s",
+  "tooltip.skyforce.missile_launcher.use": "Right click the block: pick the missile and the target (coordinates or mini-map)",
+  "tooltip.skyforce.strike_remote.count": "Left click: number of missiles (1 to 12)"
 }

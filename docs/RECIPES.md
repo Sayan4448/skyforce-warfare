@@ -594,6 +594,19 @@ M M M
 - **R** = Module radar (SkyForce)
 - **M** = Missile (SkyForce)
 
+### Lance-missiles (V8, bloc)
+
+```
+I R I
+T M T
+I R I
+```
+
+- **I** = Bloc de fer
+- **R** = Bloc de redstone
+- **T** = Ordinateur de visée (SkyForce)
+- **M** = Missile (SkyForce)
+
 ### Télécommande de frappe aérienne (V4)
 
 ```

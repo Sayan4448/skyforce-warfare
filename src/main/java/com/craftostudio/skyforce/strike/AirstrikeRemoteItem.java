@@ -37,8 +37,9 @@ import java.util.List;
 
 /**
  * Airstrike remote: right click on a block (up to {@link #RANGE} blocks, less when the server simulation distance is
- * shorter) sends a bomber ({@link StrikePlaneEntity}) that drops the selected bomb on it; the caller owns the bomb
- * (protections, PvP). Costs one bomb of that type from the inventory (free in creative), 1 durability, and a
+ * shorter) sends a heavy bomber ({@link StrikePlaneEntity}) that carpet-bombs a line across it with the selected bomb;
+ * the caller owns the bombs (protections, PvP). Its load is every bomb of that type in the inventory, up to
+ * {@link StrikePlaneEntity#capacity} (a full load, free, in creative), all consumed; 1 durability, and a
  * {@link #COOLDOWN}-tick recharge kept in the player's persisted data (survives relog and death; the item cooldown is only
  * its client mirror). Sneak + right click or sneak + mouse wheel: next bomb type among those in the inventory
  * (all 12 in creative), stored on the stack ({@link #BOMB_TAG}).
@@ -130,17 +131,19 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
         return player.getAbilities().instabuild ? "∞" : count(player, type);
     }
 
-    /** Removes one bomb of {@code type} (offhand and hotbar first, as vanilla ammo search goes); false if none. */
-    private static boolean consume(Player player, BombType type) {
+    /** Removes {@code n} bombs of {@code type} (inventory slot order); returns how many it found. */
+    private static int consume(Player player, BombType type, int n) {
         Inventory inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
+        int taken = 0;
+        for (int i = 0; i < inv.getContainerSize() && taken < n; i++) {
             ItemStack s = inv.getItem(i);
             if (s.getItem() instanceof BombItem bomb && bomb.getBombType() == type && !s.isEmpty()) {
-                s.shrink(1);
-                return true;
+                int k = Math.min(n - taken, s.getCount());
+                s.shrink(k);
+                taken += k;
             }
         }
-        return false;
+        return taken;
     }
 
     // ---- use -----------------------------------------------------------------------------------
@@ -181,14 +184,16 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
             return InteractionResultHolder.fail(stack);
         }
         Vec3 target = hit.getLocation();
-        StrikePlaneEntity plane = StrikePlaneEntity.launch(serverLevel, server, target, type);
+        boolean creative = player.getAbilities().instabuild;
+        int cap = StrikePlaneEntity.capacity(type);
+        int load = creative ? cap : Math.min(cap, count(player, type));
+        StrikePlaneEntity plane = StrikePlaneEntity.launch(serverLevel, server, target, type, load);
         if (plane == null) {
             player.displayClientMessage(Component.translatableWithFallback("message.skyforce.airstrike.no_airspace",
                     "No room for the bomber's run (load more of the area around the target)").withStyle(ChatFormatting.GRAY), true);
             return InteractionResultHolder.fail(stack);
         }
-        boolean creative = player.getAbilities().instabuild;
-        if (!creative) consume(player, type);
+        if (!creative) consume(player, type, plane.load()); // count() just saw them: all found
         setSelected(stack, type);
         startRecharge(server);
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand)); // no-op in creative
@@ -196,23 +201,28 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
 
         // A caller inside the blast zone gets no cinematic (it would hold him still and hide the DANGER warning until
         // the bomb lands on him), only the warning, so he can run (V4 contract section 3).
-        boolean inDanger = inDangerZone(player.position(), target, type);
+        Vec3 dir = plane.getDeltaMovement().multiply(1, 0, 1).normalize();
+        boolean inDanger = inDangerZone(player.position(), target, type, dir, plane.halfLine());
         if (!inDanger) AirstrikeCinematicMessage.start(server, plane, target);
         if (inDanger) {
             player.displayClientMessage(Component.translatableWithFallback("message.skyforce.airstrike.danger",
                     "DANGER: you are in the blast zone!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
         } else {
-            player.displayClientMessage(Component.translatableWithFallback("message.skyforce.airstrike.inbound",
-                    "Air support inbound: %s, impact in %s s", bombName(type), Math.max(1, Math.round(plane.etaTicks() / 20f)))
+            player.displayClientMessage(Component.translatableWithFallback("message.skyforce.airstrike.inbound_carpet",
+                    "Air support inbound: %s x%s, impact in %s s", bombName(type), plane.load(), Math.max(1, Math.round(plane.etaTicks() / 20f)))
                     .withStyle(ChatFormatting.GOLD), true);
         }
         return InteractionResultHolder.consume(stack);
     }
 
-    /** Whether {@code pos} is within the rough blast zone of a {@code type} bomb on {@code target} (warning, no cinematic). */
-    public static boolean inDangerZone(Vec3 pos, Vec3 target, BombType type) {
+    /**
+     * Whether {@code pos} is within the rough blast zone of a carpet of {@code type} bombs along {@code dir} (unit,
+     * horizontal), {@code half} blocks each side of {@code target} (warning, no cinematic).
+     */
+    public static boolean inDangerZone(Vec3 pos, Vec3 target, BombType type, Vec3 dir, double half) {
         double danger = dangerRadius(type);
-        return pos.distanceToSqr(target) < danger * danger;
+        double t = Math.max(-half, Math.min(half, pos.subtract(target).dot(dir)));
+        return pos.distanceToSqr(target.add(dir.scale(t))) < danger * danger;
     }
 
     /** Rough blast radius per bomb, for the "you are in the blast zone" warning and the cinematic skip. */
@@ -297,15 +307,15 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         BombType sel = selected(stack);
-        tooltip.add(Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.use",
-                "Right click on a block (up to %s blocks): a bomber drops the selected bomb on it", (int) RANGE)
+        tooltip.add(Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.use_carpet",
+                "Right click on a block (up to %s blocks): a heavy bomber carpet-bombs it with the selected bomb", (int) RANGE)
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.bomb", "Selected bomb: %s",
                 sel == null ? Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.bomb_auto", "first one in your inventory")
                         : bombName(sel)).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.select",
                 "Sneak + mouse wheel or sneak + right click: next bomb type").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.cost",
-                "Uses one bomb of that type. Recharge: %s s", COOLDOWN / 20).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatableWithFallback("tooltip.skyforce.airstrike_remote.cost_carpet",
+                "Uses all your bombs of that type (a full load at most). Recharge: %s s", COOLDOWN / 20).withStyle(ChatFormatting.GRAY));
     }
 }

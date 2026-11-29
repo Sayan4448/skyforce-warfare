@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.launcher;
 
+import com.craftostudio.skyforce.weapon.PersistedRecharge;
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.bombs.BombType;
 import com.craftostudio.skyforce.bombs.HeavyBombEntity;
@@ -42,6 +43,9 @@ import java.util.UUID;
 public final class LauncherFire {
     public static final double MAX_RANGE = 2000.0, MIN_RANGE = 16.0, USE_RANGE = 8.0;
     public static final int COOLDOWN = 100;   // ticks between two launches of one block
+    /** Per player, persisted: cruise/MIRV like their remotes, the rest like the block (security review). */
+    public static final int PLAYER_COOLDOWN = 600;
+    private static final java.util.Map<UUID, Long> LAST_REQUEST = new java.util.HashMap<>(); // server thread only
     private static final int HOP = 40;        // ascent ticks before the cruise missile / bomb comes down on the target
     private static final double CRUISE_DROP = 90.0, BOMB_DROP = 60.0;
 
@@ -71,24 +75,34 @@ public final class LauncherFire {
             refuse(p, "too_close", "Target too close to the launcher (min %s blocks)", (int) MIN_RANGE);
             return;
         }
-        // Impact only where entities tick (loaded and simulated): no frozen ordnance going off later.
-        if (!level.isPositionEntityTicking(BlockPos.containing(x, pad.y, z))) {
-            refuse(p, "unloaded", "Target area not loaded: no impact possible there");
-            return;
-        }
         long now = level.getGameTime();
+        Long last = LAST_REQUEST.put(p.getUUID(), now); // every request, refused ones too
+        if (last != null && now >= last && now - last < 4) return;
         long wait = be.lastFire + COOLDOWN - now;
         if (wait > 0) {
             refuse(p, "cooldown", "Reloading: %s s", (wait + 19) / 20);
             return;
         }
-        int ammo = menu.ammo(type);
+        int left = PersistedRecharge.LAUNCHER.left(p);
+        boolean heavy = type == LauncherOrdnance.CRUISE || type == LauncherOrdnance.MIRV;
+        if (heavy && left > 0) {
+            refuse(p, "cooldown", "Reloading: %s s", (left + 19) / 20);
+            return;
+        }
+        // ammo counted and consumed on the block's own container (never a stale menu copy)
+        if (menu.items != be.items) return;
+        int ammo = count(be.items, type);
         if (ammo <= 0) {
             refuse(p, "no_ammo", "No ammo for %s in the launcher", LauncherOrdnance.name(type));
             return;
         }
         if (!level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) {
             refuse(p, "blocked", "The launcher is blocked: clear the block above it");
+            return;
+        }
+        // Impact only where entities tick; refused with the same generic text as range (no loaded-chunk oracle).
+        if (!level.isPositionEntityTicking(BlockPos.containing(x, pad.y, z))) {
+            refuse(p, "range", "Target out of range (max %s blocks)", (int) MAX_RANGE);
             return;
         }
         Vec3 target = new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)), z);
@@ -109,6 +123,7 @@ public final class LauncherFire {
             level.playSound(null, pad.x, pad.y, pad.z, SkySounds.CRUISE_BOOST.get(), SoundSource.BLOCKS, 6.0f, 0.9f);
         }
         take(be.items, type, used);
+        if (heavy) PersistedRecharge.LAUNCHER.start(p);
         be.lastFire = now;
         be.setChanged();
         level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, pad.x, pad.y + 0.5, pad.z, 40, 0.3, 1.5, 0.3, 0.04);
@@ -167,6 +182,12 @@ public final class LauncherFire {
             if (LauncherOrdnance.isAmmo(type, s)) return s.copy();
         }
         return ItemStack.EMPTY;
+    }
+
+    private static int count(Container c, int type) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (LauncherOrdnance.isAmmo(type, c.getItem(i))) n += c.getItem(i).getCount();
+        return n;
     }
 
     private static void take(Container c, int type, int n) {

@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.jet.client;
 
+import com.craftostudio.skyforce.audio.CockpitMuffle;
 import com.craftostudio.skyforce.jet.JetEntity;
 import com.craftostudio.skyforce.jet.JetType;
 import com.craftostudio.skyforce.registry.SkySounds;
@@ -101,7 +102,7 @@ public class JetEngineSound extends AbstractTickableSoundInstance {
         x = jet.getX();
         y = jet.getY() + type.nozzleY();
         z = jet.getZ();
-        volume =Mth.clamp(power * (afterburner ? 1.0f : 0.7f) * type.soundVolume, 0.0f, 1.0f);
+        volume = Mth.clamp(power * (afterburner ? 1.0f : 0.7f) * type.soundVolume, 0.0f, 1.0f) * CockpitMuffle.factor(jet);
         pitch = Mth.clamp((0.6f + 0.45f * power + 0.06f * speed + (afterburner ? 0.12f : 0.0f)) * type.soundPitch, 0.5f, 2.0f);
     }
 }

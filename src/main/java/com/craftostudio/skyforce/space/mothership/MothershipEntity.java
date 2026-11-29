@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Gigantic alien mothership (68-100 blocks wide): emerges from a black-hole portal high in the sky, glides above the
+ * Gigantic alien mothership (54-80 blocks wide, V7): comes out of a wormhole right in front of the target, glides above the
  * target, opens its core, charges, fires a massive green beam (continuous burn on the beam column, then a giant
  * {@link SpaceBlast}), then rises back into the portal, which closes. Script in {@link MothershipTimeline}.
  * <p>Purely a spectacle entity: invulnerable, no collisions. Its position follows the script every tick; clients draw the
@@ -44,6 +44,8 @@ public class MothershipEntity extends SpaceEntity {
     private int hoverHeight = 60;
     private float blastRadius = 20.0f;
     private boolean blasted, beamDisarmed;
+    /** {@link MothershipTimeline#MODE_PRECISE} or {@link MothershipTimeline#MODE_WIDE} (V7, from the remote). */
+    private int mode = MothershipTimeline.MODE_PRECISE;
     /**
      * Set up by its remote ({@link #init}) or from saved data. False for a {@code /summon} or a spawn egg (no target nor
      * portal in the data): it then sets itself up on its first tick ({@link #selfSetup}).
@@ -57,8 +59,9 @@ public class MothershipEntity extends SpaceEntity {
     }
 
     /** Portal centre, hover height and the remote's blast radius; call before {@code addFreshEntity}. */
-    public MothershipEntity init(Vec3 portal, int hoverHeight, float blastRadius) {
+    public MothershipEntity init(Vec3 portal, int hoverHeight, float blastRadius, int mode) {
         this.initialized = true;
+        this.mode = mode == MothershipTimeline.MODE_WIDE ? MothershipTimeline.MODE_WIDE : MothershipTimeline.MODE_PRECISE;
         this.portal = portal;
         this.hoverHeight = Mth.clamp(hoverHeight, 16, 160);
         this.blastRadius = Mth.clamp(blastRadius, SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
@@ -119,16 +122,21 @@ public class MothershipEntity extends SpaceEntity {
             if (t == MothershipTimeline.CHARGE_END) armBeam(level);
             if (t >= MothershipTimeline.BEAM_LAND && (t - MothershipTimeline.BEAM_LAND) % PULSE_TICKS == 0) burn(level, ship, width);
             if (t >= MothershipTimeline.BEAM_LAND) {
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.x, target.y + 0.5, target.z, 6, 2.0, 0.4, 2.0, 0.05);
+                Vec3 hit = beamPoint(t);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, hit.x, hit.y + 0.5, hit.z, 6, 2.0, 0.4, 2.0, 0.05);
             }
         }
         if (t >= MothershipTimeline.BLAST_AT && !blasted) {
             blasted = true;
             ServerPlayer owner = beamDisarmed ? null : getOwner(level);
-            SpaceBlast.start(level, target, owner, this, getPower(), SpaceBlast.spec(MothershipRemoteItem.RADIUS_AT_MAX_POWER)
+            boolean wide = mode == MothershipTimeline.MODE_WIDE;
+            // precise: a smaller, deep and deadlier crater; wide: the full radius, wide and shallow, weaker
+            SpaceBlast.start(level, target, owner, this, getPower(),
+                    SpaceBlast.spec(MothershipRemoteItem.RADIUS_AT_MAX_POWER * (wide ? 1.0f : 0.75f))
                     .style(SpaceBlast.STYLE_ALIEN)
                     .sound(SkySounds.BIG_EXPLOSION.get(), 12.0f, 0.65f, 3.0f)
-                    .damage(80.0f)
+                    .damage(wide ? 60.0f : 100.0f)
+                    .squash(wide ? 1.8f : 1.0f)
                     .reach(MothershipRemoteItem.REACH)
                     .knockback(2.0f)
                     .fire(0.06f)
@@ -137,18 +145,27 @@ public class MothershipEntity extends SpaceEntity {
         if (t >= MothershipTimeline.END) discard();
     }
 
+    /** Where the beam hits now (the target, or the sweeping point in wide mode). */
+    private Vec3 beamPoint(float t) {
+        return MothershipTimeline.beamPoint(portal, target, mode, MothershipTimeline.sweep(blastRadius), t);
+    }
+
+    private float beamRadius() {
+        return SkyConfig.scaled(MothershipTimeline.beamRadius(getPower(), mode));
+    }
+
+    /**
+     * One-shot sounds only. The hum is a client loop that follows the ship and stops when it has left (V7 fix: the
+     * server hum, replayed every 3 s, kept ringing after the ship was gone).
+     */
     private void sounds(ServerLevel level, int t, Vec3 ship) {
         if (t == 0) sound(level, portal, SkySounds.PORTAL_OPEN.get(), 10.0f, 1.0f, 2.5f);
-        if (t >= MothershipTimeline.OPEN_END && t < MothershipTimeline.ENTER_END && (t - MothershipTimeline.OPEN_END) % 60 == 0) {
-            sound(level, ship, SkySounds.MOTHERSHIP_HUM.get(), 8.0f, 0.8f, 2.0f);
-        }
         if (t == MothershipTimeline.GLIDE_END) sound(level, ship, SoundEvents.BEACON_ACTIVATE, 8.0f, 0.5f, 0.0f);
         if (t == MothershipTimeline.CORE_END) sound(level, ship, SkySounds.ORBITAL_CHARGE.get(), 8.0f, 0.8f, 0.0f);
         if (t == MothershipTimeline.CHARGE_END) {
             sound(level, ship, SkySounds.MOTHERSHIP_BEAM.get(), 12.0f, 1.0f, 3.0f);
             sound(level, target, SkySounds.MOTHERSHIP_BEAM.get(), 6.0f, 0.8f, 0.0f);
         }
-        if (t == MothershipTimeline.RETURN_END) sound(level, ship, SkySounds.MOTHERSHIP_HUM.get(), 8.0f, 1.1f, 1.5f);
         if (t == MothershipTimeline.ENTER_END) sound(level, portal, SkySounds.PORTAL_OPEN.get(), 10.0f, 0.7f, 2.5f);
     }
 
@@ -159,7 +176,8 @@ public class MothershipEntity extends SpaceEntity {
             beamDisarmed = true;
             return;
         }
-        beam = SpaceBlast.veto(level, this, target, SkyConfig.scaled(MothershipTimeline.beamRadius(getPower())), false, true);
+        float sweep = mode == MothershipTimeline.MODE_WIDE ? MothershipTimeline.sweep(blastRadius) : 0.0f;
+        beam = SpaceBlast.veto(level, this, target, beamRadius() + sweep, false, true);
         if (beam == null) beamDisarmed = true;
     }
 
@@ -170,14 +188,16 @@ public class MothershipEntity extends SpaceEntity {
         if (owner == null) return;
         if (beam == null) armBeam(level); // reloaded mid-beam
         if (beam == null) return;
-        float r = SkyConfig.scaled(MothershipTimeline.beamRadius(getPower()));
-        double top = ship.y - width * 0.12, bottom = target.y - 2.0;
+        float r = beamRadius();
+        Vec3 hit = beamPoint(age - 1);
+        double top = ship.y - width * 0.12, bottom = hit.y - 2.0;
         if (top <= bottom) return;
         double half = (top - bottom) / 2.0;
-        Vec3 mid = new Vec3(target.x, bottom + half, target.z);
-        float amount = SpaceBlast.damage(BEAM_DAMAGE, getPower());
+        Vec3 mid = new Vec3(hit.x, bottom + half, hit.z);
+        // precise burns hard on a thin column; the wide sweep burns less but over a whole strip
+        float amount = SpaceBlast.damage(BEAM_DAMAGE, getPower()) * (mode == MothershipTimeline.MODE_WIDE ? 0.6f : 1.5f);
         for (Entity e : SpaceBlast.targets(level, beam, mid, half + r, e -> {
-            double dx = e.getX() - target.x, dz = e.getZ() - target.z;
+            double dx = e.getX() - hit.x, dz = e.getZ() - hit.z;
             double reach = r + e.getBbWidth() * 0.5;
             return dx * dx + dz * dz <= reach * reach && e.getY() <= top && e.getBoundingBox().maxY >= bottom;
         })) {
@@ -194,7 +214,8 @@ public class MothershipEntity extends SpaceEntity {
      */
     private void visual(ServerLevel level, int t, boolean first) {
         SpaceVisualMessage.broadcast(level, SpaceVisualMessage.DEFAULT_RANGE + MothershipTimeline.width(getPower()),
-                SpaceVisualMessage.MOTHERSHIP, getId(), portal, blastRadius, getPower(), t, 0, target.subtract(portal), hoverHeight,
+                SpaceVisualMessage.MOTHERSHIP, getId(), portal, blastRadius, getPower(), t,
+                mode == MothershipTimeline.MODE_WIDE ? SpaceVisualMessage.FLAG_A : 0, target.subtract(portal), hoverHeight,
                 first ? ownerId : null, SpaceVisualMessage.FLAG_USER | (cinematic ? SpaceVisualMessage.FLAG_CINEMATIC : 0));
     }
 
@@ -232,6 +253,7 @@ public class MothershipEntity extends SpaceEntity {
                 SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
         blasted = tag.getBoolean("Blasted");
         beamDisarmed = tag.getBoolean("BeamDisarmed");
+        mode = tag.getInt("Mode") == MothershipTimeline.MODE_WIDE ? MothershipTimeline.MODE_WIDE : MothershipTimeline.MODE_PRECISE;
         // saved ones carry "Init" (false = summoned but never ticked yet); summon data giving a target counts as set up
         initialized = tag.contains("Init") ? tag.getBoolean("Init") : tag.contains("TargetX");
     }
@@ -246,6 +268,7 @@ public class MothershipEntity extends SpaceEntity {
         tag.putFloat("BlastRadius", blastRadius);
         tag.putBoolean("Blasted", blasted);
         tag.putBoolean("BeamDisarmed", beamDisarmed);
+        tag.putInt("Mode", mode);
         tag.putBoolean("Init", initialized);
     }
 }

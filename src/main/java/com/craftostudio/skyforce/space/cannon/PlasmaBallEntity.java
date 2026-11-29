@@ -5,7 +5,9 @@ import com.craftostudio.skyforce.space.SpaceBlast;
 import com.craftostudio.skyforce.space.SpaceEntity;
 import com.craftostudio.skyforce.space.SpaceRemoteItem;
 import com.craftostudio.skyforce.space.SpaceVisualMessage;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -42,6 +44,8 @@ public class PlasmaBallEntity extends SpaceEntity {
     public static final float REACH = 1.4f;
     /** Ease-in exponent of the fall (speed grows from 0 to 1.7 x the mean speed). */
     private static final float EASE = 1.7f;
+    /** V7: sometimes the station overcharges the shot: this chance of a bigger impact, crater radius x {@link #BIG_SCALE}. */
+    public static final float BIG_CHANCE = 0.2f, BIG_SCALE = 1.6f;
 
     @Nullable private Vec3 start;
     private boolean impacted;
@@ -80,7 +84,12 @@ public class PlasmaBallEntity extends SpaceEntity {
     }
 
     static SpaceBlast.Spec spec() {
-        return SpaceBlast.spec(JupiterCannonRemoteItem.RADIUS_AT_MAX_POWER)
+        return spec(1.0f);
+    }
+
+    /** The blast, its radius scaled by {@code scale} (still capped by SpaceBlast.MAX_RADIUS). */
+    static SpaceBlast.Spec spec(float scale) {
+        return SpaceBlast.spec(JupiterCannonRemoteItem.RADIUS_AT_MAX_POWER * scale)
                 .damage(70.0f).reach(REACH).knockback(1.8f).squash(1.15f).fire(0.04f)
                 .style(SpaceBlast.STYLE_PLASMA)
                 .sound(SkySounds.PLASMA_IMPACT.get(), 12.0f, 1.0f, 3.0f);
@@ -116,16 +125,26 @@ public class PlasmaBallEntity extends SpaceEntity {
         impacted = true;
         ServerPlayer owner = getOwner(level); // offline = cosmetic only (SpaceBlast fails closed)
         int power = getPower();
-        visual(level, at, FLAG_IMPACT, false);
-        SpaceBlast.start(level, at, owner, this, power, spec());
+        boolean big = level.random.nextFloat() < BIG_CHANCE;
+        float scale = big ? BIG_SCALE : 1.0f;
+        if (big && owner != null) {
+            owner.displayClientMessage(Component.translatableWithFallback("message.skyforce.jupiter_cannon.overcharged",
+                    "Overcharged shot: impact x%s!", BIG_SCALE).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
+        }
+        visual(level, at, FLAG_IMPACT, false, Math.min(SpaceBlast.MAX_RADIUS, blastRadius(power) * scale));
+        SpaceBlast.start(level, at, owner, this, power, spec(scale));
         discard();
     }
 
     private void visual(ServerLevel level, Vec3 pos, int flags, boolean first) {
+        visual(level, pos, flags, first, blastRadius(getPower()));
+    }
+
+    private void visual(ServerLevel level, Vec3 pos, int flags, boolean first, float radius) {
         Vec3 s = start != null ? start : target.add(0.0, ALTITUDE, 0.0);
         int power = getPower();
         SpaceVisualMessage.broadcast(level, SpaceVisualMessage.DEFAULT_RANGE, SpaceVisualMessage.PLASMA_BALL, getId(), pos,
-                blastRadius(power), power, age, flags, s.subtract(target), 0, first ? ownerId : null,
+                radius, power, age, flags, s.subtract(target), 0, first ? ownerId : null,
                 SpaceVisualMessage.FLAG_USER | (cinematic ? SpaceVisualMessage.FLAG_CINEMATIC : 0));
     }
 

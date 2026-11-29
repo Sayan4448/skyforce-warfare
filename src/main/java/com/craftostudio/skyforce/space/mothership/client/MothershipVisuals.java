@@ -4,6 +4,8 @@ import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.bombs.client.BombRenderTypes;
 import com.craftostudio.skyforce.config.SkyClientConfig;
 import com.craftostudio.skyforce.config.SkyConfig;
+import com.craftostudio.skyforce.registry.SkySounds;
+import com.craftostudio.skyforce.space.cannon.client.FollowSound;
 import com.craftostudio.skyforce.space.SpaceBlast;
 import com.craftostudio.skyforce.space.SpaceVisualMessage;
 import com.craftostudio.skyforce.space.blackhole.client.FxClock;
@@ -25,6 +27,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -72,11 +75,11 @@ public final class MothershipVisuals {
     public static final class Ship {
         public final int key;
         public Vec3 portal = Vec3.ZERO, target = Vec3.ZERO;
-        public int hover = 60, power = 3;
+        public int hover = 60, power = 3, mode = MothershipTimeline.MODE_PRECISE;
         public float radius;
         public final FxClock clock = new FxClock(MothershipEntity.SYNC_TICKS);
         final float[] rnd = new float[64];
-        boolean cinematicTried;
+        boolean cinematicTried, humStarted;
 
         Ship(int key) {
             this.key = key;
@@ -115,6 +118,11 @@ public final class MothershipVisuals {
         public boolean alive() {
             return SHIPS.get(key) == this;
         }
+
+        /** Where the beam hits at time {@code t} (sweeps across the target in wide mode). */
+        public Vec3 hit(float t) {
+            return MothershipTimeline.beamPoint(portal, target, mode, MothershipTimeline.sweep(radius), t);
+        }
     }
 
     private static final Map<Integer, Ship> SHIPS = new LinkedHashMap<>();
@@ -126,6 +134,7 @@ public final class MothershipVisuals {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || m.has(SpaceVisualMessage.FLAG_END)) {
             SHIPS.remove(m.key());
+            if (SHIPS.isEmpty()) silence(mc);
             return;
         }
         Ship s = SHIPS.get(m.key());
@@ -140,7 +149,16 @@ public final class MothershipVisuals {
         s.hover = Mth.clamp(m.data(), 16, 160);
         s.power = Mth.clamp(m.power(), 1, 5);
         s.radius = Mth.clamp(m.radius(), SpaceBlast.MIN_RADIUS, SpaceBlast.MAX_RADIUS);
+        s.mode = m.has(SpaceVisualMessage.FLAG_A) ? MothershipTimeline.MODE_WIDE : MothershipTimeline.MODE_PRECISE;
         s.clock.sync(m.age());
+        if (!s.humStarted && s.clock.age() < MothershipTimeline.ENTER_END) {
+            s.humStarted = true;
+            Ship ship = s;
+            // Looped hum on the ship; stops itself once the ship is back in the wormhole or its visual is gone (V7 fix).
+            mc.getSoundManager().play(new FollowSound(SkySounds.MOTHERSHIP_HUM.get(), SoundSource.HOSTILE, 1.0f, 0.8f, 40, 256,
+                    () -> ship.position(ship.clock.age()),
+                    () -> ship.alive() && ship.clock.age() < MothershipTimeline.ENTER_END).looped());
+        }
         if (!s.cinematicTried && m.has(SpaceVisualMessage.FLAG_USER)) {
             s.cinematicTried = true;
             if (m.has(SpaceVisualMessage.FLAG_CINEMATIC) && SkyClientConfig.cinematicSpace()) MothershipCinematic.start(s);
@@ -152,6 +170,7 @@ public final class MothershipVisuals {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level != lastLevel) {
+            if (!SHIPS.isEmpty()) silence(mc);
             SHIPS.clear();
             lastLevel = mc.level;
             return;
@@ -164,10 +183,20 @@ public final class MothershipVisuals {
             float t = s.clock.age();
             if (t > MothershipTimeline.END + 2 || s.clock.sinceSync() > DROP_AFTER) {
                 it.remove();
+                if (SHIPS.isEmpty()) silence(mc);
                 continue;
             }
             if (!s.clock.frozen()) particles(mc.level, s, t, cam);
         }
+    }
+
+    /**
+     * No mothership left: cut the long streamed one-shots still ringing (beam, hums of an older server), so nothing of
+     * the ship is heard once it has gone.
+     */
+    private static void silence(Minecraft mc) {
+        mc.getSoundManager().stop(SkySounds.MOTHERSHIP_HUM.get().getLocation(), SoundSource.HOSTILE);
+        mc.getSoundManager().stop(SkySounds.MOTHERSHIP_BEAM.get().getLocation(), SoundSource.HOSTILE);
     }
 
     private static void particles(ClientLevel level, Ship s, float t, Vec3 cam) {
@@ -191,19 +220,20 @@ public final class MothershipVisuals {
                         -Math.cos(a) * 0.05, -0.2 - random.nextDouble() * 0.3, -Math.sin(a) * 0.05);
             }
         }
-        if (MothershipTimeline.beamOn(t) && t >= MothershipTimeline.BEAM_LAND && s.target.distanceToSqr(cam) < range2) {
+        Vec3 hit = s.hit(t);
+        if (MothershipTimeline.beamOn(t) && t >= MothershipTimeline.BEAM_LAND && hit.distanceToSqr(cam) < range2) {
             float r = beamRadius(s);
             for (int i = 0; i < 6; i++) {
                 double a = random.nextDouble() * Math.PI * 2.0, d = random.nextDouble() * r * 1.5;
                 level.addParticle(random.nextBoolean() ? ParticleTypes.GLOW : ParticleTypes.SOUL_FIRE_FLAME,
-                        s.target.x + Math.cos(a) * d, s.target.y + 0.3, s.target.z + Math.sin(a) * d,
+                        hit.x + Math.cos(a) * d, hit.y + 0.3, hit.z + Math.sin(a) * d,
                         Math.cos(a) * 0.15, 0.2 + random.nextDouble() * 0.4, Math.sin(a) * 0.15);
             }
         }
     }
 
     static float beamRadius(Ship s) {
-        return SkyConfig.scaled(MothershipTimeline.beamRadius(s.power));
+        return SkyConfig.scaled(MothershipTimeline.beamRadius(s.power, s.mode));
     }
 
     // ---- rendering -----------------------------------------------------------------------------
@@ -299,7 +329,7 @@ public final class MothershipVisuals {
         // core glow (flat w*0.22, sprites up to w*0.2) and the rings (centres down to 15 below, radius up to 0.29w + 3)
         if (coreOn) farthest = Math.max(farthest, core.distanceTo(cam) + w * 0.36 + 18.0);
         // the beam's lower end: ground glow (flat r*6, sprite r*4.5), corners included
-        if (beamOn) farthest = Math.max(farthest, s.target.distanceTo(cam) + beamRadius(s) * 8.6 + 2.0);
+        if (beamOn) farthest = Math.max(farthest, s.target.distanceTo(cam) + beamRadius(s) * 8.6 + MothershipTimeline.sweep(s.radius) + 2.0);
         // portal planes (up to 1.125 R x 1.05 R, corners included) and rims
         if (portalOn) farthest = Math.max(farthest, s.portal.distanceTo(cam) + MothershipTimeline.portalRadius(w) * 1.6 + 1.0);
         return DRAW.pull(farthest);
@@ -386,7 +416,8 @@ public final class MothershipVisuals {
         float off = t >= MothershipTimeline.BEAM_END ? 1.0f - Mth.clamp((t - MothershipTimeline.BEAM_END) / 6.0f, 0.0f, 1.0f) : 1.0f;
         if (reach <= 0.0f || off <= 0.0f) return;
         float r = beamRadius(s);
-        Vec3 end = core.lerp(s.target, reach);
+        Vec3 hit = s.hit(t);
+        Vec3 end = core.lerp(hit, reach);
         float len = (float) core.distanceTo(end);
         boolean real = FxTextures.has(FxTextures.ALIEN_BEAM);
         RenderType ribbon = glow(real ? FxTextures.ALIEN_BEAM : FxTextures.BEAM);
@@ -406,8 +437,8 @@ public final class MothershipVisuals {
         if (reach >= 1.0f) {
             RenderType g = glow(FxTextures.BOMB_GLOW);
             float pulse = 1.0f + 0.15f * Mth.sin(t * 1.9f);
-            DRAW.sprite(g, s.target.add(0.0, 1.0, 0.0), r * 4.5f * pulse, 0.0f, 0.5f, 1.0f, 0.6f, 0.8f * off);
-            DRAW.flat(g, s.target.add(0.0, 0.4, 0.0), r * 6.0f, 0.0f, 0.35f, 1.0f, 0.45f, 0.6f * off);
+            DRAW.sprite(g, hit.add(0.0, 1.0, 0.0), r * 4.5f * pulse, 0.0f, 0.5f, 1.0f, 0.6f, 0.8f * off);
+            DRAW.flat(g, hit.add(0.0, 0.4, 0.0), r * 6.0f, 0.0f, 0.35f, 1.0f, 0.45f, 0.6f * off);
             DRAW.sprite(g, core, r * 3.0f * pulse, 0.0f, 0.8f, 1.0f, 0.85f, 0.8f * off);
         }
     }

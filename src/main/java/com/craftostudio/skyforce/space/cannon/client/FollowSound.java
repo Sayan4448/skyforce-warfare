@@ -64,6 +64,13 @@ public final class FollowSound extends AbstractTickableSoundInstance {
         return events;
     }
 
+    /** Loops the sound (a hum) until {@code alive} turns false. */
+    public FollowSound looped() {
+        this.looping = true;
+        this.delay = 0;
+        return this;
+    }
+
     private void move() {
         Vec3 p = position.get();
         if (p != null) {

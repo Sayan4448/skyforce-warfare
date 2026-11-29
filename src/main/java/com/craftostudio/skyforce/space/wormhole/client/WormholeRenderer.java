@@ -45,7 +45,7 @@ public class WormholeRenderer extends EntityRenderer<WormholeEntity> {
             quad(buffers.getBuffer(BombRenderTypes.smoke(FxTextures.BOMB_DISC)), m, r, 0.0f, 0.0f, 0.0f, 0.0f, 0.95f);
             quad(buffers.getBuffer(glow), m, r * 0.95f, t * 0.06f, 0.55f, 0.35f, 1.0f, 0.8f * open);
             quad(buffers.getBuffer(glow), m, r * 0.7f, -t * 0.11f, 0.3f, 0.9f, 0.6f, 0.6f * open);
-            quad(buffers.getBuffer(BombRenderTypes.glow(FxTextures.BOMB_RING)), m, r * 1.15f, t * 0.02f, 0.85f, 0.7f, 1.0f, 0.9f * open);
+            quad(buffers.getBuffer(BombRenderTypes.glow(FxTextures.LENSING_RING)), m, r * 1.15f, t * 0.02f, 0.85f, 0.7f, 1.0f, 0.9f * open);
             pose.popPose();
         }
         super.render(e, yaw, partialTick, pose, buffers, light);

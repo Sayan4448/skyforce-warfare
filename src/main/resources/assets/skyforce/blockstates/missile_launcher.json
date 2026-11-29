@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "skyforce:block/missile_launcher"
+    }
+  }
+}

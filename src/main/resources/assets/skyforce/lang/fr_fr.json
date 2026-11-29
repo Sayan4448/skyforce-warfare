@@ -476,5 +476,22 @@
   "hud.skyforce.cinema.airstrike.carpet": "SOUTE OUVERTE - %s x%s",
   "message.skyforce.jet.lock_broken": "Verrouillage missile rompu !",
   "message.skyforce.nuke.radiation": "Mal des rayons ! Quittez la zone.",
-  "message.skyforce.strike_remote.count": "Missiles : %s"
+  "message.skyforce.strike_remote.count": "Missiles : %s",
+  "block.skyforce.missile_launcher": "Lance-missiles",
+  "gui.skyforce.launcher.salvo": "Salve de missiles (x%s)",
+  "gui.skyforce.launcher.cruise": "Missile de croisière",
+  "gui.skyforce.launcher.mirv": "MIRV (ICBM)",
+  "gui.skyforce.launcher.fire": "TIRER",
+  "gui.skyforce.launcher.ammo": "Munitions : %s",
+  "gui.skyforce.launcher.distance": "Distance : %s / %s",
+  "gui.skyforce.launcher.slots": "Emplacements de munitions",
+  "gui.skyforce.launcher.scale": "1 px = %s blocs",
+  "message.skyforce.launcher.fired": "%s lancé sur %s / %s",
+  "message.skyforce.launcher.range": "Cible hors de portée (max %s blocs)",
+  "message.skyforce.launcher.too_close": "Cible trop proche du lanceur (min %s blocs)",
+  "message.skyforce.launcher.unloaded": "Zone cible non chargée : impact impossible",
+  "message.skyforce.launcher.cooldown": "Rechargement : %s s",
+  "message.skyforce.launcher.no_ammo": "Pas de munitions pour %s dans le lanceur",
+  "message.skyforce.launcher.blocked": "Lanceur bloqué : dégagez le bloc au-dessus",
+  "message.skyforce.launcher.lost": "Tir perdu : la zone cible n'est plus chargée"
 }

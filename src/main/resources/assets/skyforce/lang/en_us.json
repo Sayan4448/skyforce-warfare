@@ -476,5 +476,22 @@
   "hud.skyforce.cinema.airstrike.carpet": "BOMB BAY OPEN - %s x%s",
   "message.skyforce.jet.lock_broken": "Missile lock broken!",
   "message.skyforce.nuke.radiation": "Radiation sickness! Leave the zone.",
-  "message.skyforce.strike_remote.count": "Missiles: %s"
+  "message.skyforce.strike_remote.count": "Missiles: %s",
+  "block.skyforce.missile_launcher": "Missile Launcher",
+  "gui.skyforce.launcher.salvo": "Missile salvo (x%s)",
+  "gui.skyforce.launcher.cruise": "Cruise missile",
+  "gui.skyforce.launcher.mirv": "MIRV (ICBM)",
+  "gui.skyforce.launcher.fire": "FIRE",
+  "gui.skyforce.launcher.ammo": "Ammo: %s",
+  "gui.skyforce.launcher.distance": "Distance: %s / %s",
+  "gui.skyforce.launcher.slots": "Ammo slots",
+  "gui.skyforce.launcher.scale": "1 px = %s blocks",
+  "message.skyforce.launcher.fired": "%s launched at %s / %s",
+  "message.skyforce.launcher.range": "Target out of range (max %s blocks)",
+  "message.skyforce.launcher.too_close": "Target too close to the launcher (min %s blocks)",
+  "message.skyforce.launcher.unloaded": "Target area not loaded: no impact possible there",
+  "message.skyforce.launcher.cooldown": "Reloading: %s s",
+  "message.skyforce.launcher.no_ammo": "No ammo for %s in the launcher",
+  "message.skyforce.launcher.blocked": "The launcher is blocked: clear the block above it",
+  "message.skyforce.launcher.lost": "Launch lost: the target area is no longer loaded"
 }

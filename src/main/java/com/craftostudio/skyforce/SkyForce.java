@@ -31,6 +31,9 @@ public final class SkyForce {
         SkyItems.ITEMS.register(bus);
         SkySounds.SOUNDS.register(bus);
         SkyTabs.TABS.register(bus);
+        com.craftostudio.skyforce.registry.SkyBlocks.BLOCKS.register(bus);
+        com.craftostudio.skyforce.registry.SkyBlocks.BLOCK_ENTITIES.register(bus);
+        com.craftostudio.skyforce.registry.SkyBlocks.MENUS.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SkyConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, SkyClientConfig.SPEC);
         // IA statics (WeaponRegistry, NetworkHandler...) must NOT be touched here: CONSTRUCT runs mods in parallel.

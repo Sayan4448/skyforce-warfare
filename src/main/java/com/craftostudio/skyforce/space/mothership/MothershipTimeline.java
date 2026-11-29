@@ -20,16 +20,19 @@ import net.minecraft.world.phys.Vec3;
  * </ol>
  */
 public final class MothershipTimeline {
-    public static final int OPEN_END = 30, EMERGE_END = 80, GLIDE_END = 150, CORE_END = 175, CHARGE_END = 235,
-            BEAM_END = 275, COOL_END = 295, RETURN_END = 345, ENTER_END = 375, CLOSE_END = 400, END = 406;
+    // V7: short glide and a sudden charge (1.5 s) right after it comes out of the wormhole.
+    public static final int OPEN_END = 25, EMERGE_END = 65, GLIDE_END = 100, CORE_END = 108, CHARGE_END = 138,
+            BEAM_END = 188, COOL_END = 208, RETURN_END = 258, ENTER_END = 288, CLOSE_END = 313, END = 319;
     /** The beam reaches the ground 3 ticks after it fires; the explosion right after. */
     public static final int BEAM_LAND = CHARGE_END + 3, BLAST_AT = CHARGE_END + 5;
-    /** Portal centre above the hover point. */
-    public static final double PORTAL_LIFT = 46.0;
+    /** Portal centre above the hover point (V7: low, the wormhole opens right in front of the target). */
+    public static final double PORTAL_LIFT = 22.0;
+    /** Attack modes (remote setting, saved on the entity): deep and precise beam, or wide sweeping barrage. */
+    public static final int MODE_PRECISE = 0, MODE_WIDE = 1;
 
-    /** Ship width in blocks (68 at power 1 to 100 at power 5). */
+    /** Ship width in blocks (V7, 20 % smaller: 54 at power 1 to 80 at power 5). */
     public static float width(int power) {
-        return 60.0f + 8.0f * SpaceRemoteItem.clampPower(power);
+        return 48.0f + 6.4f * SpaceRemoteItem.clampPower(power);
     }
 
     /** Hover height of the ship's centre above the target (54 to 78 blocks). */
@@ -114,6 +117,30 @@ public final class MothershipTimeline {
     /** Beam radius in blocks at this power (EXPLOSION_SCALE applied by the caller). */
     public static float beamRadius(int power) {
         return 2.5f + 0.7f * SpaceRemoteItem.clampPower(power);
+    }
+
+    /** Beam radius in this mode: thin and focused (precise) or broad (wide). */
+    public static float beamRadius(int power, int mode) {
+        return beamRadius(power) * (mode == MODE_WIDE ? 1.5f : 0.65f);
+    }
+
+    /** Half-length of the wide sweep for a blast (damage) radius: the swept beam stays inside the danger zone. */
+    public static float sweep(float blastRadius) {
+        return blastRadius * 0.55f;
+    }
+
+    /**
+     * Where the beam hits at time {@code t}: the target (precise), or a point sweeping across it, perpendicular to the
+     * wormhole-to-target line, from one side to the other and back (wide). {@code sweep} = half-length in blocks.
+     */
+    public static Vec3 beamPoint(Vec3 portal, Vec3 target, int mode, float sweep, float t) {
+        if (mode != MODE_WIDE || sweep <= 0.0f) return target;
+        double dx = target.x - portal.x, dz = target.z - portal.z;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 1.0) { dx = 1.0; dz = 0.0; len = 1.0; }
+        float u = Mth.clamp((t - BEAM_LAND) / (BEAM_END - BEAM_LAND), 0.0f, 1.0f);
+        float k = -sweep * Mth.cos(u * Mth.TWO_PI); // -1 .. +1 .. -1: across the target and back, eased at the ends
+        return target.add(-dz / len * k, 0.0, dx / len * k);
     }
 
     private static Vec3 lerp(Vec3 a, Vec3 b, float u) {

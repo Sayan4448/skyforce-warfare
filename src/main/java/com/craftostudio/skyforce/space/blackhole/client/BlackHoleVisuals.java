@@ -3,6 +3,7 @@ package com.craftostudio.skyforce.space.blackhole.client;
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.bombs.client.BombRenderTypes;
 import com.craftostudio.skyforce.config.SkyClientConfig;
+import com.craftostudio.skyforce.registry.SkySounds;
 import com.craftostudio.skyforce.space.SpaceBlast;
 import com.craftostudio.skyforce.space.SpaceVisualMessage;
 import com.craftostudio.skyforce.space.blackhole.BlackHoleEntity;
@@ -11,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -115,6 +117,7 @@ public final class BlackHoleVisuals {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || m.has(SpaceVisualMessage.FLAG_END)) {
             HOLES.remove(m.key());
+            if (HOLES.isEmpty()) silence(mc);
             return;
         }
         Hole h = HOLES.get(m.key());
@@ -136,6 +139,11 @@ public final class BlackHoleVisuals {
         }
     }
 
+    /** No black hole left: cut the streamed singularity hum the server replays, so it does not outlive the hole (V7). */
+    private static void silence(Minecraft mc) {
+        mc.getSoundManager().stop(SkySounds.SINGULARITY_HUM.get().getLocation(), SoundSource.HOSTILE);
+    }
+
     /** The hole with this key, or null. */
     static Hole get(int key) {
         return HOLES.get(key);
@@ -146,6 +154,7 @@ public final class BlackHoleVisuals {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.level != lastLevel) {
+            if (!HOLES.isEmpty()) silence(mc);
             HOLES.clear();
             lastLevel = mc.level;
             return;
@@ -158,6 +167,7 @@ public final class BlackHoleVisuals {
             float t = h.clock.age();
             if (t > h.endAt() + 2 || h.clock.sinceSync() > DROP_AFTER) {
                 it.remove();
+                if (HOLES.isEmpty()) silence(mc);
                 continue;
             }
             if (!h.clock.frozen() && h.core.distanceToSqr(cam) < PARTICLE_RANGE * PARTICLE_RANGE) particles(mc.level, h, t);
@@ -250,14 +260,11 @@ public final class BlackHoleVisuals {
             disk(h, c, n, e1, e2, view, s, t, true, bright * fadeIn);
             // 3. the event horizon
             DRAW.sprite(smoke(FxTextures.BOMB_DISC), c, s, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-            // 4. disk front half, lensed arcs, photon ring
+            // 4. lensed images of the far disk (over and under the shadow), disk front half, photon ring
+            lensed(h, c, e1, e2, view, s, t, true, bright * fadeIn);
+            lensed(h, c, e1, e2, view, s, t, false, bright * fadeIn);
             disk(h, c, n, e1, e2, view, s, t, false, bright * fadeIn);
             RenderType band = glow(FxTextures.BOMB_RING);
-            float arcSpin = t * 0.02f;
-            DRAW.facingAnnulus(band, c, s * 1.12f, s * 1.75f, 40, Mth.PI * 0.08f, Mth.PI * 0.92f, 2.0f, arcSpin,
-                    1.0f, 0.78f, 0.5f, 0.75f * bright * fadeIn);
-            DRAW.facingAnnulus(band, c, s * 1.06f, s * 1.32f, 32, Mth.PI * 1.12f, Mth.PI * 1.88f, 2.0f, -arcSpin,
-                    1.0f, 0.7f, 0.45f, 0.45f * bright * fadeIn);
             DRAW.facingAnnulus(band, c, s * 0.98f, s * 1.1f, 64, 0.0f, Mth.TWO_PI, 3.0f, t * 0.05f, 1.0f, 0.93f, 0.8f, 0.95f * fadeIn);
             DRAW.facingAnnulus(band, c, s * 1.13f, s * 1.18f, 64, 0.0f, Mth.TWO_PI, 3.0f, -t * 0.03f, 0.95f, 0.85f, 1.0f, 0.4f * fadeIn);
 
@@ -332,6 +339,59 @@ public final class BlackHoleVisuals {
                 quad(type, c, e1, e2, a0, a1, r0, r1, rout, theta, red * beam, green * beam, blue * beam, alpha);
             }
         }
+    }
+
+    /**
+     * Gravitational lensing of the disk's far side, as the physics predicts it: its light bends around the hole, so its
+     * image wraps OVER the shadow (primary image, bright and thick) and UNDER it (secondary image, thin and dim). Both
+     * join the real disk at its left and right ends and hug the shadow at the top / bottom, just outside the photon ring.
+     * Camera-facing band (angle 0 = screen left, PI/2 = up), same planar texture as the disk, brighter on the side where
+     * the gas comes toward the viewer (Doppler beaming).
+     */
+    private static void lensed(Hole h, Vec3 c, Vector3f e1, Vector3f e2, Vector3f view, float s, float t, boolean over, float bright) {
+        boolean real = FxTextures.has(FxTextures.ACCRETION_DISK);
+        RenderType type = glow(real ? FxTextures.ACCRETION_DISK : FxTextures.BOMB_SWIRL);
+        Vector3f left = DRAW.left(), up = DRAW.up();
+        float rin = s * 1.5f, rout = s * 4.3f;
+        float hug0 = s * (over ? 1.1f : 1.05f), hug1 = s * (over ? 1.9f : 1.35f); // band at the top / bottom
+        float side1 = rout * (over ? 0.8f : 0.5f);                                // outer edge where it meets the disk
+        // Doppler at screen angle a: the disk point there sits at cos(a) * (left . e1) along e1, orbiting along e2
+        float approach = (e2.x * view.x + e2.y * view.y + e2.z * view.z) * (left.x * e1.x + left.y * e1.y + left.z * e1.z);
+        float theta = t * 0.16f + h.r(10) * 6.0f;
+        float base = over ? 0.0f : Mth.PI;
+        int segs = 40;
+        for (int k = 0; k < segs; k++) {
+            float a0 = base + Mth.PI * k / segs, a1 = base + Mth.PI * (k + 1) / segs, am = (a0 + a1) * 0.5f;
+            float w0 = Math.abs(Mth.sin(a0)), w1 = Math.abs(Mth.sin(a1)), wm = Math.abs(Mth.sin(am));
+            float in0 = Mth.lerp(w0, rin, hug0), in1 = Mth.lerp(w1, rin, hug0);
+            float out0 = Mth.lerp(w0, side1, hug1), out1 = Mth.lerp(w1, side1, hug1);
+            float doppler = Mth.cos(am) * approach;
+            float beam = 1.0f + 0.55f * doppler;
+            float red, green, blue;
+            if (real) {
+                red = 1.0f - 0.15f * Math.max(0.0f, doppler);
+                green = 1.0f;
+                blue = 1.0f + 0.25f * Math.max(0.0f, doppler) - 0.2f * Math.max(0.0f, -doppler);
+            } else {
+                red = 1.0f;
+                green = 0.72f;
+                blue = 0.35f + 0.3f * Math.max(0.0f, doppler);
+            }
+            // fades where it meets the real disk (no doubled glow at the junction); the secondary image is dimmer
+            float alpha = bright * beam * Math.min(1.0f, 0.2f + 1.6f * wm) * (over ? 0.85f : 0.5f);
+            float kIn = 0.5f * rin / rout, kOut = 0.5f;
+            float c0 = Mth.cos(a0 - theta), s0 = Mth.sin(a0 - theta), c1 = Mth.cos(a1 - theta), s1 = Mth.sin(a1 - theta);
+            DRAW.quad(type, facing(c, left, up, a0, in0), facing(c, left, up, a1, in1), facing(c, left, up, a1, out1),
+                    facing(c, left, up, a0, out0),
+                    0.5f + kIn * c0, 0.5f + kIn * s0, 0.5f + kIn * c1, 0.5f + kIn * s1,
+                    0.5f + kOut * c1, 0.5f + kOut * s1, 0.5f + kOut * c0, 0.5f + kOut * s0,
+                    red * beam, green * beam, blue * beam, alpha);
+        }
+    }
+
+    private static Vec3 facing(Vec3 c, Vector3f left, Vector3f up, float a, float r) {
+        float ca = Mth.cos(a) * r, sa = Mth.sin(a) * r;
+        return c.add(left.x * ca + up.x * sa, left.y * ca + up.y * sa, left.z * ca + up.z * sa);
     }
 
     /** One disk quad with planar UV (whole texture over the disk), turned by {@code theta}. */

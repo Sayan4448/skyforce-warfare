@@ -24,7 +24,7 @@ import org.joml.Matrix4f;
 
 /**
  * Launcher GUI: ordnance picker (&lt; name &gt;), target X / Z (typed, or a click on the top-down map), FIRE. The map is
- * north-up, centred on the launcher, with the minimap terrain around it (the cache only covers ~144 blocks; farther
+ * north-up, centred on the launcher, with the minimap terrain around it (the cache only covers ~85 blocks; farther
  * is plain grid) and the max range circle. Client only: the server checks everything again.
  */
 public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
@@ -190,7 +190,8 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
 
     /** The cached terrain square around the launcher (axis aligned, north up), sampled with the repeat texture. */
     private void terrain(GuiGraphics g, int x0, int y0, double lx, double lz, float bpp) {
-        double reach = MinimapTerrainAccess.REACH, half = MAP / 2.0 * bpp;
+        // painted area is a chunk circle around the player (<= 8 blocks away): keep to its inscribed square, minus a chunk
+        double reach = MinimapTerrainAccess.REACH / Math.sqrt(2) - 16, half = MAP / 2.0 * bpp;
         double wx0 = Math.max(lx - reach, lx - half), wx1 = Math.min(lx + reach, lx + half);
         double wz0 = Math.max(lz - reach, lz - half), wz1 = Math.min(lz + reach, lz + half);
         float sx0 = (float) (x0 + MAP / 2.0 + (wx0 - lx) / bpp), sx1 = (float) (x0 + MAP / 2.0 + (wx1 - lx) / bpp);

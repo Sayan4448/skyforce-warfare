@@ -36,3 +36,4 @@ remove the seek once a lock is set; `holdsLock` also requires `now - lock.time()
 
 - V5 merge: BlackHoleEntity pull filter must exclude ANY entity carrying a player (carriesPlayer(Entity), not only VehicleEntity) - security review.
 - V5 merge: check MeteorEntity/MothershipEntity debris goes through SpaceBlast.throwDebris (disableDrop since 5e8a762), no own FallingBlockEntity placing blocks - security review.
+- V7 merge (flight-audio): evasiveRoll lock-break is client-triggered -> EVASIVE_COOLDOWN >= 100 ticks and roll the break chance once per missile (remember tested missile ids) - security review.

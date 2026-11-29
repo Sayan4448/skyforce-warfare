@@ -1,0 +1,32 @@
+# V7: alien invasion (wormhole, tripod, drones) then heavy bomber carpet airstrike (napalm)
+wait 40
+cmd function sft:reset
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 20
+cmd item replace entity @s weapon.mainhand with skyforce:alien_invasion_remote
+wait 60
+key use down
+wait 2
+key use up
+burst a7_alien 16 20
+wait 500
+cmd function sft:reset
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 20
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:napalm_bomb 8
+wait 40
+key sneak down
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+key sneak up
+wait 20
+key use down
+wait 2
+key use up
+burst b7_bomber 16 15
+wait 400
+quit

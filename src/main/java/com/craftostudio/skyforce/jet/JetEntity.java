@@ -87,7 +87,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     private static final float LOCK_BREAK_CHANCE = 0.5f;
     private static final double LOCK_BREAK_RANGE = 160.0;
     /** Server: at most one lock-break attempt per roll (rate limit of JetRollMessage). */
-    private static final int EVASIVE_COOLDOWN = 15;
+    private static final int EVASIVE_COOLDOWN = 100; // client-triggered: keep it well above one roll (security review)
     /** Mouse mode steers toward the view, whose pitch stops at ±90: it never loops. */
     private static final float ARCADE_PITCH_LIMIT = 89.0f;
     /** The pilot's client sends its bank once it moved by this much (degrees). */
@@ -146,6 +146,8 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     private int lastTapTick = -100;
     private float lastTapSign;
     private float aileronRoll;                          // degrees of aileron roll left to fly, signed (+ = to the right)
+    /** Missiles already given their lock-break chance: one roll of the dice per missile, however often the pilot rolls. */
+    private final java.util.Set<java.util.UUID> rolledAgainst = new java.util.HashSet<>();
     private long lastEvasive = -1000L;                  // server: game time of the last lock-break attempt
     // V4 bank sync
     private float sentBank = Float.NaN;                 // pilot's client: last bank sent
@@ -705,10 +707,11 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         long now = level().getGameTime();
         if (now - lastEvasive < EVASIVE_COOLDOWN || onGround()) return;
         lastEvasive = now;
+        if (rolledAgainst.size() > 64) rolledAgainst.clear(); // shortcut: old missile ids are long gone by then
         boolean broken = false;
         for (MissileEntity m : level().getEntitiesOfClass(MissileEntity.class, getBoundingBox().inflate(LOCK_BREAK_RANGE))) {
             Entity target = m.getTarget();
-            if (target != null && target.getRootVehicle() == this && random.nextFloat() < LOCK_BREAK_CHANCE) {
+            if (target != null && target.getRootVehicle() == this && rolledAgainst.add(m.getUUID()) && random.nextFloat() < LOCK_BREAK_CHANCE) {
                 m.setTarget(null);
                 broken = true;
             }

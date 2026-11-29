@@ -32,9 +32,12 @@ public record PersistedRecharge(String key, Supplier<Item> mirror, IntSupplier d
     /** Missile strike remote: game time of the last strike called. */
     public static final PersistedRecharge STRIKE = of("skyforce:strike_remote_used",
             () -> SkyItems.STRIKE_REMOTE.get(), () -> StrikeRemoteItem.COOLDOWN);
-    /** Missile launcher block, per player (replacing the block must not reset it). */
+    /** Missile launcher block, per player (replacing the block must not reset it): salvos and bombs. */
     public static final PersistedRecharge LAUNCHER = of("skyforce:launcher_used",
-            () -> SkyItems.MISSILE_LAUNCHER.get(), () -> com.craftostudio.skyforce.launcher.LauncherFire.PLAYER_COOLDOWN);
+            () -> SkyItems.MISSILE_LAUNCHER.get(), () -> com.craftostudio.skyforce.launcher.LauncherFire.COOLDOWN);
+    /** Missile launcher, cruise and MIRV: same recharge as the space remotes (server config). */
+    public static final PersistedRecharge LAUNCHER_HEAVY = of("skyforce:launcher_heavy_used",
+            () -> SkyItems.MISSILE_LAUNCHER.get(), com.craftostudio.skyforce.config.SkyConfig::spaceCooldownTicks);
 
     private static PersistedRecharge of(String key, Supplier<Item> mirror, IntSupplier duration) {
         PersistedRecharge r = new PersistedRecharge(key, mirror, duration);

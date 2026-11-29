@@ -1,0 +1,14 @@
+# V8 smoke: game loads, launcher placed and opened
+wait 40
+cmd function sft:reset
+cmd setblock 0 -60 -5 skyforce:missile_launcher
+cmd tp @s 0 -60 -8 0 30
+cmd give @s skyforce:missile 6
+wait 40
+shot l8_00_block
+key use down
+wait 2
+key use up
+wait 20
+shot l8_01_gui
+quit

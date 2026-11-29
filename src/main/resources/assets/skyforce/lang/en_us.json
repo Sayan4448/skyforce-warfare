@@ -508,5 +508,17 @@
   "message.skyforce.missile_launcher.out_of_range": "Target out of range (%s blocks max)",
   "message.skyforce.missile_launcher.cooldown": "Launcher reloading: %s s",
   "tooltip.skyforce.missile_launcher.use": "Right click the block: pick the missile and the target (coordinates or mini-map)",
-  "tooltip.skyforce.strike_remote.count": "Left click: number of missiles (1 to 12)"
+  "tooltip.skyforce.strike_remote.count": "Left click: number of missiles (1 to 12)",
+  "key.skyforce.roll_left": "Roll left",
+  "key.skyforce.roll_right": "Roll right",
+  "key.skyforce.pitch_down": "Pitch down",
+  "key.skyforce.pitch_up": "Pitch up",
+  "key.skyforce.barrel_roll": "Barrel roll (evade)",
+  "key.skyforce.auto_land": "Auto-land",
+  "message.skyforce.jet.autoland_search": "Searching for a strip…",
+  "message.skyforce.jet.autoland_on": "Auto-land: strip at %s m",
+  "message.skyforce.jet.autoland_none": "No flat strip found (%s blocks)",
+  "message.skyforce.jet.autoland_cancel": "Auto-land cancelled",
+  "message.skyforce.jet.autoland_done": "Landing complete",
+  "skyforce.hud.autoland": "AUTO-LAND %s m"
 }

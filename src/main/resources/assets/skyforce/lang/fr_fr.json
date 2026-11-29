@@ -508,5 +508,17 @@
   "message.skyforce.missile_launcher.out_of_range": "Cible hors de portée (%s blocs max)",
   "message.skyforce.missile_launcher.cooldown": "Lance-missiles en recharge : %s s",
   "tooltip.skyforce.missile_launcher.use": "Clic droit sur le bloc : choisir le missile et la cible (coordonnées ou mini-carte)",
-  "tooltip.skyforce.strike_remote.count": "Clic gauche : nombre de missiles (1 à 12)"
+  "tooltip.skyforce.strike_remote.count": "Clic gauche : nombre de missiles (1 à 12)",
+  "key.skyforce.roll_left": "Incliner à gauche",
+  "key.skyforce.roll_right": "Incliner à droite",
+  "key.skyforce.pitch_down": "Piquer",
+  "key.skyforce.pitch_up": "Cabrer",
+  "key.skyforce.barrel_roll": "Tonneau (esquive)",
+  "key.skyforce.auto_land": "Atterrissage auto",
+  "message.skyforce.jet.autoland_search": "Recherche d'une piste…",
+  "message.skyforce.jet.autoland_on": "Atterrissage auto : piste à %s m",
+  "message.skyforce.jet.autoland_none": "Aucune piste plate trouvée (%s blocs)",
+  "message.skyforce.jet.autoland_cancel": "Atterrissage auto annulé",
+  "message.skyforce.jet.autoland_done": "Atterrissage terminé",
+  "skyforce.hud.autoland": "AUTO-LAND %s m"
 }

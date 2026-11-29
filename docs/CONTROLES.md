@@ -188,7 +188,8 @@ toutes les explosions (voir § 11).
 
 **Télécommande de frappe de missiles**
 - Vise un bloc (jusqu'à 300 blocs) et fais clic droit : un laser rouge marque la cible.
-- 3 secondes plus tard, une salve de 6 missiles tombe du ciel sur la zone. **Ne reste pas dessous !**
+- 3 secondes plus tard, une salve de missiles tombe du ciel sur la zone. **Ne reste pas dessous !**
+- **Clic gauche** (ou Maj + molette / Maj + clic droit) : nombre de missiles de la salve, de **1 à 12** (V8).
 - Recharge 30 s, 8 utilisations. Les zones protégées et les règles du serveur (PvP) sont respectées.
 
 **Télécommande de frappe aérienne (V4)**
@@ -383,3 +384,41 @@ En avion ou en hélicoptère, **vu de l'intérieur (1re personne)**, les bruits 
 sont **étouffés**, comme derrière la verrière. Le bruit parasite du moteur au démarrage a disparu.
 Pour garder les sons normaux, coupe l'option dans `config/skyforce-client.toml` : `cockpitMuffle = false` (section
 `sound`), ou dans **Mods → SkyForce Warfare → Config** si le réglage **Cockpit insonorisé** y apparaît.
+
+## 16. Nouveautés V8
+
+### Le lance-missiles (bloc)
+
+1. Fabrique-le (recette dans `RECIPES.md` : blocs de fer, blocs de redstone, 2 ordinateurs de visée, 1 missile) et
+   **pose-le** au sol, à l'air libre (le missile sort par le haut).
+2. **Clic droit** sur le bloc : la fenêtre du lance-missiles s'ouvre.
+3. Mets tes **missiles** SkyForce dans ses cases.
+4. **Choisis ton missile** avec le bouton **Missile suivant**.
+5. **Choisis la cible**, au choix :
+   - tape les coordonnées **X** et **Z** dans les deux cases (appuie sur F3 pour lire les tiennes) ;
+   - ou **clique sur la mini-carte** de la fenêtre : la croix rouge marque la cible et la **distance** s'affiche.
+6. Appuie sur **Tirer** : le missile part du bloc et file vers la cible.
+
+Bon à savoir :
+- La portée est limitée (un message te le dit si la cible est trop loin) et il y a une **recharge** entre deux tirs.
+- Seul le missile choisi est consommé (gratuit en créatif).
+- Les zones protégées, le PvP du serveur et `explosionScale` (§ 11) sont respectés. **Ne vise pas tes pieds !**
+
+### Télécommande de frappe de missiles : nombre de missiles
+
+**Clic gauche** avec la télécommande en main (ou Maj + molette / Maj + clic droit) : change le nombre de missiles de la
+salve, de **1 à 12**. Le nombre choisi s'affiche à l'écran (« Missiles : N »).
+
+### Armes à feu TACZ (optionnel)
+
+SkyForce peut être utilisé avec **TACZ** (*Timeless and Classics Zero*), un mod d'armes à feu pour Forge 1.20.1.
+TACZ n'est **pas obligatoire** : sans lui, tout SkyForce marche pareil.
+
+1. Télécharge **TACZ pour Forge 1.20.1** sur CurseForge ou Modrinth (page officielle du mod uniquement) et mets le
+   `.jar` dans le dossier `mods` de ton jeu, à côté de SkyForce et d'Immersive Aircraft.
+2. Lance le jeu une fois : TACZ crée un dossier `tacz` dans le dossier du jeu (à côté de `mods`).
+3. Pour ajouter un **pack d'armes** (fichier `.zip`), mets-le **tel quel, sans le décompresser** dans ce dossier `tacz`,
+   puis relance le jeu.
+4. Les armes apparaissent dans l'onglet créatif de TACZ et dans son établi d'armes.
+
+Sur un serveur, TACZ et les mêmes packs doivent être installés **sur le serveur et chez chaque joueur**.

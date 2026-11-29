@@ -1,9 +1,0 @@
-{
- "name": "skyforce_arsenal.gun.sfm2.name",
- "display": "skyforce_arsenal:sfm2_display",
- "data": "skyforce_arsenal:sfm2_data",
- "tooltip": "skyforce_arsenal.gun.sfm2.desc",
- "type": "mg",
- "item_type": "modern_kinetic",
- "sort": 2
-}

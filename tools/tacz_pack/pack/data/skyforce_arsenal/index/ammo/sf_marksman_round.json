@@ -1,0 +1,6 @@
+{
+ "name": "skyforce_arsenal.ammo.sf_marksman_round.name",
+ "display": "skyforce_arsenal:sf_marksman_round_display",
+ "stack_size": 30,
+ "sort": 12
+}

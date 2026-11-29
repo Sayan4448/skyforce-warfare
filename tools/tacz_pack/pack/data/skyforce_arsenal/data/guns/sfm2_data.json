@@ -1,0 +1,113 @@
+{
+ "allow_ammo_unload": true,
+ "ammo": "skyforce_arsenal:sf_heavy_round",
+ "ammo_amount": 100,
+ "bolt": "open_bolt",
+ "rpm": 750,
+ "bullet": {
+  "life": 1.4,
+  "bullet_amount": 1,
+  "damage": 9,
+  "extra_damage": {
+   "armor_ignore": 0.35,
+   "head_shot_multiplier": 2.0
+  },
+  "speed": 320,
+  "gravity": 0.1,
+  "knockback": 0,
+  "friction": 0.01,
+  "ignite": false,
+  "pierce": 2
+ },
+ "reload": {
+  "type": "magazine",
+  "feed": {
+   "empty": 4.8,
+   "tactical": 4.8
+  },
+  "cooldown": {
+   "empty": 5.6,
+   "tactical": 5.6
+  }
+ },
+ "draw_time": 0.5,
+ "put_away_time": 0.5,
+ "aim_time": 0.25,
+ "sprint_time": 0.2,
+ "weight": 9.5,
+ "movement_speed": {
+  "base": 0.0,
+  "aim": -0.25,
+  "reload": -0.15
+ },
+ "fire_mode": [
+  "auto"
+ ],
+ "recoil": {
+  "pitch": [
+   {
+    "time": 0,
+    "value": [
+     1.1,
+     1.1
+    ]
+   },
+   {
+    "time": 0.08,
+    "value": [
+     0.77,
+     0.77
+    ]
+   },
+   {
+    "time": 0.3,
+    "value": [
+     -0.165,
+     -0.165
+    ]
+   },
+   {
+    "time": 0.5,
+    "value": [
+     0,
+     0
+    ]
+   }
+  ],
+  "yaw": [
+   {
+    "time": 0,
+    "value": [
+     -0.6,
+     0.6
+    ]
+   },
+   {
+    "time": 0.3,
+    "value": [
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "inaccuracy": {
+  "stand": 4.5,
+  "move": 6.0,
+  "sneak": 3.5,
+  "lie": 1.2,
+  "aim": 0.6
+ },
+ "melee": {
+  "distance": 1,
+  "cooldown": 1.0,
+  "default": {
+   "animation_type": "melee_stock",
+   "distance": 1.5,
+   "range_angle": 30,
+   "damage": 4,
+   "knockback": 0.6,
+   "prep": 0.1
+  }
+ }
+}

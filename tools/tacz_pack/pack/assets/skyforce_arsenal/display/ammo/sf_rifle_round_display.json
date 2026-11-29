@@ -1,0 +1,24 @@
+{
+ "model": "skyforce_arsenal:ammo/sf_rifle_round",
+ "texture": "skyforce_arsenal:ammo/uv/sf_rifle_round",
+ "slot": "skyforce_arsenal:ammo/slot/sf_rifle_round",
+ "transform": {
+  "scale": {
+   "thirdperson": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "ground": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "fixed": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ }
+}

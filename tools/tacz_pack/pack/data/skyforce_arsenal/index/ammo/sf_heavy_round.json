@@ -1,0 +1,6 @@
+{
+ "name": "skyforce_arsenal.ammo.sf_heavy_round.name",
+ "display": "skyforce_arsenal:sf_heavy_round_display",
+ "stack_size": 60,
+ "sort": 11
+}

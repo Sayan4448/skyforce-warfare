@@ -1,0 +1,63 @@
+{
+ "ads_preset": "tacz:renew",
+ "model": "skyforce_arsenal:gun/sf12_geo",
+ "texture": "skyforce_arsenal:gun/uv/sf12",
+ "hud": "skyforce_arsenal:gun/hud/sf12",
+ "slot": "skyforce_arsenal:gun/slot/sf12",
+ "ammo_count_style": "normal",
+ "damage_style": "per_projectile",
+ "animation": "tacz:aa12",
+ "state_machine": "tacz:default_state_machine_v2",
+ "use_default_animation": "rifle",
+ "third_person_animation": "default",
+ "player_animator_3rd": "tacz:rifle_default.player_animation",
+ "show_crosshair": false,
+ "transform": {
+  "scale": {
+   "thirdperson": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "ground": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "fixed": [
+    1.2,
+    1.2,
+    1.2
+   ]
+  }
+ },
+ "iron_zoom": 1.2,
+ "model_fov": 60,
+ "zoom_model_fov": 45,
+ "ammo": {
+  "tracer_color": "#FFD0A0",
+  "enable_bullet_hole": true
+ },
+ "sounds": {
+  "shoot": "tacz:aa12/aa12_shoot",
+  "shoot_3p": "tacz:aa12/aa12_shoot_3p",
+  "silence": "tacz:aa12/aa12_silence",
+  "silence_3p": "tacz:aa12/aa12_silence_3p",
+  "reload_empty": "tacz:aa12/aa12_reload_empty",
+  "reload_tactical": "tacz:aa12/aa12_reload_tactical",
+  "inspect": "tacz:aa12/aa12_inspect",
+  "inspect_empty": "tacz:aa12/aa12_inspect_empty",
+  "draw": "tacz:aa12/aa12_draw",
+  "put_away": "tacz:aa12/aa12_put_away",
+  "melee_push": "tacz:melee_stock/melee_stock_01",
+  "melee_stock": "tacz:melee_stock/melee_stock_02"
+ },
+ "muzzle_flash": {
+  "type": "renew",
+  "texture": "tacz:flash/common_muzzle_flash",
+  "scale": 0.8,
+  "smoke_scale": 1.5,
+  "initial_speed_scale": 1.7,
+  "smoke_particle_count": 14
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "materials": [
+  {
+   "item": {
+    "tag": "forge:ingots/copper"
+   },
+   "count": 1
+  },
+  {
+   "item": {
+    "tag": "forge:gunpowder"
+   },
+   "count": 2
+  },
+  {
+   "item": {
+    "item": "minecraft:paper"
+   },
+   "count": 2
+  }
+ ],
+ "result": {
+  "type": "ammo",
+  "group": "shotgun_shells",
+  "id": "skyforce_arsenal:sf_shell",
+  "count": 16
+ },
+ "type": "tacz:gun_smith_table_crafting"
+}

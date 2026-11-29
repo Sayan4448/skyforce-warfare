@@ -739,6 +739,23 @@ S T S
 - **C** = Cœur orbital (SkyForce)
 - **T** = Ordinateur de visée (SkyForce)
 
+### Invasion alien (V7)
+
+```
+E S E
+X C X
+E T E
+```
+
+- **E** = Éclat d'écho (dans les cités antiques)
+- **S** = Catalyseur de sculk
+- **X** = Oeil de l'Ender
+- **C** = Cœur orbital (SkyForce)
+- **T** = Ordinateur de visée (SkyForce)
+
+1 étoile du Nether en tout (le Cœur orbital) : rayon de danger 24 blocs à la puissance 5, entre le Canon de Jupiter et
+le Vaisseau-mère. Les éclats d'écho obligent à explorer une cité antique (le Warden).
+
 ### Frappe planétaire (V5)
 
 ```

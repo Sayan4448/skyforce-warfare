@@ -1,4 +1,7 @@
-# SkyForce Warfare : guide des commandes (V5)
+# SkyForce Warfare : guide des commandes (V7)
+
+Nouveau en V7 (§ 15) : l'**esquive** (double appui sur **Q** ou **D**), les **modes d'attaque** du vaisseau-mère et des
+tripodes, le **cockpit insonorisé** et la télécommande **Invasion alien**.
 
 Salut pilote ! Depuis la V3, **tout se joue au clavier**. La souris sert seulement à regarder autour de toi (et à
 viser avec la tourelle des chars). À bord d'un véhicule, les clics ne tirent plus et ne cassent plus de blocs.
@@ -345,3 +348,38 @@ utilise tes touches de déplacement normales (catégorie **Mouvements**).
 | La cinématique est trop longue | **Maj** pour la passer, ou coupe-la dans Config |
 | Les explosions sont trop grosses (ou trop petites) | Demande à l'administrateur de changer `explosionScale` (§ 11) |
 | Je ne vois pas la mini-carte | Appuie sur **M** (ou virgule en AZERTY) : elle était peut-être cachée |
+
+## 15. Nouveautés V7
+
+### Esquive : le tonneau rapide
+
+En avion, **appuie deux fois vite sur Q** (vers la gauche) ou **deux fois vite sur D** (vers la droite) : l'avion fait
+un **tonneau rapide** sur le côté et se décale. Bien placé, au moment où un missile arrive, il peut **casser le
+verrouillage** du missile, qui part tout droit et te rate. Le tonneau tenu (Q ou D enfoncé, § 3) existe toujours ;
+il tourne maintenant plus vite.
+
+### Modes d'attaque
+
+| Ennemi | Modes |
+|---|---|
+| **Vaisseau-mère alien** | Il sort d'un **trou de ver** juste devant tes terres, se charge et tire d'un coup. Deux modes : **profond et précis** (un tir étroit qui creuse loin) ou **large et dispersé** (plusieurs impacts moins profonds, sur une plus grande zone) |
+| **Tripode alien** | Une machine de guerre géante à trois pattes qui marche vers la cible et la balaie de son **rayon ardent**, avec plusieurs modes d'attaque |
+| **Drone alien** | Petits engins rapides qui escortent les tripodes et harcèlent ce qui vole |
+
+Les dégâts aliens respectent les mêmes règles que les autres armes : zones protégées, PvP du serveur et
+`explosionScale` (§ 11).
+
+### Invasion alien (télécommande)
+
+Elle marche comme les armes spatiales (§ 9) : **Maj + molette** ou **Maj + clic droit** pour la puissance (1 à 5),
+**clic droit sur un bloc** (jusqu'à 256 blocs) pour lancer, **60 s** de recharge par défaut, **8 utilisations**. Un
+**trou de ver** s'ouvre au-dessus de la cible et des **tripodes** et des **drones** aliens en sortent. Plus la
+puissance est haute, plus l'invasion est grosse (rayon de danger d'environ 24 blocs à la puissance 5). Reste loin :
+les aliens attaquent tout ce qui est proche, toi compris. Recette : voir `RECIPES.md`.
+
+### Cockpit insonorisé
+
+En avion ou en hélicoptère, **vu de l'intérieur (1re personne)**, les bruits extérieurs (explosions, autres moteurs)
+sont **étouffés**, comme derrière la verrière. Le bruit parasite du moteur au démarrage a disparu.
+Pour garder les sons normaux, coupe l'option dans `config/skyforce-client.toml` : `cockpitMuffle = false` (section
+`sound`), ou dans **Mods → SkyForce Warfare → Config** si le réglage **Cockpit insonorisé** y apparaît.

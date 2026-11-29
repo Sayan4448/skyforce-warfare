@@ -57,7 +57,8 @@
       "skyforce:jupiter_cannon_remote",
       "skyforce:black_hole_remote",
       "skyforce:mothership_remote",
-      "skyforce:meteor_remote"
+      "skyforce:meteor_remote",
+      "skyforce:alien_invasion_remote"
     ]
   },
   "criteria": {

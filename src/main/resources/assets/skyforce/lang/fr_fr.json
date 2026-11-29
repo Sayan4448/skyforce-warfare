@@ -449,5 +449,13 @@
   "skyforce.hud.damage": "AVARIE",
   "hud.skyforce.ccip": "CCIP",
   "hud.skyforce.panel.title": "ARMEMENT",
-  "hud.skyforce.gunsight.range": "%s m"
+  "hud.skyforce.gunsight.range": "%s m",
+  "item.skyforce.alien_invasion_remote": "Invasion alien",
+  "item.skyforce.alien_invasion_remote.description": "Clic droit sur un bloc (jusqu'à 256 blocs) : un trou de ver se déchire au-dessus de la cible et des machines de guerre aliens en sortent. Des tripodes géants à trois pattes avancent à grands pas et balaient la zone de leur rayon ardent, escortés par des essaims de petits drones. Maj + molette ou Maj + clic droit : puissance 1 à 5 (taille de l'invasion). Recharge de 60 s par défaut, 8 utilisations. Garde tes distances : les aliens attaquent tout ce qui est proche, toi compris.",
+  "tooltip.skyforce.alien_invasion_remote.desc": "Ouvre un trou de ver : des tripodes et des drones aliens envahissent la zone visée",
+  "entity.skyforce.alien_tripod": "Tripode alien",
+  "entity.skyforce.alien_drone": "Drone alien",
+  "entity.skyforce.wormhole": "Trou de ver",
+  "config.skyforce.cockpit_muffle": "Cockpit insonorisé",
+  "config.skyforce.cockpit_muffle.tooltip": "Dans un avion ou un hélicoptère vu en 1re personne, les bruits extérieurs (explosions, autres moteurs) sont étouffés, comme derrière la verrière."
 }

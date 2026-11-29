@@ -46,7 +46,8 @@ public class WormholeEntity extends SpaceEntity {
     /** 0 closed .. 1 open at age {@code t} (ticks, partial allowed). */
     public static float openness(float t) {
         float open = Mth.clamp(t / OPEN_TICKS, 0.0f, 1.0f), close = Mth.clamp((LIFE_TICKS - t) / CLOSE_TICKS, 0.0f, 1.0f);
-        return Math.min(open, close);
+        float x = Math.min(open, close);
+        return x * x * (3.0f - 2.0f * x); // smoothstep: eases in and out, stays in 0..1
     }
 
     @Override

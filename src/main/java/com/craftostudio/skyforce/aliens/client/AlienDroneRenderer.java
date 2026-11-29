@@ -34,7 +34,10 @@ public class AlienDroneRenderer extends EntityRenderer<AlienDroneEntity> {
     public void render(AlienDroneEntity e, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float time = e.tickCount + partialTick;
         pose.pushPose();
-        pose.translate(0, 0.1f + Mth.sin(time * 0.15f + e.getId()) * 0.08f, 0);
+        float seed = e.getId() * 1.7f;
+        pose.translate(0, 0.1f + Mth.sin(time * 0.15f + seed) * 0.08f + Mth.sin(time * 0.41f + seed) * 0.03f, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(time * 0.11f + seed) * 4f)); // lazy hover wobble
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.cos(time * 0.13f + seed) * 4f));
         if (e.deathTime > 0) pose.mulPose(Axis.ZP.rotationDegrees(Math.min(1f, (e.deathTime + partialTick) / 20f) * 70f));
         pose.mulPose(Axis.YP.rotationDegrees(time * 9f));
         BBModel model = AlienDraw.model(MODEL);

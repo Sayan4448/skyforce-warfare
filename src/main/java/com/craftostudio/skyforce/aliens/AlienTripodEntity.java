@@ -14,8 +14,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -24,8 +27,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>Heat ray cycle: {@link #CHARGE_TICKS} of charge (the head tracks the foe), then {@link #FIRE_TICKS} of fire, one
  * {@link SpaceBlast} pulse every {@link #PULSE_TICKS} where the ray meets the first block. Precise mode: the ray holds on
  * the foe and drills (each pulse clips deeper into the fresh crater; small deep craters). Wide mode: the ray sweeps
- * sideways across the foe's position (wider, shallow craters). The legs are animated client-side from the distance
- * walked ({@link #stride}).
+ * sideways across the foe's position (wider, shallow craters). Client side each foot is planted on the block found by a
+ * downward ray under its rest spot ({@link #foot}); when the body has moved too far one leg at a time steps in a lifted
+ * arc, and the renderer bends the legs (2-bone IK) to reach the planted feet.
  */
 public class AlienTripodEntity extends AlienEntity {
     public static final int CHARGE_TICKS = 30, FIRE_TICKS = 24, PULSE_TICKS = 6;
@@ -34,10 +38,28 @@ public class AlienTripodEntity extends AlienEntity {
     private static final double WALK_SPEED = 0.16, RAY_RANGE = 72.0;
     private static final int REST_PRECISE = 50, REST_WIDE = 40;
 
-    /** Client: blocks walked (drives the gait) and its previous value for interpolation. */
-    public float stride, strideO;
-    /** Client: smoothed walking speed in blocks per tick (gait amplitude). */
-    public float speed, speedO;
+    /** Rest pose per leg in entity-local blocks (model +z forward, feet at y 0): hip pivot, knee pivot, foot sole. */
+    public static final Vec3[] HIP = new Vec3[3], KNEE = new Vec3[3], FOOT = new Vec3[3];
+    private static final int STEP_TICKS = 9;
+    private static final double STEP_DIST = 1.8, SETTLE_DIST = 0.5, LIFT = 1.4;
+
+    static {
+        double s = 14.0 / 194.0; // alien_tripod.bbmodel units to blocks (model 194 tall, x/z centre at z -4)
+        for (int i = 0; i < 3; i++) {
+            double a = Math.toRadians(180 - i * 120), sin = Math.sin(a), cos = Math.cos(a);
+            HIP[i] = new Vec3(18 * sin * s, 148 * s, (18 * cos + 4) * s);
+            KNEE[i] = new Vec3(50 * sin * s, 120 * s, (50 * cos + 4) * s);
+            FOOT[i] = new Vec3(58 * sin * s, 0, (58 * cos + 4) * s);
+        }
+    }
+
+    /** Client: planted (or stepping) foot positions in world space, and last tick's for interpolation; null until first tick. */
+    public final Vec3[] foot = new Vec3[3], footO = new Vec3[3];
+    /** Client: lift of the stepping leg 0..1 (body bob) and last tick's. */
+    public float lift, liftO;
+    private int stepLeg = -1;
+    private float stepT;
+    private Vec3 stepFrom = Vec3.ZERO;
 
     private int rayTick = -1, rest = 40;
     private Vec3 rayAim = Vec3.ZERO, sweep = Vec3.ZERO, waypoint;
@@ -70,13 +92,60 @@ public class AlienTripodEntity extends AlienEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
-            strideO = stride;
-            speedO = speed;
-            float moved = (float) Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo));
-            stride += moved;
-            speed = Mth.lerp(0.2f, speed, moved);
+        if (level().isClientSide) legsTick();
+    }
+
+    /** Client: re-targets each foot on the ground under its rest spot (led by the velocity), steps the worst one when free. */
+    private void legsTick() {
+        liftO = lift;
+        System.arraycopy(foot, 0, footO, 0, 3);
+        float yaw = getYRot() * Mth.DEG_TO_RAD, sin = Mth.sin(yaw), cos = Mth.cos(yaw);
+        Vec3 lead = new Vec3(getX() - xo, 0, getZ() - zo).scale(STEP_TICKS);
+        Vec3[] target = new Vec3[3];
+        for (int i = 0; i < 3; i++) {
+            Vec3 r = FOOT[i]; // local to world: rotate by -yaw (model +z = look direction)
+            target[i] = ground(getX() + r.x * cos - r.z * sin + lead.x, getZ() + r.x * sin + r.z * cos + lead.z);
         }
+        if (foot[0] == null || foot[0].distanceToSqr(target[0]) > 400.0) { // first tick or teleport: snap
+            System.arraycopy(target, 0, foot, 0, 3);
+            System.arraycopy(target, 0, footO, 0, 3);
+            stepLeg = -1;
+            lift = liftO = 0f;
+            return;
+        }
+        if (stepLeg < 0 && deathTime == 0) {
+            boolean moving = lead.lengthSqr() > 0.04;
+            double worst = moving ? STEP_DIST * STEP_DIST : SETTLE_DIST * SETTLE_DIST;
+            for (int i = 0; i < 3; i++) {
+                double d = foot[i].distanceToSqr(target[i]);
+                if (d > worst) {
+                    worst = d;
+                    stepLeg = i;
+                }
+            }
+            if (stepLeg >= 0) {
+                stepFrom = foot[stepLeg];
+                stepT = 0f;
+            }
+        }
+        if (stepLeg >= 0) {
+            stepT = Math.min(1f, stepT + 1f / STEP_TICKS);
+            float t = stepT * stepT * (3f - 2f * stepT);
+            lift = Mth.sin(stepT * Mth.PI);
+            foot[stepLeg] = stepFrom.lerp(target[stepLeg], t).add(0, lift * LIFT, 0);
+            if (stepT >= 1f) {
+                foot[stepLeg] = target[stepLeg];
+                stepLeg = -1;
+                lift = 0f;
+            }
+        }
+    }
+
+    /** First collidable surface under (x, z) from 4 above to 8 below the body; the body height when there is none. */
+    private Vec3 ground(double x, double z) {
+        BlockHitResult hit = level().clip(new ClipContext(new Vec3(x, getY() + 4.0, z), new Vec3(x, getY() - 8.0, z),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        return hit.getType() == HitResult.Type.MISS ? new Vec3(x, getY(), z) : hit.getLocation();
     }
 
     @Override

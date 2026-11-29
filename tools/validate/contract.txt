@@ -45,3 +45,6 @@ tesla_bomb_projectile: root:bomb root:glow
 seismic_bomb_projectile: root:bomb
 smoke_bomb_projectile: root:bomb
 shrapnel_bomb_projectile: root:bomb
+alien_tripod: root:body root:glow root:head heat_ray heat_ray_glow head_glow root:leg0_upper root:leg1_upper root:leg2_upper leg0_lower leg1_lower leg2_lower root:tentacle0 root:tentacle1 root:tentacle2
+alien_drone: root:body root:ring root:glow
+heavy_bomber: root:body root:glow root:bay_doors bay_door_left bay_door_right root:bay_load

@@ -149,6 +149,11 @@ public abstract class AlienEntity extends Monster {
         entityData.set(DATA_SHOT_TIME, (int) level().getGameTime());
     }
 
+    /** Cancels the current shot visuals on both sides. */
+    protected void clearShot() {
+        entityData.set(DATA_SHOT_TIME, Integer.MIN_VALUE / 2);
+    }
+
     /** Ticks since the current shot started (both sides). */
     public float shotAge(float partialTick) {
         return (int) level().getGameTime() - shotTime() + partialTick;
@@ -227,16 +232,22 @@ public abstract class AlienEntity extends Monster {
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(r, r * 0.5, r))) {
-            if (e instanceof AlienEntity || e instanceof ArmorStand || !SpaceBlast.isTarget(e)) continue;
-            if (owner != null && (e == owner || !SpaceBlast.mayAffect(owner, e))) continue;
+            if (!isFoe(owner, e)) continue;
             double d = e.distanceToSqr(this);
-            // leash: never chase far away from the invaded area
-            if (d < bestD && horizontalDist(e.position(), center) < areaLeash()) {
+            if (d < bestD) {
                 best = e;
                 bestD = d;
             }
         }
         return best;
+    }
+
+    /** Valid target: alive, not an alien, not the owner, PvP-allowed, inside the leash. */
+    protected boolean isFoe(@Nullable ServerPlayer owner, LivingEntity e) {
+        if (!e.isAlive() || e instanceof AlienEntity || e instanceof ArmorStand || !SpaceBlast.isTarget(e)) return false;
+        if (owner != null && (e == owner || !SpaceBlast.mayAffect(owner, e))) return false;
+        // leash: never chase far away from the invaded area
+        return horizontalDist(e.position(), center) < areaLeash();
     }
 
     /** How far from the centre the squad fights. */

@@ -4,6 +4,7 @@ import com.craftostudio.skyforce.registry.SkySounds;
 import com.craftostudio.skyforce.space.SpaceBlast;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -18,6 +19,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+
+import java.util.Objects;
 
 /**
  * Small saucer of the invasion swarm: flies out of the wormhole into a formation slot and fires plasma bolts (direct
@@ -53,8 +56,10 @@ public class AlienDroneEntity extends AlienEntity {
     @Override
     protected LivingEntity scan(ServerLevel level) {
         if (!wide()) {
+            ServerPlayer owner = owner(level);
             for (AlienTripodEntity t : level.getEntitiesOfClass(AlienTripodEntity.class, getBoundingBox().inflate(64.0))) {
-                if (t.foe != null && t.foe.isAlive()) return t.foe;
+                // only our own squad's tripod, and its foe must pass our own owner/PvP/leash checks
+                if (t.foe != null && Objects.equals(t.ownerId(), ownerId()) && isFoe(owner, t.foe)) return t.foe;
             }
         }
         return super.scan(level);
@@ -90,8 +95,10 @@ public class AlienDroneEntity extends AlienEntity {
         velocity = velocity.add(want.subtract(velocity).scale(0.15));
         Vec3 next = position().add(velocity);
         if (!entityTicking(next) || !level().noCollision(this, getBoundingBox().move(velocity))) {
-            velocity = velocity.scale(0.3).add(0, 0.05, 0);
-            next = position().add(0, 0.05, 0);
+            // nudge up only into free space; under a ceiling just hold still
+            boolean up = level().noCollision(this, getBoundingBox().move(0, 0.05, 0));
+            velocity = up ? velocity.scale(0.3).add(0, 0.05, 0) : Vec3.ZERO;
+            next = up ? position().add(0, 0.05, 0) : position();
         }
         setPos(next.x, next.y, next.z);
     }

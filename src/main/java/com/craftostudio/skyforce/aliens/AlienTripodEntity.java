@@ -96,7 +96,10 @@ public class AlienTripodEntity extends AlienEntity {
 
     @Override
     protected boolean leaveTick(ServerLevel level) {
-        rayTick = -1;
+        if (rayTick >= 0) {
+            rayTick = -1;
+            clearShot();
+        }
         walkToward(level, home, WALK_SPEED * 1.2, 0.0);
         return horizontalDist(position(), home) < 2.5;
     }
@@ -196,6 +199,8 @@ public class AlienTripodEntity extends AlienEntity {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        rayTick = -1;
+        clearShot();
         if (level() instanceof ServerLevel level) {
             // cosmetic only (no owner): the wreck goes up in a fireball
             SpaceBlast.start(level, position().add(0, HEAD_HEIGHT * 0.8, 0), null, this, power(),

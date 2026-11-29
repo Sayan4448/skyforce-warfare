@@ -103,6 +103,12 @@ public class MothershipRemoteItem extends SpaceRemoteItem {
 
     @Override
     public boolean launch(ServerLevel level, ServerPlayer user, Vec3 target, int power, boolean cinematic) {
+        ItemStack held = user.getMainHandItem().getItem() == this ? user.getMainHandItem() : user.getOffhandItem();
+        return launch(level, user, target, power, cinematic, held);
+    }
+
+    @Override
+    protected boolean launch(ServerLevel level, ServerPlayer user, Vec3 target, int power, boolean cinematic, ItemStack used) {
         if (level.getEntities(SkyEntities.MOTHERSHIP.get(), e -> !e.isRemoved()).size() >= MAX_ACTIVE) {
             user.displayClientMessage(Component.translatableWithFallback("message.skyforce.mothership.too_many",
                     "The sky is busy: wait for the other mothership to leave").withStyle(ChatFormatting.GRAY), true);
@@ -112,8 +118,7 @@ public class MothershipRemoteItem extends SpaceRemoteItem {
         if (ship == null) return false;
         int hover = MothershipTimeline.hoverHeight(power);
         Vec3 portal = portalPosition(level, user.position(), target, hover + MothershipTimeline.PORTAL_LIFT, power);
-        ItemStack held = user.getMainHandItem().getItem() == this ? user.getMainHandItem() : user.getOffhandItem();
-        ship.<MothershipEntity>setup(target, user, power, target, cinematic).init(portal, hover, blastRadius(power), mode(held));
+        ship.<MothershipEntity>setup(target, user, power, target, cinematic).init(portal, hover, blastRadius(power), mode(used));
         return level.addFreshEntity(ship);
     }
 

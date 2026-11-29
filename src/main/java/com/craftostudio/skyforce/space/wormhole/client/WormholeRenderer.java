@@ -31,7 +31,7 @@ public class WormholeRenderer extends EntityRenderer<WormholeEntity> {
 
     @Override
     public void render(WormholeEntity e, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        float t = e.tickCount + partialTick;
+        float t = e.animAge(partialTick);
         float open = WormholeEntity.openness(t);
         if (open > 0.01f) {
             float r = e.radius() * open;

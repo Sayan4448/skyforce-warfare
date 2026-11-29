@@ -80,6 +80,11 @@ public abstract class SpaceRemoteItem extends Item implements SelectableRemote {
      */
     public abstract boolean launch(ServerLevel level, ServerPlayer user, Vec3 target, int power, boolean cinematic);
 
+    /** Same as {@link #launch(ServerLevel, ServerPlayer, Vec3, int, boolean)}, with the remote stack actually used. */
+    protected boolean launch(ServerLevel level, ServerPlayer user, Vec3 target, int power, boolean cinematic, ItemStack used) {
+        return launch(level, user, target, power, cinematic);
+    }
+
     /**
      * Blast radius at this power level, {@code SkyConfig.EXPLOSION_SCALE} included (use {@link SpaceBlast#radius}), for
      * the danger zone, the tooltip and the action bar. Safe without a loaded world (config getters fall back).
@@ -198,7 +203,7 @@ public abstract class SpaceRemoteItem extends Item implements SelectableRemote {
         // Decided before the launch: a user inside the blast zone gets no cinematic (it would hold him still and hide the
         // DANGER warning), only the warning, so he can run (V4 contract section 3).
         boolean inDanger = needsTarget() && inDangerZone(user.position(), target, power);
-        if (!launch(serverLevel, user, target, power, !inDanger)) return InteractionResultHolder.fail(stack);
+        if (!launch(serverLevel, user, target, power, !inDanger, stack)) return InteractionResultHolder.fail(stack);
 
         startRecharge(user);
         stack.hurtAndBreak(1, user, p -> p.broadcastBreakEvent(hand)); // no-op in creative

@@ -44,6 +44,13 @@ public final class SkyKeys {
     public static final KeyMapping CONTROL_MODE = key("control_mode", GLFW.GLFW_KEY_V);    // optional mouse-aim mode
     public static final KeyMapping MINIMAP = key("minimap", GLFW.GLFW_KEY_M);
     public static final KeyMapping NEXT_BOMB = key("next_bomb", GLFW.GLFW_KEY_N);          // V4: next special bomb type
+    // V8 jet flight: arrows roll (left/right) and pitch (up = nose down, down = nose up), B barrel roll, L auto-landing
+    public static final KeyMapping ROLL_LEFT = key("roll_left", GLFW.GLFW_KEY_LEFT);
+    public static final KeyMapping ROLL_RIGHT = key("roll_right", GLFW.GLFW_KEY_RIGHT);
+    public static final KeyMapping PITCH_DOWN = key("pitch_down", GLFW.GLFW_KEY_UP);
+    public static final KeyMapping PITCH_UP = key("pitch_up", GLFW.GLFW_KEY_DOWN);
+    public static final KeyMapping BARREL_ROLL = key("barrel_roll", GLFW.GLFW_KEY_B);    // IA's rocket boost shares B
+    public static final KeyMapping AUTO_LAND = key("auto_land", GLFW.GLFW_KEY_L);        // vanilla L click swallowed in a jet
 
     private static KeyMapping key(String id, int glfwKey) {
         return new KeyMapping("key." + SkyForce.MOD_ID + "." + id, IN_VEHICLE, InputConstants.Type.KEYSYM, glfwKey, CATEGORY);
@@ -106,7 +113,7 @@ public final class SkyKeys {
     }
 
     private static final KeyMapping[] ALL = {FIRE_PRIMARY, FIRE_SECONDARY, NEXT_WEAPON, FLARES, CYCLE_TARGET,
-            AFTERBURNER, CONTROL_MODE, MINIMAP, NEXT_BOMB};
+            AFTERBURNER, CONTROL_MODE, MINIMAP, NEXT_BOMB, ROLL_LEFT, ROLL_RIGHT, PITCH_DOWN, PITCH_UP, BARREL_ROLL, AUTO_LAND};
 
     private SkyKeys() {}
 }

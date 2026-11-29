@@ -44,8 +44,49 @@ public final class JetClient {
     }
 
     /** Game events (FORGE bus): control-mode toggle, afterburner key, engine loops. */
+    /** s2c JetAutoLandStripMessage: the server's strip for the local pilot's jet. */
+    public static void onAutoLandStrip(int jetId, double x, double y, double z, float dx, float dz) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(jetId) instanceof JetEntity jet) {
+            jet.beginAutoLand(x, y, z, dx, dz);  // checks it is still the local pilot's, airborne, keyboard mode
+        }
+    }
+
     @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Events {
+        /**
+         * V8 flight keys, before the level ticks (and before vanilla's key handling): arrows, B barrel roll, L
+         * auto-landing. Vanilla's L (advancements) click is dropped while piloting a jet with the default binding.
+         */
+        @SubscribeEvent
+        public static void onClientTickStart(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.START) {
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) {
+                return;
+            }
+            JetEntity jet = mc.player.getVehicle() instanceof JetEntity j && j.getControllingPassenger() == mc.player ? j : null;
+            boolean barrel = false, land = false;
+            while (SkyKeys.BARREL_ROLL.consumeClick()) barrel = true;
+            while (SkyKeys.AUTO_LAND.consumeClick()) land = true;
+            if (jet == null) {
+                return;
+            }
+            if (SkyKeys.AUTO_LAND.getKey().equals(mc.options.keyAdvancements.getKey())) {
+                //noinspection StatementWithEmptyBody
+                while (mc.options.keyAdvancements.consumeClick()) {
+                }
+            }
+            boolean free = mc.screen == null;
+            float roll = free ? (held(mc, SkyKeys.ROLL_RIGHT) ? 1.0f : 0.0f) - (held(mc, SkyKeys.ROLL_LEFT) ? 1.0f : 0.0f) : 0.0f;
+            float pitch = free ? (held(mc, SkyKeys.PITCH_DOWN) ? 1.0f : 0.0f) - (held(mc, SkyKeys.PITCH_UP) ? 1.0f : 0.0f) : 0.0f;
+            jet.setArrowInputs(roll, pitch);
+            if (barrel) jet.barrelRoll();
+            if (land) jet.toggleAutoLand();
+        }
+
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) {
@@ -74,7 +115,7 @@ public final class JetClient {
 
             if (jet != null && jet.hasAfterburner()) {
                 // Held = afterburner. Set locally for instant feedback; the server re-syncs it to everyone.
-                boolean want = afterburnerHeld(mc) && mc.screen == null;
+                boolean want = held(mc, SkyKeys.AFTERBURNER) && mc.screen == null;
                 if (want != jet.isAfterburnerOn()) {
                     jet.setAfterburner(want);
                     NetworkHandler.sendToServer(new AfterburnerMessage(want));
@@ -85,13 +126,12 @@ public final class JetClient {
         }
 
         /**
-         * The afterburner key is held. {@code KeyMapping.isDown()} alone is not enough: SkyKeys use their own conflict
+         * A SkyKey (afterburner, V8 arrows) is held. {@code KeyMapping.isDown()} alone is not enough: SkyKeys use their own conflict
          * context (not IN_GAME), so Forge's KeyModifier.NONE reports them inactive while any modifier key is down, and
          * the default afterburner key is itself a modifier (left Ctrl); Shift (throttle down) would block a rebound key
          * too. The physical key state covers that case; isDown() still covers synthetic presses (KeyMapping.setDown).
          */
-        private static boolean afterburnerHeld(Minecraft mc) {
-            KeyMapping k = SkyKeys.AFTERBURNER;
+        private static boolean held(Minecraft mc, KeyMapping k) {
             if (k.isDown()) {
                 return true;
             }

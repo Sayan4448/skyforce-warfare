@@ -350,6 +350,12 @@ public final class JetHud {
         // Pull up: under 3 s to the ground at the current sink rate, gear up
         boolean pullUp = v.y < -0.3 && jet.heightAboveGround < JetEntity.HUD_PROBE
                 && jet.heightAboveGround / -v.y < 60.0 && jet.gear < 0.99f;
+        double land = jet.autoLandDistance();
+        if (land >= 0.0) {
+            g.drawCenteredString(font, Component.translatableWithFallback("skyforce.hud.autoland", "AUTO-LAND %s m",
+                    (int) land), cx, y, BRIGHT);
+            y += 14;
+        }
         if (jet.isStalling()) {
             if (blink) warning(g, font, Component.translatableWithFallback("skyforce.hud.stall", "DÉCROCHAGE !"), cx, y);
             y += 14;

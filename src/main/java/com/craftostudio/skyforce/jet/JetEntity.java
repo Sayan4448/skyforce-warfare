@@ -17,6 +17,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -45,7 +46,7 @@ import java.util.List;
  * Flight is simulated on the pilot's client (IA design); the afterburner flag and (V4) the bank are the extra synced
  * state. Gear, canopy and control surfaces are derived on every side from synced data (position, rotation, passengers).
  * <p>
- * V4: no pitch limit. Holding S flies a full loop, double-tapping Q/D flies an aileron roll. The attitude is stored
+ * V4: no pitch limit. Holding S flies a full loop; V8: B flies the barrel roll, arrows roll, Q/D yaw, L auto-lands. The attitude is stored
  * canonically ({@link Attitude}: |pitch| <= 90, what the server accepts); past the vertical the jet switches Euler
  * triple ({@link #flipFamily}) with its start-of-tick values and its riders, so nothing that interpolates ever jumps.
  * The camera of the local rider is built every frame by jet.client.CockpitCamera ({@link CockpitView}).
@@ -77,8 +78,27 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
      * toward the head, through the vertical and over the top. The triple switches at |bank| = 90° ± this.
      */
     private static final float FRAME_HYSTERESIS = 10.0f;
-    /** A second press of Q or D within this many ticks of the first flies a full aileron roll that way. */
-    private static final int DOUBLE_TAP_TICKS = 7;
+    // V8 controls: Q/D rudder, arrows roll, lift turns a banked jet
+    /** Arrow roll rate = JSON rollRate times this (degrees per tick, eased in by ROLL_EASE). */
+    private static final float ARROW_ROLL_SCALE = 1.4f;
+    private static final float ROLL_EASE = 0.35f;
+    /** Rudder (Q/D) yaw rate = JSON yaw speed times this: a flat, slow turn, no bank. */
+    private static final float RUDDER_SCALE = 0.55f;
+    /** The wing's lift alone turns a banked jet at this share of the JSON yaw speed times sin(bank); pulling adds to it. */
+    private static final float LIFT_TURN = 0.7f;
+    /** Nose drop (degrees per tick) of a jet on its back, half of it at knife edge: lift no longer holds the nose up. */
+    private static final float BANK_SINK = 0.35f;
+    /** Wings level out by themselves only after this many ticks without roll input, and only under AUTO_LEVEL_BANK. */
+    private static final int AUTO_LEVEL_DELAY = 40;
+    private static final float AUTO_LEVEL_BANK = 60.0f;
+    private static final float AUTO_LEVEL_GAIN = 0.04f;
+    private static final float AUTO_LEVEL_RATE = 1.5f;
+    // V8 auto-landing (client autopilot; the server finds the strip, AutoLandSearch)
+    private static final double FINAL_DISTANCE = 110.0;
+    private static final double GLIDE_TAN = Math.tan(5.0 * Math.PI / 180.0);
+    private static final double FLARE_HEIGHT = 2.5;
+    private static final int AUTO_LAND_TIMEOUT = 2400;
+    private static final int AUTO_LAND_COOLDOWN = 40;
     /** V7 evasive barrel roll rate (degrees per tick): 360° in 0.75 s (V4 flew 18). */
     private static final float AILERON_ROLL_RATE = 24.0f;
     /** Peak sideways slip during the roll (blocks per tick, sine profile): about 5.7 blocks off the old line. */
@@ -139,13 +159,22 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     private boolean ownCollisionDamage;                 // inside move(): hides IA's built-in collision damage
     // V4 loops and rolls (controlling side only)
     private boolean invertedFrame;                      // the controller flies the other Euler triple (bank past ±90)
-    private boolean uprighting;                         // rolling back upright after inverted flight: no turn yet
     private int pullTicks;                              // ticks the current pitch key has been held
     private float pullSign;
-    private float prevRollInput;
-    private int lastTapTick = -100;
-    private float lastTapSign;
-    private float aileronRoll;                          // degrees of aileron roll left to fly, signed (+ = to the right)
+    // V8 controls (pilot's client): arrows, eased roll and rudder rates
+    private float arrowRoll;                            // +1 = roll right
+    private float arrowPitch;                           // +1 = nose down (up arrow)
+    private float rollVel, yawVel;
+    private int rollIdleTicks;
+    // V8 auto-landing: client autopilot state, server search
+    private Vec3 landTouch;                             // touchdown point, null = autopilot off
+    private float landDx, landDz;                       // landing direction (unit)
+    private int landPhase;                              // 1 line up, 2 final, 3 roll-out
+    private int landTicks;
+    private AutoLandSearch landSearch;
+    private ServerPlayer landPilot;
+    private long lastLandRequest = -1000L;
+    private float aileronRoll;                         // degrees of aileron roll left to fly, signed (+ = to the right)
     /** Missiles already given their lock-break chance: one roll of the dice per missile, however often the pilot rolls. */
     private final java.util.Set<java.util.UUID> rolledAgainst = new java.util.HashSet<>();
     private long lastEvasive = -1000L;                  // server: game time of the last lock-break attempt
@@ -277,18 +306,26 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
             pushHeldSinceGround = true;
         }
 
+        if (landTouch != null && (!isLocalPilot() || isLocalArcade())) {
+            landTouch = null;  // pilot changed or switched to mouse mode
+        }
         flightController = !onGround() && !isLocalArcade();
         if (flightController) {
             // Only the smoothing tail of the last ground inputs reached IA's mapping (setInputs zeroes them in the air)
             setYRot(yaw);
             setXRot(pitch);
-            flyKeyboard(t);
+            if (landTouch != null) {
+                flyAutoLand(t);
+            } else {
+                flyKeyboard(t);
+            }
         } else {
             pitchRate = 0.0f;
             pullTicks = 0;
             aileronRoll = 0.0f;
             invertedFrame = false;
-            uprighting = false;
+            rollVel = 0.0f;
+            yawVel = 0.0f;
             if (isLocalArcade()) {
                 setXRot(Mth.clamp(getXRot(), -ARCADE_PITCH_LIMIT, ARCADE_PITCH_LIMIT));
             }
@@ -296,6 +333,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
 
         if (onGround()) {
             groundRoll(t);
+            if (landTouch != null) {
+                rollOut();
+            }
         }
 
         if (isAfterburnerActive()) {
@@ -316,57 +356,52 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     }
 
     /**
-     * Keyboard flight (V3, V4 loops): Q/D bank toward a target bank and the wings level out again when released; the
-     * bank turns the nose (coordinated turn, full bank = the JSON yaw speed); Z/S command a pitch rate that builds up
-     * and settles smoothly, with no limit (a held S flies a loop); with no key the jet holds its attitude.
+     * Keyboard flight (V8 scheme): Z/S and the up/down arrows command a pitch rate that builds up and settles smoothly,
+     * with no limit (a held S flies a loop); the left/right arrows roll continuously and any bank holds; Q/D are the
+     * rudder; bank + pull turns (lift vector). With no key the jet holds its attitude.
      * <p>
      * It flies the Euler triple whose bank is within ±90° (the "working frame", the pilot's head up): pitch then always
      * means toward the head or the feet, and the frame stays continuous through a loop while the canonical triple
      * flips at the vertical. Wings-level while a pitch key is held means level in that frame (along the loop), so the
-     * auto-level never fights a loop. Inverted with no pitch key, the jet rolls back upright the short way (Q/D roll
-     * it their way meanwhile). A double tap of Q/D flies a full aileron roll.
+     * auto-level never fights a loop. B flies a full barrel roll ({@link #barrelRoll}).
      */
     private void flyKeyboard(JetType t) {
-        float maxBank = Mth.clamp(getProperties().get(VehicleStat.ROLL_FACTOR), 10.0f, 85.0f);
-        float pitchIn = pushHeldSinceGround ? 0.0f : pitchInput;
+        float pitchIn = Mth.clamp((pushHeldSinceGround ? 0.0f : pitchInput) + arrowPitch, -1.0f, 1.0f);
         boolean pulling = pitchIn != 0.0f;
         pullTicks = pulling && pitchIn == pullSign ? pullTicks + 1 : pulling ? 1 : 0;
         pullSign = pitchIn;
 
-        invertedFrame = Math.abs(Mth.wrapDegrees(roll)) > 90.0f + (invertedFrame ? -FRAME_HYSTERESIS : FRAME_HYSTERESIS);
+        float canonicalBank = Mth.wrapDegrees(roll);
+        invertedFrame = Math.abs(canonicalBank) > 90.0f + (invertedFrame ? -FRAME_HYSTERESIS : FRAME_HYSTERESIS);
         if (invertedFrame) {
             flipFamily();  // bank now within about ±100°
         }
-        boolean recovering = invertedFrame && !pulling;  // upside down, nothing pulled: roll back upright
-        if (recovering) {
-            uprighting = true;
-        } else if (pulling || Math.abs(roll) <= maxBank) {
-            uprighting = false;  // back within a normal bank (or pulling again): turns as usual
-        }
 
-        // Roll
+        // Roll (V8): the arrows roll continuously, any bank holds (inverted too); B flies a full barrel roll. Only after
+        // AUTO_LEVEL_DELAY ticks with no roll input, and under AUTO_LEVEL_BANK (not knife edge or inverted on purpose),
+        // do the wings level out gently.
         boolean aileron = aileronRoll != 0.0f;
-        float rollDelta;
         if (aileron) {
-            rollDelta = Math.copySign(Math.min(AILERON_ROLL_RATE, Math.abs(aileronRoll)), aileronRoll);
+            float rollDelta = Math.copySign(Math.min(AILERON_ROLL_RATE, Math.abs(aileronRoll)), aileronRoll);
             aileronRoll -= rollDelta;
-        } else if (recovering) {
-            // The canonical bank is past ±90°: the upright target only takes over once the frame switches back.
-            float side = rollInput != 0.0f ? -Math.signum(rollInput) : roll >= 0.0f ? 1.0f : -1.0f;
-            rollDelta = side * t.rollRate;
+            roll += rollDelta;
+            rollIdleTicks = 0;
+            rollVel = 0.0f;
         } else {
-            float targetBank = -rollInput * maxBank * (1.0f - inWaterLevel);  // IA roll convention: negative = left wing down
-            rollDelta = Mth.clamp((targetBank - roll) * t.rollResponse, -t.rollRate, t.rollRate);
+            float targetVel = 0.0f;
+            if (arrowRoll != 0.0f) {
+                rollIdleTicks = 0;
+                targetVel = arrowRoll * t.rollRate * ARROW_ROLL_SCALE * (1.0f - inWaterLevel);  // + = right wing down
+            } else if (++rollIdleTicks > AUTO_LEVEL_DELAY && Math.abs(canonicalBank) < AUTO_LEVEL_BANK) {
+                targetVel = Mth.clamp(-canonicalBank * AUTO_LEVEL_GAIN, -AUTO_LEVEL_RATE, AUTO_LEVEL_RATE);
+            }
+            rollVel += (targetVel - rollVel) * ROLL_EASE;
+            roll += rollVel;
         }
-        roll += rollDelta;
 
-        // Coordinated turn, fading out near the vertical and reversing past it (lift points the other way over the top).
-        // None during an aileron roll (it would wobble the heading) or while rolling back upright, until the bank is
-        // back within the normal maximum (else the roll-out would swing the heading by ~35°).
-        if (!aileron && !uprighting) {
-            float overTheTop = Mth.clamp(3.0f * Mth.cos(getXRot() * DEG), -1.0f, 1.0f);
-            setYRot(getYRot() + getProperties().get(VehicleStat.YAW_SPEED) * Mth.sin(roll * DEG) / Mth.sin(maxBank * DEG) * overTheTop);
-        }
+        // Rudder (Q/D): a flat yaw, no bank. rollInput +1 = Q = left, yaw + = right.
+        float yawSpeed = getProperties().get(VehicleStat.YAW_SPEED);
+        yawVel += (-rollInput * yawSpeed * RUDDER_SCALE - yawVel) * ROLL_EASE;
 
         // Pitch: rate-based, a sustained pull tightens up for loops
         float scale = KEYBOARD_PITCH_SCALE;
@@ -376,7 +411,14 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         }
         float targetRate = pitchIn * getProperties().get(VehicleStat.PITCH_SPEED) * scale;
         pitchRate += (targetRate - pitchRate) * (Math.abs(targetRate) > Math.abs(pitchRate) ? t.pitchResponse : t.pitchRelease);
-        float pitch = getXRot() + pitchRate;
+        // Body rates into Euler rates (working frame): a pull turns the nose toward the pilot's head, so bank + pull =
+        // turn, and the wing's lift alone turns a banked jet gently; the rudder yaws toward a wing (nose down at knife
+        // edge). Heading terms fade out near the vertical and reverse past it, as in V4.
+        float sinBank = Mth.sin(roll * DEG), cosBank = Mth.cos(roll * DEG);
+        float overTheTop = Mth.clamp(3.0f * Mth.cos(getXRot() * DEG), -1.0f, 1.0f);
+        float lift = aileron ? 0.0f : LIFT_TURN * yawSpeed;
+        setYRot(getYRot() + ((lift - pitchRate) * sinBank + yawVel * cosBank) * overTheTop);
+        float pitch = getXRot() + pitchRate * cosBank + yawVel * sinBank;
         boolean stabilize = false;
         if (rotationTicks > 0) {
             rotationTicks--;
@@ -390,10 +432,161 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         }
         setXRot(pitch);  // IA keeps it in [-180, 180)
         canonicalize();
+        if (!aileron && Math.abs(getXRot()) < 80.0f) {
+            // canonical: + = nose toward the ground whatever the bank; a jet on its back has to push to hold its line
+            setXRot(getXRot() + BANK_SINK * 0.5f * (1.0f - Mth.cos(roll * DEG)));
+        }
         if (stabilize) {
             // gyroscope upgrade still levels the nose, toward the horizon whatever the bank (canonical pitch)
             setXRot(getXRot() * (1.0f - getProperties().getAdditive(VehicleStat.STABILIZER)));
         }
+    }
+
+    // --- Auto-landing (V8) ----------------------------------------------------------------------
+
+    /** Horizontal distance to the touchdown point while the autopilot lands (HUD), else -1. */
+    public double autoLandDistance() {
+        return landTouch == null ? -1.0 : Math.hypot(getX() - landTouch.x, getZ() - landTouch.z);
+    }
+
+    /** Pilot's client (L): stop the autopilot, or ask the server for a strip. Keyboard mode, airborne only. */
+    public void toggleAutoLand() {
+        if (landTouch != null) {
+            stopAutoLand("message.skyforce.jet.autoland_cancel", "Atterrissage auto annulé");
+        } else if (isLocalPilot() && !onGround() && !isLocalArcade()) {
+            NetworkHandler.sendToServer(new JetAutoLandMessage());
+        }
+    }
+
+    /** Pilot's client: the server's strip (JetAutoLandStripMessage). */
+    public void beginAutoLand(double x, double y, double z, float dx, float dz) {
+        float len = Mth.sqrt(dx * dx + dz * dz);
+        if (!isLocalPilot() || onGround() || isLocalArcade() || len < 0.5f || !Double.isFinite(x + y + z)) return;
+        landTouch = new Vec3(x, y, z);
+        landDx = dx / len;
+        landDz = dz / len;
+        landPhase = 1;
+        landTicks = 0;
+        aileronRoll = 0.0f;
+        pilotMessage(Component.translatableWithFallback("message.skyforce.jet.autoland_on", "Atterrissage auto : piste à %s m",
+                (int) autoLandDistance()), ChatFormatting.GREEN);
+    }
+
+    private void stopAutoLand(String key, String fallback) {
+        if (landTouch == null) return;
+        landTouch = null;
+        landPhase = 0;
+        pilotMessage(Component.translatableWithFallback(key, fallback), ChatFormatting.YELLOW);
+    }
+
+    private void pilotMessage(Component text, ChatFormatting color) {
+        if (getControllingPassenger() instanceof Player p) p.displayClientMessage(text.copy().withStyle(color), true);
+    }
+
+    /**
+     * Autopilot (pilot's client, airborne): steers the nose straight toward a guidance point, banks with the turn for
+     * the look, tracks a path angle and the speed. Phase 1 flies to a point {@link #FINAL_DISTANCE} out on the extended
+     * centreline (further out while facing the wrong way, so it turns around), phase 2 follows the centreline down a 5°
+     * slope with the gear down, flares and cuts the throttle over the threshold. Works in the canonical triple.
+     */
+    private void flyAutoLand(JetType t) {
+        invertedFrame = false;
+        pitchRate = 0.0f;
+        pullTicks = 0;
+        aileronRoll = 0.0f;
+        rollVel = 0.0f;
+        yawVel = 0.0f;
+        if (++landTicks > AUTO_LAND_TIMEOUT) {
+            stopAutoLand("message.skyforce.jet.autoland_cancel", "Atterrissage auto annulé");
+            return;
+        }
+        double ex = getX() - landTouch.x, ez = getZ() - landTouch.z;
+        double along = ex * landDx + ez * landDz;   // < 0 before the touchdown point
+        double cross = ex * -landDz + ez * landDx;
+        float hx = -Mth.sin(getYRot() * DEG), hz = Mth.cos(getYRot() * DEG);
+        double aligned = hx * landDx + hz * landDz;
+        if (landPhase == 1 && along < -FINAL_DISTANCE + 25.0 && Math.abs(cross) < 20.0 && aligned > 0.7) {
+            landPhase = 2;
+        }
+        double height = getY() - landTouch.y;
+        double tx, tz, ty;
+        float gamma, speedTarget;
+        boolean flare = false;
+        if (landPhase == 1) {
+            double out = FINAL_DISTANCE + 50.0 * (1.0 - aligned);
+            tx = landTouch.x - landDx * out;
+            tz = landTouch.z - landDz * out;
+            ty = landTouch.y + FINAL_DISTANCE * GLIDE_TAN + 4.0;
+            gamma = (float) Mth.clamp((ty - getY()) * 0.8, -10.0, 10.0);
+            speedTarget = t.stallSpeed * 1.6f;
+        } else {
+            double ahead = Math.min(along + 30.0, 20.0);  // carrot on the centreline: lines up as it closes in
+            tx = landTouch.x + landDx * ahead;
+            tz = landTouch.z + landDz * ahead;
+            ty = landTouch.y + Math.max(0.0, -along) * GLIDE_TAN + 0.3;
+            flare = height < FLARE_HEIGHT;
+            gamma = flare ? -1.0f : -5.0f + (float) Mth.clamp((ty - getY()) * 1.5, -6.0, 6.0);
+            speedTarget = t.stallSpeed * 1.3f;
+        }
+
+        float yawSpeed = Math.max(0.1f, getProperties().get(VehicleStat.YAW_SPEED));
+        float yawWanted = (float) Math.toDegrees(Math.atan2(-(tx - getX()), tz - getZ()));
+        float turn = Mth.clamp(Mth.wrapDegrees(yawWanted - getYRot()) * 0.12f, -yawSpeed * 0.8f, yawSpeed * 0.8f);
+        setYRot(getYRot() + turn);
+        float bankWanted = Mth.clamp(turn / yawSpeed * 55.0f, -45.0f, 45.0f);  // + = right wing down = right turn
+        roll += Mth.clamp(Mth.wrapDegrees(bankWanted - roll) * 0.2f, -t.rollRate, t.rollRate);
+        setXRot(getXRot() + Mth.clamp(-gamma - getXRot(), -2.0f, 2.0f));  // xRot + = nose down
+
+        double speed = getDeltaMovement().length();
+        setThrottle(flare ? 0.0f : Mth.clamp(0.5f + (float) (speedTarget - speed) * 2.5f, 0.05f, 1.0f));
+    }
+
+    /** Pilot's client, autopilot on the ground: idle, firm brakes, done once stopped. */
+    private void rollOut() {
+        landPhase = 3;
+        setThrottle(0.0f);
+        setDeltaMovement(getDeltaMovement().multiply(0.93, 1.0, 0.93));
+        if (getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
+            stopAutoLand("message.skyforce.jet.autoland_done", "Atterrissage terminé");
+        }
+    }
+
+    /** IA sends an EnginePowerMessage per change: only move the throttle by a useful step. */
+    private void setThrottle(float target) {
+        float now = getEngineTarget();
+        if (Math.abs(now - target) > 0.05f || (target == 0.0f && now != 0.0f)) {
+            setEngineTarget(target);
+        }
+    }
+
+    /** Server (JetAutoLandMessage, sender = this jet's pilot): start a budgeted strip search, rate-limited. */
+    void requestAutoLand(ServerPlayer pilot) {
+        long now = level().getGameTime();
+        if (now - lastLandRequest < AUTO_LAND_COOLDOWN || onGround() || landSearch != null) return;
+        lastLandRequest = now;
+        landSearch = new AutoLandSearch(getX(), getZ(), getYRot());
+        landPilot = pilot;
+        pilot.displayClientMessage(Component.translatableWithFallback("message.skyforce.jet.autoland_search",
+                "Recherche d'une piste…"), true);
+    }
+
+    /** Server tick: advance the search, then hand the strip to the pilot (or tell them there is none). */
+    private void tickLandSearch() {
+        if (landPilot == null || getControllingPassenger() != landPilot || landPilot.isRemoved()) {
+            landSearch = null;
+            landPilot = null;
+            return;
+        }
+        if (!landSearch.step(level())) return;
+        AutoLandSearch.Strip s = landSearch.result();
+        if (s != null) {
+            NetworkHandler.sendToPlayer(new JetAutoLandStripMessage(getId(), s.x(), s.y(), s.z(), s.dx(), s.dz()), landPilot);
+        } else {
+            landPilot.displayClientMessage(Component.translatableWithFallback("message.skyforce.jet.autoland_none",
+                    "Aucune piste plate trouvée (%s blocs)", AutoLandSearch.RADIUS).withStyle(ChatFormatting.RED), true);
+        }
+        landSearch = null;
+        landPilot = null;
     }
 
     /**
@@ -578,25 +771,33 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         return ControlMode.mouseAim && isLocalPilot();
     }
 
+    /** Pilot's client, every tick (JetClient): arrow keys, roll +1 = right, pitch +1 = nose down. Any input stops the autopilot. */
+    public void setArrowInputs(float roll, float pitch) {
+        arrowRoll = Mth.clamp(roll, -1.0f, 1.0f);
+        arrowPitch = Mth.clamp(pitch, -1.0f, 1.0f);
+        if (landTouch != null && (roll != 0.0f || pitch != 0.0f)) {
+            stopAutoLand("message.skyforce.jet.autoland_cancel", "Atterrissage auto annulé");
+        }
+    }
+
+    /**
+     * Pilot's client (B): a full 360° barrel roll toward the held arrow (or Q/D), right by default; airborne, keyboard
+     * mode. The server may break missile locks (JetRollMessage, its own cooldown and once-per-missile limit).
+     */
+    public void barrelRoll() {
+        if (!isLocalPilot() || onGround() || isLocalArcade() || aileronRoll != 0.0f) return;
+        stopAutoLand("message.skyforce.jet.autoland_cancel", "Atterrissage auto annulé");
+        float sign = arrowRoll != 0.0f ? Math.signum(arrowRoll) : rollInput != 0.0f ? -Math.signum(rollInput) : 1.0f;
+        aileronRoll = sign * 360.0f;  // + = to the right
+        NetworkHandler.sendToServer(new JetRollMessage());
+    }
+
     @Override
     public void setInputs(float x, float y, float z) {
         // Raw keys for the keyboard controller and the runway helpers (only the local pilot passes non-zero values)
-        if (x != 0.0f && prevRollInput == 0.0f) {
-            // A fresh Q/D press: the second one within DOUBLE_TAP_TICKS flies an aileron roll that way (airborne,
-            // keyboard mode). The opposite key cancels a roll in progress.
-            float sign = Math.signum(x);
-            if (aileronRoll != 0.0f && Math.signum(aileronRoll) == sign) {
-                aileronRoll = 0.0f;  // a roll to the left is negative while Q is +1: same sign = the other key
-            } else if (sign == lastTapSign && tickCount - lastTapTick <= DOUBLE_TAP_TICKS && !onGround() && !isLocalArcade()) {
-                aileronRoll = -sign * 360.0f;
-                lastTapTick = -100;
-                if (isLocalPilot()) NetworkHandler.sendToServer(new JetRollMessage());  // the server may break missile locks
-            } else {
-                lastTapTick = tickCount;
-                lastTapSign = sign;
-            }
+        if (landTouch != null && (x != 0.0f || y != 0.0f || z != 0.0f)) {
+            stopAutoLand("message.skyforce.jet.autoland_cancel", "Atterrissage auto annulé");  // the pilot takes over
         }
-        prevRollInput = x;
         rollInput = x;
         pitchInput = z;
         if (isLocalArcade() && getControllingPassenger() instanceof Player pilot) {
@@ -782,6 +983,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
 
         super.tick();
 
+        if (!client && landSearch != null) {
+            tickLandSearch();
+        }
         if (!client && !(getControllingPassenger() instanceof Player)
                 && Math.abs(Mth.wrapDegrees(entityData.get(BANK) - roll)) > 0.05f) {
             entityData.set(BANK, roll);  // the server flies an unmanned jet: everyone follows its bank
@@ -826,6 +1030,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
             }
         } else if (onGround() || heightAboveGround < t.gearDownHeight || visualSpeed < t.gearDownSpeed) {
             gearDownTarget = true;
+        }
+        if (landTouch != null && landPhase >= 2) {
+            gearDownTarget = true;  // autopilot on final
         }
         prevGear = gear;
         gear = gearDownTarget ? Math.min(1.0f, gear + 0.06f) : Math.max(0.0f, gear - 0.04f);

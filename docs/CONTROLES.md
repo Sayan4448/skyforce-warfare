@@ -1,6 +1,9 @@
 # SkyForce Warfare : guide des commandes (V7)
 
-Nouveau en V7 (§ 15) : l'**esquive** (double appui sur **Q** ou **D**), les **modes d'attaque** du vaisseau-mère et des
+Nouveau en V8 (§ 3) : nouvelles commandes des avions (**flèches** = inclinaison, **Q / D** = palonnier, **B** =
+tonneau, **L** = atterrissage automatique).
+
+Nouveau en V7 (§ 15) : l'**esquive** (touche **B** depuis la V8), les **modes d'attaque** du vaisseau-mère et des
 tripodes, le **cockpit insonorisé** et la télécommande **Invasion alien**.
 
 Salut pilote ! Depuis la V3, **tout se joue au clavier**. La souris sert seulement à regarder autour de toi (et à
@@ -64,7 +67,11 @@ Ces touches marchent **seulement à bord** d'un véhicule SkyForce : à pied, F,
 | Touche | Avions | Hélico Frelon | Chars |
 |---|---|---|---|
 | **Z / S** | piquer (nez en bas) / cabrer (nez en haut) | avancer / reculer | avancer / reculer |
-| **Q / D** | virer à gauche / à droite | tourner sur place | tourner |
+| **Q / D** | palonnier : le nez tourne à gauche / à droite, sans pencher | tourner sur place | tourner |
+| **Flèches ← / →** | pencher (rouler) à gauche / à droite, sans limite | — | — |
+| **Flèches ↑ / ↓** | piquer / cabrer (comme Z / S) | — | — |
+| **B** | tonneau complet (esquive, § 15) | — | — |
+| **L** | atterrissage automatique (encore L = annuler) | — | — |
 | **Espace / Maj** | plus de gaz / moins de gaz | monter / descendre | — |
 | **F** | canon | canon de nez | canon principal |
 | **C** | arme secondaire choisie | arme secondaire choisie | 2e arme (voir § 5) |
@@ -85,14 +92,27 @@ Ces touches marchent **seulement à bord** d'un véhicule SkyForce : à pied, F,
 2. Roule bien droit. Après environ 25 blocs (moins pour le Marteau), tire doucement le nez vers le haut avec **S**.
 3. Le train d'atterrissage rentre tout seul en l'air et ressort tout seul près du sol.
 
-**Piloter :** **Q / D** penche l'avion et le fait tourner. Lâche la touche : les ailes se remettent à plat toutes
-seules. **Z** fait piquer, **S** fait cabrer. Si tu vas trop lentement, l'avion décroche (« DÉCROCHAGE ! ») : redonne
-des gaz et baisse le nez.
+**Piloter (V8), comme un vrai avion :**
+- les **flèches ← / →** penchent l'avion. Il reste penché tant que tu ne le redresses pas, même **sur le dos** ;
+- pour **virer**, penche avec une flèche puis **tire avec S** (ou ↓) : l'avion tourne du côté où il penche. Penché sans
+  tirer, il tourne doucement et perd un peu le nez ; sur le dos, pousse avec **Z** pour garder ta ligne ;
+- **Q / D** (palonnier) tournent le nez à plat, lentement, sans pencher : pratique pour viser ou s'aligner ;
+- **Z / S** (ou ↑ / ↓) font piquer et cabrer ;
+- lâche les flèches 2 secondes et, si l'avion penche peu (moins de 60°), les ailes se remettent à plat doucement.
+  Plus penché ou sur le dos, il garde sa position : c'est toi qui décides.
 
-**Loopings et tonneaux (V4) :** il n'y a plus de limite. Avec de la vitesse, garde **S** enfoncé : l'avion monte, passe
-sur le dos et termine un **looping** complet. Garde **Q** ou **D** enfoncé pour faire un **tonneau**. La remise à plat
-automatique attend que tu lâches les touches, elle ne te gêne pas pendant la figure. Le HUD affiche le tangage
-(« TANG »), l'inclinaison (« INCL ») et « DOS » quand tu voles sur le dos.
+Si tu vas trop lentement, l'avion décroche (« DÉCROCHAGE ! ») : redonne des gaz et baisse le nez.
+
+**Loopings et tonneaux :** il n'y a pas de limite. Avec de la vitesse, garde **S** enfoncé : l'avion monte, passe
+sur le dos et termine un **looping** complet. Garde une **flèche** enfoncée pour rouler sans fin, ou appuie sur **B**
+pour un **tonneau complet** de 360° (l'esquive, § 15). Le HUD affiche le tangage (« TANG »), l'inclinaison (« INCL »)
+et « DOS » quand tu voles sur le dos.
+
+**Atterrissage automatique (V8) :** en vol, appuie sur **L**. L'avion cherche une piste plate (environ 40 × 8 blocs,
+sans arbre ni eau) dans les 200 blocs autour, de préférence dans ton axe. S'il en trouve une, il s'aligne, descend en
+pente douce, sort le train, se pose et freine jusqu'à l'arrêt ; le HUD affiche « AUTO-LAND » et la distance. Touche
+**n'importe quelle commande** (ou **L**) pour reprendre la main. S'il ne trouve rien, un message te le dit. Marche
+seulement en mode clavier.
 
 **Vue cockpit (V4) :** la caméra suit l'avion en douceur à chaque image, même la tête en bas pendant un looping, et ne
 saute plus quand tu descends. Tu peux toujours regarder autour de toi avec la souris.
@@ -354,10 +374,9 @@ utilise tes touches de déplacement normales (catégorie **Mouvements**).
 
 ### Esquive : le tonneau rapide
 
-En avion, **appuie deux fois vite sur Q** (vers la gauche) ou **deux fois vite sur D** (vers la droite) : l'avion fait
-un **tonneau rapide** sur le côté et se décale. Bien placé, au moment où un missile arrive, il peut **casser le
-verrouillage** du missile, qui part tout droit et te rate. Le tonneau tenu (Q ou D enfoncé, § 3) existe toujours ;
-il tourne maintenant plus vite.
+En avion, appuie sur **B** (depuis la V8, le double appui sur Q / D n'existe plus) : l'avion fait un **tonneau rapide**
+de 360° sur le côté (vers la flèche gauche ou droite si tu en tiens une, sinon vers la droite) et se décale. Bien placé,
+au moment où un missile arrive, il peut **casser le verrouillage** du missile, qui part tout droit et te rate.
 
 ### Modes d'attaque
 

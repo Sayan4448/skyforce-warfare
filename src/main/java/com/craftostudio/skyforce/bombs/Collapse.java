@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -29,14 +30,15 @@ import java.util.UUID;
 
 /**
  * V8 collapse: after a SkyForce crater (bombs, space blasts, orbital strike) a ring around it is scanned, a few hundred
- * checks per tick, for blocks left hanging (air below, no solid neighbour resting on ground within 3 blocks). Those
+ * checks per tick, for blocks left hanging (air below, no connected solid block resting on anything). Those
  * crack (crack overlay, particles, sound), then fall as falling blocks that vanish on landing (no item, never
  * re-placed). Only blocks the owner may edit (online owner, {@link BombRules#mayEdit} with the fake player); never
  * blast-proof blocks, block entities, fluids, leaves or unbreakable blocks. Callers check the config's block breaking.
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class Collapse {
-    private static final int CHECKS_PER_TICK = 400, CRACK_TICKS = 30, MAX_FALLS = 1500, MAX_JOBS = 16;
+    private static final int CHECKS_PER_TICK = 400, CRACK_TICKS = 30, MAX_FALLS = 1500, MAX_JOBS = 16,
+            MAX_CRACKS = 64, SUPPORT_SEARCH = 64;
     // shortcut: jobs live in memory only, a server restart drops pending collapses; save them if that ever matters
     private static final List<Job> JOBS = new ArrayList<>();
 
@@ -46,6 +48,12 @@ public final class Collapse {
      */
     public static void watch(ServerLevel level, BlockPos center, float radius, int down, int up, UUID owner) {
         if (JOBS.size() < MAX_JOBS) JOBS.add(new Job(level.dimension(), center.immutable(), radius, down, up, owner));
+    }
+
+    /** Singleplayer keeps statics between worlds: drop pending jobs (the level and its cracks go away with it). */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        JOBS.clear();
     }
 
     @SubscribeEvent
@@ -58,20 +66,33 @@ public final class Collapse {
         }
     }
 
-    /** Hanging: breakable, not protected by the rules above, air below and no grounded solid neighbour. */
+    /** Hanging: breakable, not protected by the rules above, air below and no connected solid block resting on anything. */
     static boolean hanging(ServerLevel level, BlockPos pos, BlockState state) {
         if (!BombRules.breakable(level, pos, state) || BombRules.blastProof(state) || state.hasBlockEntity()
                 || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || !BombBehavior.solid(level, pos, state)) return false;
         BlockPos below = pos.below();
         if (!level.isLoaded(below) || !level.getBlockState(below).isAir()) return false;
-        for (Direction d : Direction.Plane.HORIZONTAL) {
-            BlockPos n = pos.relative(d);
-            if (!level.isLoaded(n)) return false; // unknown: leave it
-            if (!BombBehavior.solid(level, n, level.getBlockState(n))) continue;
-            for (int k = 1; k <= 3; k++) { // the neighbour rests on something within 3 blocks
-                BlockPos s = n.below(k);
-                if (!level.isLoaded(s)) return false;
+        // bounded flood over the connected solid blocks (sideways and up): any of them resting on something holds it
+        ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        Set<BlockPos> seen = new HashSet<>();
+        open.add(pos.immutable());
+        seen.add(pos.immutable());
+        while (!open.isEmpty()) {
+            BlockPos p = open.poll();
+            if (!p.equals(pos)) {
+                BlockPos s = p.below();
+                if (!level.isLoaded(s)) return false; // unknown: leave it
                 if (!level.getBlockState(s).isAir()) return false;
+            }
+            for (Direction d : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP}) {
+                BlockPos n = p.relative(d);
+                if (seen.contains(n)) continue;
+                if (!level.isLoaded(n)) return false;
+                if (!BombBehavior.solid(level, n, level.getBlockState(n))) continue;
+                // shortcut: a structure bigger than SUPPORT_SEARCH blocks counts as held, so big builds never fall
+                if (seen.size() >= SUPPORT_SEARCH) return false;
+                seen.add(n);
+                open.add(n);
             }
         }
         return true;
@@ -153,14 +174,15 @@ public final class Collapse {
         }
 
         private void consider(ServerLevel level, BlockPos pos, ServerPlayer player, FakePlayer fake) {
-            if (falls + cracks.size() >= MAX_FALLS || !level.isLoaded(pos)) return;
+            if (falls + cracks.size() >= MAX_FALLS || cracks.size() >= MAX_CRACKS || !level.isLoaded(pos)) return;
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || !hanging(level, pos, state)) return;
             BlockPos at = pos.immutable();
             for (Crack c : cracks) if (c.pos.equals(at)) return;
             if (!BombRules.mayEdit(level, at, state, player, fake)) return;
             cracks.add(new Crack(at, level.getRandom().nextInt(CRACK_TICKS / 2)));
-            level.playSound(null, at, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.8f, 0.5f);
+            if (level.getRandom().nextInt(8) == 0) // one sound for a few cracks: no packet flood
+                level.playSound(null, at, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.8f, 0.5f);
         }
 
         /** Grows the cracks; a finished crack falls if the block still hangs and may still be edited. */
@@ -174,7 +196,8 @@ public final class Collapse {
                 }
                 BlockState state = level.getBlockState(c.pos);
                 if (c.age < CRACK_TICKS) {
-                    level.destroyBlockProgress(c.id, c.pos, c.age * 10 / CRACK_TICKS);
+                    int stage = c.age * 10 / CRACK_TICKS;
+                    if (stage != c.stage) level.destroyBlockProgress(c.id, c.pos, c.stage = stage); // send on change only
                     if (c.age % 8 == 0) {
                         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), c.pos.getX() + 0.5,
                                 c.pos.getY(), c.pos.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.0);
@@ -205,7 +228,7 @@ public final class Collapse {
     private static final class Crack {
         final BlockPos pos;
         final int id;
-        int age;
+        int age, stage = -1;
 
         Crack(BlockPos pos, int age) {
             this.pos = pos;

@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -51,6 +53,8 @@ public final class BombVisuals {
     private static final RenderType SHELL = BombRenderTypes.glow(BombRenderTypes.SHELL);
 
     private static final int RADIATION_END = 40 + 1200;
+    /** Radiation zone radius in units of the nuke radius: NukeBehavior.ZONE (1.1 x the 3x wide crater). */
+    private static final float NUKE_ZONE = 3.3f;
     private static final double PARTICLE_RANGE = 96.0;
 
     /** One bomb effect being drawn. Times are client game ticks. */
@@ -168,6 +172,27 @@ public final class BombVisuals {
                 continue;
             }
             if (density > 0 && cam.distanceToSqr(v.pos) < Mth.square(PARTICLE_RANGE + v.radius)) particles(mc.level, v, t, density, cam);
+            if (v.type == BombType.NUKE && mc.player != null) geiger(mc, v, radiation(v, t, mc.player.position()));
+        }
+    }
+
+    /** Radiation strength (0 outside, 1 at ground zero) at {@code at}, while the nuke's zone lasts; same zone as the server. */
+    private static float radiation(Visual v, float t, Vec3 at) {
+        if ((v.flags & BombVisualMessage.FLAG_RADIATION) == 0 || t <= 40 || t >= RADIATION_END) return 0.0f;
+        double zone = v.radius * NUKE_ZONE;
+        double d = Math.sqrt(Mth.square(at.x - v.pos.x) + Mth.square(at.z - v.pos.z) + Mth.square(Math.max(0.0, Math.abs(at.y - v.pos.y) - 8.0)));
+        return (float) Mth.clamp(1.0 - d / zone, 0.0, 1.0);
+    }
+
+    /** Geiger counter in the zone: random clicks (vanilla comparator click, high-pitched), denser near ground zero. */
+    private static void geiger(Minecraft mc, Visual v, float k) {
+        if (k <= 0.0f) return;
+        RandomSource rand = mc.level.getRandom();
+        int clicks = (rand.nextFloat() < 0.15f + 0.85f * k ? 1 : 0) + (rand.nextFloat() < k * k ? 1 : 0) + (rand.nextFloat() < k * k * k ? 1 : 0);
+        Vec3 p = mc.player.position();
+        for (int i = 0; i < clicks; i++) {
+            mc.level.playLocalSound(p.x, p.y + 1.0, p.z, SoundEvents.COMPARATOR_CLICK, SoundSource.PLAYERS,
+                    0.18f + 0.2f * k, 1.7f + rand.nextFloat() * 0.3f, false);
         }
     }
 
@@ -179,10 +204,14 @@ public final class BombVisuals {
         switch (v.type) {
             case NUKE -> {
                 if (t < 200) for (int i = 0; i < n; i++) around(level, rand, ParticleTypes.LARGE_SMOKE, c, r * 1.2, 2.0, 0.0, 0.15, 0.0);
-                if ((v.flags & BombVisualMessage.FLAG_RADIATION) != 0 && t > 40 && cam.distanceTo(c) < r * 1.25) {
-                    for (int i = 0; i < n; i++) {
-                        level.addParticle(new DustParticleOptions(new Vector3f(0.35f, 1.0f, 0.2f), 1.2f),
-                                cam.x + (rand.nextDouble() - 0.5) * 12, cam.y + (rand.nextDouble() - 0.5) * 6, cam.z + (rand.nextDouble() - 0.5) * 12, 0, 0, 0);
+                float k = radiation(v, t, cam);
+                if (k > 0.0f) {
+                    for (int i = 0; i < n * (1 + Math.round(3.0f * k)); i++) {
+                        level.addParticle(new DustParticleOptions(new Vector3f(0.35f, 1.0f, 0.2f), 0.8f + 0.8f * rand.nextFloat()),
+                                cam.x + (rand.nextDouble() - 0.5) * 14, cam.y + (rand.nextDouble() - 0.6) * 6, cam.z + (rand.nextDouble() - 0.5) * 14, 0, 0.02, 0);
+                    }
+                    if (rand.nextFloat() < k) {  // glowing motes rising off the irradiated floor
+                        level.addParticle(ParticleTypes.GLOW, cam.x + (rand.nextDouble() - 0.5) * 10, cam.y - 1.5, cam.z + (rand.nextDouble() - 0.5) * 10, 0, 0.05, 0);
                     }
                 }
             }
@@ -402,15 +431,121 @@ public final class BombVisuals {
 
     private static void nuke(Visual v, float t) {
         float r = v.radius;
-        float fade = fadeOut(t, 630.0f, 900.0f);
-        if (t < 900.0f) mushroom(v, t, r, 2.4f, 70.0f, fade);
-        fireball(v, v.pos.y + r * 0.25f, t, r * 0.65f, 22.0f);
-        if (t < 12.0f) DRAW.sprite(GLOW, false, v.pos.x, v.pos.y + r * 0.2f, v.pos.z, r * 1.3f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f - t / 12.0f);
+        float fade = fadeOut(t, v.duration * 0.72f, v.duration);
+        nukeCloud(v, t, r, fade);
+        if (t < 10.0f) {  // the flash: a white sky-filling glow, then the fireball shows through
+            float f = 1.0f - t / 10.0f;
+            DRAW.sprite(GLOW, false, v.pos.x, v.pos.y + r * 0.3f, v.pos.z, r * 3.2f, 0.0f, 1.0f, 1.0f, 1.0f, f * f);
+            DRAW.sprite(GLOW, false, v.pos.x, v.pos.y + r * 0.2f, v.pos.z, r * 1.3f, 0.0f, 1.0f, 1.0f, 1.0f, f);
+        }
         shockRing(v.pos, t, 2.5f * r, 16.0f, 1.0f, 0.88f, 0.7f, 28.0f);
         shockRing(v.pos, t - 4.0f, 2.2f * r, 18.0f, 1.0f, 0.95f, 0.9f, 22.0f);
         if ((v.flags & BombVisualMessage.FLAG_RADIATION) != 0 && t > 40.0f) {
             float a = 0.13f * (0.75f + 0.25f * Mth.sin(t * 0.1f)) * ss(40.0f, 120.0f, t) * fadeOut(t, RADIATION_END - 200.0f, RADIATION_END);
-            DRAW.flat(GLOW, false, v.pos.x, v.pos.y + 0.4, v.pos.z, r * 1.3f, t * 0.002f, 0.35f, 1.0f, 0.2f, a);
+            DRAW.flat(GLOW, false, v.pos.x, v.pos.y + 0.4, v.pos.z, r * NUKE_ZONE, t * 0.002f, 0.35f, 1.0f, 0.2f, a);
+        }
+    }
+
+    /**
+     * V7 mushroom cloud after test footage: a white-hot fireball that rises and darkens, rolls up into a toroidal cap
+     * (puffs circulate up the middle, out over the top and down the rim) with a glowing underside; a Wilson
+     * condensation shell flashes around it; a dust skirt is sucked into a long-lasting stem; late on the cap stops
+     * rising and spreads. Brownish while hot (nitrogen oxides), white-grey once cooled.
+     */
+    private static void nukeCloud(Visual v, float t, float r, float fade) {
+        Vec3 c = v.pos;
+        float heat = (float) Math.exp(-t / 55.0f);
+        float rise = 1.0f - (float) Math.exp(-t / 120.0f);
+        float spread = ss(380.0f, 1100.0f, t);  // stabilised: wider, flatter cap
+        float capY = r * (0.3f + 2.5f * rise);
+        float rc = r * (0.18f + 0.62f * rise + 0.45f * spread), rt = r * (0.2f + 0.24f * rise) * (1.0f - 0.25f * spread);
+        float stemR = r * (0.08f + 0.12f * rise);
+        float alpha = 0.92f * ss(2.0f, 10.0f, t) * fade;
+        float brown = ss(15.0f, 120.0f, t) * (1.0f - ss(260.0f, 700.0f, t));
+        float roll = 3.2f * (1.0f - (float) Math.exp(-t / 150.0f)) + t * 0.003f;  // fast early, slow later
+
+        // fireball core: white, then yellow, orange and a dull red as it climbs into the cap
+        if (t < 160.0f) {
+            float y = (float) c.y + Mth.lerp(ss(0.0f, 80.0f, t), r * 0.25f, capY);
+            float s = r * (0.35f + 0.4f * (1.0f - (float) Math.exp(-t / 4.0f)));
+            float w = (float) Math.exp(-t / 8.0f), a = (float) Math.exp(-t / 45.0f) * fade;
+            DRAW.sprite(GLOW, false, c.x, y, c.z, s * 1.7f, t * 0.01f, 1.0f, Mth.lerp(w, 0.5f, 1.0f), Mth.lerp(w, 0.15f, 0.95f), a * 0.8f);
+            DRAW.sprite(GLOW, false, c.x, y, c.z, s, -t * 0.02f, 1.0f, Mth.lerp(w, 0.75f, 1.0f), Mth.lerp(w, 0.4f, 1.0f), a);
+        }
+        // Wilson condensation shell: a white dome racing out behind the shock, gone in two seconds
+        if (t > 4.0f && t < 45.0f) {
+            float a = 0.45f * ss(4.0f, 9.0f, t) * fadeOut(t, 20.0f, 45.0f) * fade;
+            DRAW.sphere(SHELL, c.x, c.y, c.z, r * (0.7f + 1.6f * ss(4.0f, 45.0f, t)), 10, 24, t * 0.01f, 0.8f, 0.96f, 0.97f, 1.0f, a);
+        }
+
+        // toroidal cap with poloidal roll
+        for (int i = 0; i < 96; i++) {
+            float th = i / 96.0f * Mth.TWO_PI + v.r(i) * 0.15f;
+            float ph = v.r(i + 100) * Mth.TWO_PI - roll;  // decreasing: up the inside, down the outer rim
+            float sp = Mth.sin(ph), cp = Mth.cos(ph);
+            float radial = rc + rt * cp;
+            double x = c.x + Mth.cos(th) * radial, y = c.y + capY + rt * sp * 0.75f, z = c.z + Mth.sin(th) * radial;
+            float s = rt * (0.7f + 0.5f * v.r(i + 200));
+            float light = 0.5f + 0.22f * sp + 0.08f * v.r(i + 250);  // sunlit top, shaded underside
+            float hot = heat * (0.7f - 0.4f * sp) + 0.25f * heat * (1.0f - sp) * (1.0f - cp);  // the glowing belly lasts longest
+            float pr = light * Mth.lerp(brown, 1.0f, 1.12f), pg = light * Mth.lerp(brown, 0.98f, 0.82f), pb = light * Mth.lerp(brown, 0.96f, 0.62f);
+            DRAW.sprite(PUFF, true, x, y, z, s, v.r(i + 300) * 6.28f + t * 0.002f,
+                    Mth.lerp(hot, pr, 1.0f), Mth.lerp(hot, pg, 0.48f), Mth.lerp(hot, pb, 0.15f), alpha);
+            if (heat > 0.03f && sp < 0.3f) DRAW.sprite(GLOW, false, x, y, z, s * 0.9f, 0.0f, 1.0f, 0.42f, 0.1f, hot * 0.75f * fade);
+        }
+        // filled crown over the torus
+        for (int i = 0; i < 22; i++) {
+            float th = v.r(i + 400) * Mth.TWO_PI, d = rc * 0.9f * Mth.sqrt(v.r(i + 420));
+            double x = c.x + Mth.cos(th) * d, y = c.y + capY + rt * (0.55f + 0.35f * v.r(i + 440)), z = c.z + Mth.sin(th) * d;
+            float g = 0.62f + 0.1f * v.r(i + 460);
+            DRAW.sprite(PUFF, true, x, y, z, rt * 1.15f, v.r(i + 480) * 6.28f, Mth.lerp(heat * 0.5f, g * Mth.lerp(brown, 1.0f, 1.1f), 1.0f),
+                    Mth.lerp(heat * 0.5f, g * Mth.lerp(brown, 0.98f, 0.82f), 0.55f), Mth.lerp(heat * 0.5f, g * Mth.lerp(brown, 0.96f, 0.64f), 0.2f), alpha);
+        }
+        // condensation skirt rings: one hugging the cap's underside, one collar around the stem
+        if (t > 12.0f && t < 260.0f) {
+            float a = 0.6f * ss(12.0f, 35.0f, t) * fadeOut(t, 150.0f, 260.0f) * fade;
+            float sr = rc + rt * 0.9f + r * 0.2f * ss(12.0f, 200.0f, t);
+            for (int i = 0; i < 30; i++) {
+                float th = i / 30.0f * Mth.TWO_PI + t * 0.002f;
+                DRAW.sprite(PUFF, true, c.x + Mth.cos(th) * sr, c.y + capY - rt * 0.85f, c.z + Mth.sin(th) * sr, r * 0.11f,
+                        v.r(i + 260) * 6.28f, 0.96f, 0.97f, 0.99f, a);
+            }
+            float cr = stemR * 2.4f + r * 0.22f * ss(20.0f, 200.0f, t);
+            for (int i = 0; i < 22; i++) {
+                float th = i / 22.0f * Mth.TWO_PI - t * 0.003f;
+                DRAW.sprite(PUFF, true, c.x + Mth.cos(th) * cr, c.y + capY * 0.5f, c.z + Mth.sin(th) * cr, r * 0.1f,
+                        v.r(i + 290) * 6.28f, 0.95f, 0.96f, 0.98f, a * 0.85f);
+            }
+        }
+        // stem: dust drawn up from the ground, flowing upward, thinning very slowly (lasts the whole effect)
+        float stemTop = capY - rt * 0.4f;
+        float stemA = alpha * ss(8.0f, 40.0f, t) * (1.0f - 0.45f * ss(500.0f, 1200.0f, t));
+        for (int i = 0; i < 30; i++) {
+            float h = (i / 30.0f + t * 0.0025f) % 1.0f;  // puffs climb the column
+            float j = stemR * 0.45f * (v.r(i + 500) - 0.5f);
+            float s = stemR * (1.1f + 0.4f * v.r(i + 30)) * (1.0f - 0.2f * h) * (1.0f + 0.35f * spread);
+            float g = 0.4f + 0.18f * h;
+            float hot = heat * (1.0f - h * 0.6f);
+            float edge = ss(0.0f, 0.06f, h) * (1.0f - ss(0.94f, 1.0f, h));  // no pop at the wrap
+            DRAW.sprite(PUFF, true, c.x + j, c.y + h * stemTop, c.z - j * 0.7f, s, v.r(i + 60) * 6.28f - t * 0.004f,
+                    Mth.lerp(hot, g * 1.12f, 1.0f), Mth.lerp(hot, g * 1.0f, 0.5f), Mth.lerp(hot, g * 0.86f, 0.15f), stemA * edge);
+            if (hot > 0.05f) DRAW.sprite(GLOW, false, c.x + j, c.y + h * stemTop, c.z, s * 0.8f, 0.0f, 1.0f, 0.5f, 0.15f, hot * 0.6f * fade);
+        }
+        // dust skirt: an inverted cone of dust funnelling into the stem's foot
+        float skirtA = 0.8f * ss(15.0f, 60.0f, t) * (1.0f - 0.6f * ss(300.0f, 1000.0f, t)) * fade;
+        for (int i = 0; i < 28; i++) {
+            float th = v.r(i + 520) * Mth.TWO_PI + t * 0.0015f, h = v.r(i + 540);
+            float d = Mth.lerp(h, r * (0.6f + 0.5f * rise), stemR * 1.2f);
+            DRAW.sprite(PUFF, true, c.x + Mth.cos(th) * d, c.y + 1.0f + h * r * 0.55f, c.z + Mth.sin(th) * d, r * (0.16f + 0.1f * v.r(i + 560)),
+                    v.r(i + 580) * 6.28f, 0.55f, 0.47f, 0.38f, skirtA);
+        }
+        // base surge: dust rolling out across the ground
+        float surge = r * (0.3f + 1.6f * (1.0f - (float) Math.exp(-t / 45.0f)));
+        float surgeA = 0.75f * ss(0.0f, 8.0f, t) * (1.0f - 0.7f * ss(200.0f, 700.0f, t)) * fade;
+        for (int i = 0; i < 36; i++) {
+            float th = i / 36.0f * Mth.TWO_PI + v.r(i + 140) * 0.3f, d = surge * (0.55f + 0.45f * v.r(i + 160));
+            DRAW.sprite(PUFF, true, c.x + Mth.cos(th) * d, c.y + 1.0f + v.r(i + 220) * r * 0.12f, c.z + Mth.sin(th) * d,
+                    r * 0.18f * (1.0f + v.r(i + 180)), v.r(i + 230) * 6.28f, 0.52f, 0.45f, 0.38f, surgeA);
         }
     }
 

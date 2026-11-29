@@ -1,5 +1,6 @@
 package com.craftostudio.skyforce.heli.client;
 
+import com.craftostudio.skyforce.audio.CockpitMuffle;
 import com.craftostudio.skyforce.heli.FrelonEntity;
 import com.craftostudio.skyforce.registry.SkySounds;
 import net.minecraft.client.Minecraft;
@@ -98,7 +99,7 @@ public class HeliRotorSound extends AbstractTickableSoundInstance {
         x = heli.getX();
         y = heli.getY() + 2.5;
         z = heli.getZ();
-        volume = Mth.clamp(0.1f + 0.8f * rotor, 0.0f, 1.0f);
+        volume = Mth.clamp(0.1f + 0.8f * rotor, 0.0f, 1.0f) * CockpitMuffle.factor(heli);
         pitch = Mth.clamp(0.5f + 0.5f * rotor + load, 0.5f, 2.0f);
     }
 }

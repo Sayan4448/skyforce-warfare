@@ -16,6 +16,7 @@ public final class JetSetup {
         event.enqueueWork(() -> {
             NetworkHandler.registerMessage(CHANNEL, AfterburnerMessage.class, AfterburnerMessage::new);
             NetworkHandler.registerMessage(CHANNEL, JetAttitudeMessage.class, JetAttitudeMessage::new);  // V4: synced bank
+            NetworkHandler.registerMessage(CHANNEL, JetRollMessage.class, JetRollMessage::new);  // V7: barrel roll breaks locks
         });
     }
 

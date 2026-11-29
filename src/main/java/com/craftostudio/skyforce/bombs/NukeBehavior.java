@@ -2,7 +2,9 @@ package com.craftostudio.skyforce.bombs;
 
 import com.craftostudio.skyforce.config.SkyConfig;
 import com.craftostudio.skyforce.registry.SkySounds;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -23,13 +25,16 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Nuclear bomb: blinding flash, fireball and mushroom cloud (clients). Server: a shockwave front out to 1.8 R that kills
  * everything inside R and hurts / throws / burns beyond, a spherical crater of radius R ({@code nukeRadius}) carved
  * behind the front within the block budget, a scorched rim set on fire, then (nukeRadiation) a radioactive zone for
- * 60 s: poison, and wither near ground zero.
+ * 60 s over the wide crater: radiation sickness from the accumulated dose (V7), lethal for whoever stays.
  */
 final class NukeBehavior extends BombBehavior {
     private static final int WAVE_TICKS = 30;
@@ -43,7 +48,14 @@ final class NukeBehavior extends BombBehavior {
             Blocks.BLACKSTONE.defaultBlockState(), Blocks.COAL_BLOCK.defaultBlockState(), Blocks.LIME_STAINED_GLASS.defaultBlockState(),
             Blocks.LIME_STAINED_GLASS.defaultBlockState(), Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.VERDANT_FROGLIGHT.defaultBlockState()};
 
+    /** Radiation zone radius in units of R (the wide crater plus a margin; the client draws the same, BombVisuals). */
+    static final float ZONE = 1.1f * WIDE;
+    /** Accumulated dose (1-4 per second in the zone) at which each symptom starts. */
+    private static final int DOSE_NAUSEA = 6, DOSE_WEAK = 12, DOSE_LETHAL = 24;
+
     private final Wave wave = new Wave();
+    // shortcut: doses are not saved, a server restart mid-zone resets them; save them if that ever matters
+    private final Map<UUID, Integer> doses = new HashMap<>();
     @Nullable private Crater crater;
     private int scorched;
 
@@ -129,14 +141,29 @@ final class NukeBehavior extends BombBehavior {
         }
     }
 
-    /** Radiation pulse: poison in the zone, wither near ground zero (living creatures the owner may harm). */
+    /**
+     * Radiation pulse (once a second, living creatures the owner may harm): radiation sickness from the dose taken so
+     * far, more per second near ground zero. Poison always; then nausea, weakness and hunger; past {@link #DOSE_LETHAL}
+     * wither II, which kills whoever stays (poison alone never does).
+     */
     private void radiate(ServerLevel level, Explosion blast, ServerPlayer owner, Vec3 c, float r, int age) {
-        List<Entity> targets = BombRules.targets(level, fx, blast, c, 1.1 * WIDE * r, e -> e instanceof LivingEntity);
+        double zone = ZONE * r;
+        List<Entity> targets = BombRules.targets(level, fx, blast, c, zone, e -> e instanceof LivingEntity);
         for (Entity e : targets) {
             if (!(e instanceof LivingEntity living) || !BombRules.mayAffect(owner, e)) continue;
-            living.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), owner);
-            if (age % 40 == 0 && BombRules.distToBox(c, e.getBoundingBox()) < 0.6 * r) {
-                living.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), owner);
+            float near = (float) Mth.clamp(1.0 - BombRules.distToBox(c, e.getBoundingBox()) / zone, 0.0, 1.0);
+            int add = 1 + Math.round(3.0f * near);
+            int dose = doses.merge(e.getUUID(), add, Integer::sum);
+            living.addEffect(new MobEffectInstance(MobEffects.POISON, 80, near > 0.6f ? 1 : 0), owner);
+            if (dose >= DOSE_NAUSEA) living.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 160, 0), owner);
+            if (dose >= DOSE_WEAK) {
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 0), owner);
+                living.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200, 1), owner);
+            }
+            if (dose >= DOSE_LETHAL) living.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1), owner);
+            if (dose - add < DOSE_NAUSEA && dose >= DOSE_NAUSEA && e instanceof ServerPlayer p) {
+                p.displayClientMessage(Component.translatableWithFallback("message.skyforce.nuke.radiation",
+                        "Radiation sickness! Leave the zone.").withStyle(ChatFormatting.GREEN), true);
             }
         }
     }

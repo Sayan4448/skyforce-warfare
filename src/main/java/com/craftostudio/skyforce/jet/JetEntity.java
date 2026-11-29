@@ -2,7 +2,10 @@ package com.craftostudio.skyforce.jet;
 
 import com.craftostudio.skyforce.jet.client.JetEffects;
 import com.craftostudio.skyforce.registry.SkySounds;
+import com.craftostudio.skyforce.weapon.MissileEntity;
 import immersive_aircraft.cobalt.network.NetworkHandler;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import immersive_aircraft.config.Config;
 import immersive_aircraft.entity.AircraftEntity;
 import immersive_aircraft.entity.AirplaneEntity;
@@ -76,8 +79,15 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     private static final float FRAME_HYSTERESIS = 10.0f;
     /** A second press of Q or D within this many ticks of the first flies a full aileron roll that way. */
     private static final int DOUBLE_TAP_TICKS = 7;
-    /** Aileron roll rate (degrees per tick): 360° in one second. */
-    private static final float AILERON_ROLL_RATE = 18.0f;
+    /** V7 evasive barrel roll rate (degrees per tick): 360° in 0.75 s (V4 flew 18). */
+    private static final float AILERON_ROLL_RATE = 24.0f;
+    /** Peak sideways slip during the roll (blocks per tick, sine profile): about 5.7 blocks off the old line. */
+    private static final double EVASIVE_SLIP = 0.6;
+    /** Server: each missile locked on the jet loses its lock with this chance when the roll starts. */
+    private static final float LOCK_BREAK_CHANCE = 0.5f;
+    private static final double LOCK_BREAK_RANGE = 160.0;
+    /** Server: at most one lock-break attempt per roll (rate limit of JetRollMessage). */
+    private static final int EVASIVE_COOLDOWN = 15;
     /** Mouse mode steers toward the view, whose pitch stops at ±90: it never loops. */
     private static final float ARCADE_PITCH_LIMIT = 89.0f;
     /** The pilot's client sends its bank once it moved by this much (degrees). */
@@ -136,6 +146,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     private int lastTapTick = -100;
     private float lastTapSign;
     private float aileronRoll;                          // degrees of aileron roll left to fly, signed (+ = to the right)
+    private long lastEvasive = -1000L;                  // server: game time of the last lock-break attempt
     // V4 bank sync
     private float sentBank = Float.NaN;                 // pilot's client: last bank sent
     private int sentBankTick;
@@ -168,6 +179,11 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     @Override
     protected SoundEvent getEngineSound() {
         return SoundEvents.EMPTY;  // JetEngineSound plays a continuous loop instead of IA's one-shots
+    }
+
+    @Override
+    protected SoundEvent getEngineStartSound() {
+        return SoundEvents.EMPTY;  // V7: no piston crank at start-up, the turbine loop spools up on its own
     }
 
     @Override
@@ -572,6 +588,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
             } else if (sign == lastTapSign && tickCount - lastTapTick <= DOUBLE_TAP_TICKS && !onGround() && !isLocalArcade()) {
                 aileronRoll = -sign * 360.0f;
                 lastTapTick = -100;
+                if (isLocalPilot()) NetworkHandler.sendToServer(new JetRollMessage());  // the server may break missile locks
             } else {
                 lastTapTick = tickCount;
                 lastTapSign = sign;
@@ -654,6 +671,9 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     @Override
     public void move(MoverType type, Vec3 movement) {
         Vec3 before = position();
+        if (type == MoverType.SELF && aileronRoll != 0.0f && level().isClientSide && isControlledByLocalInstance()) {
+            movement = movement.add(evasiveSlip(movement));
+        }
         ownCollisionDamage = true;
         try {
             super.move(type, movement);
@@ -662,6 +682,40 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         }
         if (level().isClientSide && isControlledByLocalInstance() && (verticalCollision || horizontalCollision)) {
             collisionDamage(movement, position().subtract(before));
+        }
+    }
+
+    /**
+     * V7 barrel roll: the controlling side slides sideways (horizontal, square to the flight path) on a sine profile
+     * over the roll. A position offset, not velocity: IA's convertPower would bend a sideways velocity back at once.
+     */
+    private Vec3 evasiveSlip(Vec3 movement) {
+        double h = Math.hypot(movement.x, movement.z);
+        if (h < 1.0E-3) return Vec3.ZERO;
+        float left = Math.abs(aileronRoll) / 360.0f;  // 1 at the start, 0 at the end
+        double s = Math.copySign(EVASIVE_SLIP * Mth.sin(left * Mth.PI), aileronRoll) / h;
+        return new Vec3(-movement.z * s, 0.0, movement.x * s);  // + = to the pilot's right
+    }
+
+    /**
+     * Server: the pilot started a barrel roll (JetRollMessage, sender = this jet's pilot). Every missile locked on the
+     * jet or one of its riders loses the lock with {@link #LOCK_BREAK_CHANCE}; it then flies on unguided.
+     */
+    void evasiveRoll(Player pilot) {
+        long now = level().getGameTime();
+        if (now - lastEvasive < EVASIVE_COOLDOWN || onGround()) return;
+        lastEvasive = now;
+        boolean broken = false;
+        for (MissileEntity m : level().getEntitiesOfClass(MissileEntity.class, getBoundingBox().inflate(LOCK_BREAK_RANGE))) {
+            Entity target = m.getTarget();
+            if (target != null && target.getRootVehicle() == this && random.nextFloat() < LOCK_BREAK_CHANCE) {
+                m.setTarget(null);
+                broken = true;
+            }
+        }
+        if (broken) {
+            pilot.displayClientMessage(Component.translatableWithFallback("message.skyforce.jet.lock_broken", "Missile lock broken!")
+                    .withStyle(ChatFormatting.GREEN), true);
         }
     }
 

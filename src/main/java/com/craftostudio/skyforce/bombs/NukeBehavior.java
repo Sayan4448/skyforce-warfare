@@ -43,6 +43,8 @@ final class NukeBehavior extends BombBehavior {
     /** Sayan V7: crater 3x wider than the kill radius but only ~6 blocks deep, floor turned to irradiated ground. */
     private static final float WIDE = 3.0f;
     private static final double DEPTH = 6.0;
+    /** Sayan V8: inside the kill radius nothing stays standing up to this height above ground zero. */
+    private static final int FLATTEN_UP = 40;
     /** Irradiated floor: scorched stone, green trinitite glass (as at real test sites), magma, glowing patches. */
     private static final BlockState[] ATOMIC = {Blocks.BLACKSTONE.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
             Blocks.BLACKSTONE.defaultBlockState(), Blocks.COAL_BLOCK.defaultBlockState(), Blocks.LIME_STAINED_GLASS.defaultBlockState(),
@@ -57,6 +59,8 @@ final class NukeBehavior extends BombBehavior {
     // shortcut: doses are not saved, a server restart mid-zone resets them; save them if that ever matters
     private final Map<UUID, Integer> doses = new HashMap<>();
     @Nullable private Crater crater;
+    @Nullable private DiscCursor flat;
+    private boolean flatDone;
     private int scorched;
 
     NukeBehavior(BombEffectEntity fx) {
@@ -98,7 +102,8 @@ final class NukeBehavior extends BombBehavior {
         }
         if (crater == null) crater = new Crater(centerPos(), WIDE * r, WIDE * r / DEPTH).nuclear();
         crater.step(level, fx, owner, Math.min(WIDE * r + 1.0f, front(age + 1) * (WIDE / 1.8f)), breaks());
-        if (crater.done() && scorched < SCORCH_TRIES && breaks()) scorch(level, owner, c, r);
+        if (crater.done() && !flatDone) flatten(level, owner, r);
+        if (crater.done() && flatDone && scorched < SCORCH_TRIES && breaks()) scorch(level, owner, c, r);
         if (radiation() && age >= RADIATION_START && age < RADIATION_START + RADIATION_TICKS && age % 20 == 0) {
             radiate(level, blast, owner, c, r, age);
         }
@@ -112,6 +117,42 @@ final class NukeBehavior extends BombBehavior {
         if (d < 1.2 * r) e.setSecondsOnFire(10);
         double strength = 0.4 + 2.6 * Math.max(0.0, 1.0 - d / (1.8 * r));
         BombRules.push(e, away(c, e).scale(strength).add(0.0, 0.4 * strength, 0.0));
+    }
+
+    /**
+     * V8 column pass after the crater: every block from ground zero up to {@link #FLATTEN_UP} within the kill radius
+     * goes (same gates as the crater), then the ring is watched for blocks left hanging ({@link Collapse}).
+     */
+    private void flatten(ServerLevel level, ServerPlayer owner, float r) {
+        if (!breaks() || fx.isDisarmed()) {
+            flatDone = true;
+            return;
+        }
+        if (flat == null) flat = new DiscCursor(r);
+        int budget = BlockBudget.left();
+        if (budget <= 0) return;
+        FakePlayer fake = BombRules.fake(level, owner);
+        BlockPos center = centerPos();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int spent = flat.advance(r, budget, (dx, dz, dist) -> {
+            int x = center.getX() + dx, z = center.getZ() + dz;
+            if (!level.hasChunk(x >> 4, z >> 4)) return 0; // getHeight would load it
+            int top = Math.min(center.getY() + FLATTEN_UP, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1);
+            boolean edge = dist > r - 1.5f;
+            int work = 0;
+            for (int y = top; y > center.getY(); y--, work++) {
+                pos.set(x, y, z);
+                BlockState state = level.getBlockState(pos);
+                if (!BombRules.breakable(level, pos, state) || !BombRules.mayEdit(level, pos, state, owner, fake)) continue;
+                BombRules.remove(level, pos, state, edge || y == top ? BombRules.RIM_FLAGS : BombRules.INNER_FLAGS);
+            }
+            return work;
+        });
+        BlockBudget.spend(spent);
+        if (flat.done()) {
+            flatDone = true;
+            Collapse.watch(level, center, r, 8, FLATTEN_UP + 4, owner.getUUID());
+        }
     }
 
     /** Irradiated crater floor (random surface blocks -> {@link #ATOMIC}) and fires on the rim, a few tries per tick. */
@@ -170,7 +211,7 @@ final class NukeBehavior extends BombBehavior {
 
     @Override
     boolean finished(int age) {
-        boolean blocksDone = fx.isDisarmed() || crater != null && crater.done() && (scorched >= SCORCH_TRIES || !breaks());
+        boolean blocksDone = fx.isDisarmed() || crater != null && crater.done() && flatDone && (scorched >= SCORCH_TRIES || !breaks());
         int minAge = radiation() && !fx.isDisarmed() ? RADIATION_START + RADIATION_TICKS : WAVE_TICKS + 20;
         return age >= minAge && blocksDone;
     }
@@ -179,11 +220,18 @@ final class NukeBehavior extends BombBehavior {
     void save(CompoundTag tag) {
         if (crater != null) crater.save(tag, "Crater");
         tag.putInt("Scorched", scorched);
+        tag.putBoolean("FlatDone", flatDone);
+        if (flat != null) tag.putInt("FlatNext", flat.next);
     }
 
     @Override
     void load(CompoundTag tag) {
         scorched = tag.getInt("Scorched");
+        flatDone = tag.getBoolean("FlatDone");
+        if (tag.contains("FlatNext")) {
+            flat = new DiscCursor(radius());
+            flat.next = Math.max(0, tag.getInt("FlatNext"));
+        }
         if (tag.contains("Crater")) {
             crater = new Crater(centerPos(), WIDE * radius(), WIDE * radius() / DEPTH).nuclear();
             crater.load(tag, "Crater");

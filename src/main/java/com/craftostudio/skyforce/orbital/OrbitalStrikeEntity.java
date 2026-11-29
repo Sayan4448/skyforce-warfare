@@ -324,7 +324,10 @@ public class OrbitalStrikeEntity extends Entity {
             int flags = shell >= shells - 2 ? Block.UPDATE_ALL : Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
             level.setBlock(pos, air, flags);
         });
-        if (breaker.shell >= shells) breakDone = true;
+        if (breaker.shell >= shells) {
+            breakDone = true;
+            com.craftostudio.skyforce.bombs.Collapse.watch(level, center, shells, shells + 2, Math.min(48, shells + 8), owner.getUUID());
+        }
     }
 
     // ---- entity plumbing ---------------------------------------------------------------------

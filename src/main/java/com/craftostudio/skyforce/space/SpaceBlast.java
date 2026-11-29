@@ -430,7 +430,10 @@ public final class SpaceBlast {
             }
         });
         BlockBudget.spend(spent);
-        if (cursor.doneBelow(shells)) craterDone = true;
+        if (cursor.doneBelow(shells)) {
+            craterDone = true;
+            com.craftostudio.skyforce.bombs.Collapse.watch(level, centerPos, shells, (int) Math.ceil(shells / squash) + 2, Math.min(48, shells + 8), owner.getUUID());
+        }
     }
 
     /** Throws a surface block of the rim as a falling block (no drops); false if it is not a candidate. */

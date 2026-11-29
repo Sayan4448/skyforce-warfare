@@ -433,8 +433,9 @@ public final class BombVisuals {
         float r = v.radius;
         float fade = fadeOut(t, v.duration * 0.72f, v.duration);
         nukeCloud(v, t, r, fade);
-        if (t < 10.0f) {  // the flash: a white sky-filling glow, then the fireball shows through
-            float f = 1.0f - t / 10.0f;
+        if (t < 16.0f) {  // the flash: a blinding white sky-filling glow, then the fireball shows through
+            float f = 1.0f - t / 16.0f;
+            if (t < 3.0f) DRAW.sprite(GLOW, false, v.pos.x, v.pos.y + r * 0.3f, v.pos.z, r * 6.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f - t / 3.0f);
             DRAW.sprite(GLOW, false, v.pos.x, v.pos.y + r * 0.3f, v.pos.z, r * 3.2f, 0.0f, 1.0f, 1.0f, 1.0f, f * f);
             DRAW.sprite(GLOW, false, v.pos.x, v.pos.y + r * 0.2f, v.pos.z, r * 1.3f, 0.0f, 1.0f, 1.0f, 1.0f, f);
         }
@@ -465,7 +466,7 @@ public final class BombVisuals {
         float roll = 3.2f * (1.0f - (float) Math.exp(-t / 150.0f)) + t * 0.003f;  // fast early, slow later
 
         // fireball core: white, then yellow, orange and a dull red as it climbs into the cap
-        if (t < 160.0f) {
+        if (t < 200.0f) {
             float y = (float) c.y + Mth.lerp(ss(0.0f, 80.0f, t), r * 0.25f, capY);
             float s = r * (0.35f + 0.4f * (1.0f - (float) Math.exp(-t / 4.0f)));
             float w = (float) Math.exp(-t / 8.0f), a = (float) Math.exp(-t / 45.0f) * fade;
@@ -524,7 +525,7 @@ public final class BombVisuals {
             float h = (i / 30.0f + t * 0.0025f) % 1.0f;  // puffs climb the column
             float j = stemR * 0.45f * (v.r(i + 500) - 0.5f);
             float s = stemR * (1.1f + 0.4f * v.r(i + 30)) * (1.0f - 0.2f * h) * (1.0f + 0.35f * spread);
-            float g = 0.4f + 0.18f * h;
+            float g = 0.26f + 0.2f * h;  // V8: dark, sooty stem, lighter where it meets the cap
             float hot = heat * (1.0f - h * 0.6f);
             float edge = ss(0.0f, 0.06f, h) * (1.0f - ss(0.94f, 1.0f, h));  // no pop at the wrap
             DRAW.sprite(PUFF, true, c.x + j, c.y + h * stemTop, c.z - j * 0.7f, s, v.r(i + 60) * 6.28f - t * 0.004f,
@@ -540,7 +541,7 @@ public final class BombVisuals {
                     v.r(i + 580) * 6.28f, 0.55f, 0.47f, 0.38f, skirtA);
         }
         // base surge: dust rolling out across the ground
-        float surge = r * (0.3f + 1.6f * (1.0f - (float) Math.exp(-t / 45.0f)));
+        float surge = r * (0.3f + 2.4f * (1.0f - (float) Math.exp(-t / 25.0f)));  // V8: races out fast, then crawls
         float surgeA = 0.75f * ss(0.0f, 8.0f, t) * (1.0f - 0.7f * ss(200.0f, 700.0f, t)) * fade;
         for (int i = 0; i < 36; i++) {
             float th = i / 36.0f * Mth.TWO_PI + v.r(i + 140) * 0.3f, d = surge * (0.55f + 0.45f * v.r(i + 160));
@@ -860,7 +861,7 @@ public final class BombVisuals {
         switch (v.type) {
             case NUKE -> {
                 double p = clamp01(1.0 - dist / 700.0);
-                f = (float) (Math.pow(p, 0.7) * Math.exp(-t / (6.0 + 14.0 * p)));
+                f = (float) (Math.pow(p, 0.6) * Math.exp(-t / (10.0 + 30.0 * p)));  // V8: blinding, slow to clear
                 tint[0] = 1.0f; tint[1] = 0.98f; tint[2] = 0.92f;
             }
             case TITAN -> {

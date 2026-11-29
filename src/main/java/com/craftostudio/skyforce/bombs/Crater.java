@@ -95,7 +95,10 @@ final class Crater {
             BombRules.remove(level, pos, state, partial || rim(dx, dy, dz) ? BombRules.RIM_FLAGS : BombRules.INNER_FLAGS);
         });
         BlockBudget.spend(spent);
-        if (cursor.doneBelow(shells)) done = true;
+        if (cursor.doneBelow(shells)) {
+            done = true;
+            Collapse.watch(level, center, shells, (int) Math.ceil(shells / Math.sqrt(k2)) + 2, Math.min(48, shells + 8), owner.getUUID());
+        }
     }
 
     void save(CompoundTag tag, String key) {

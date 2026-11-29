@@ -25,9 +25,23 @@ import java.util.List;
  * {@link MissileStrikes#MISSILES} missiles falls from the sky on the area, owned by the player (protections and PvP
  * rules apply). {@link #COOLDOWN} ticks recharge kept in his player data ({@link PersistedRecharge#STRIKE}), 1 durability.
  */
-public class StrikeRemoteItem extends Item {
+public class StrikeRemoteItem extends Item implements com.craftostudio.skyforce.cinema.SelectableRemote {
     public static final double RANGE = 300.0;
     public static final int COOLDOWN = 600; // 30 s
+
+    /** Salvo size stored on the stack, 1..MAX_MISSILES (left click or sneak + wheel/right click changes it). */
+    public static int missiles(ItemStack stack) {
+        int n = stack.getTag() == null ? 0 : stack.getTag().getInt("Missiles"); // read-only: tooltips run on the client
+        return n < 1 ? MissileStrikes.MISSILES : Math.min(n, MissileStrikes.MAX_MISSILES);
+    }
+
+    @Override
+    public void select(ServerPlayer player, ItemStack stack, int delta, boolean wrap) {
+        int n = missiles(stack) + delta, max = MissileStrikes.MAX_MISSILES;
+        n = wrap ? (n > max ? 1 : n < 1 ? max : n) : Math.max(1, Math.min(max, n));
+        stack.getOrCreateTag().putInt("Missiles", n);
+        player.displayClientMessage(MissileRemoteItem.text("message.skyforce.strike_remote.count", "Missiles: %s", n).withStyle(ChatFormatting.GOLD), true);
+    }
 
     public StrikeRemoteItem(Properties properties) {
         super(properties);
@@ -60,7 +74,7 @@ public class StrikeRemoteItem extends Item {
         }
 
         Vec3 target = hit.getLocation();
-        MissileStrikes.schedule(serverLevel, target, server);
+        MissileStrikes.schedule(serverLevel, target, server, missiles(stack));
         PersistedRecharge.STRIKE.start(server);
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand)); // no-op in creative
         player.awardStat(Stats.ITEM_USED.get(this));
@@ -84,7 +98,7 @@ public class StrikeRemoteItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatableWithFallback("tooltip.skyforce.strike_remote.use",
                 "Right click on a block (up to %s blocks): %s missiles fall on it after %s s",
-                (int) RANGE, MissileStrikes.MISSILES, MissileStrikes.DELAY / 20).withStyle(ChatFormatting.GRAY));
+                (int) RANGE, missiles(stack), MissileStrikes.DELAY / 20).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatableWithFallback("tooltip.skyforce.strike_remote.cooldown",
                 "Recharge: %s s", COOLDOWN / 20).withStyle(ChatFormatting.GRAY));
     }

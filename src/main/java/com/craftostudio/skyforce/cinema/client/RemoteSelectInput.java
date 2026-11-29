@@ -20,11 +20,13 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class RemoteSelectInput {
-    private static boolean useArmed = true;
+    private static boolean useArmed = true, attackArmed = true;
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.START && !Minecraft.getInstance().options.keyUse.isDown()) useArmed = true;
+        if (event.phase != TickEvent.Phase.START) return;
+        if (!Minecraft.getInstance().options.keyUse.isDown()) useArmed = true;
+        if (!Minecraft.getInstance().options.keyAttack.isDown()) attackArmed = true;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -39,6 +41,10 @@ public final class RemoteSelectInput {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onUse(InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isAttack()) {
+            onLeftClick(event);
+            return;
+        }
         if (!event.isUseItem()) return;
         LocalPlayer p = selecting();
         if (p == null || !(p.getItemInHand(event.getHand()).getItem() instanceof SelectableRemote)) return;
@@ -47,6 +53,19 @@ public final class RemoteSelectInput {
         if (!useArmed) return;
         useArmed = false;
         NetworkHandler.sendToServer(new RemoteSelectMessage(event.getHand(), 1, true));
+    }
+
+    /** Left click with the missile strike remote: next salvo size (1..12, wraps), one step per click. */
+    private static void onLeftClick(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || mc.screen != null || CinematicDirector.active()) return;
+        if (!(p.getMainHandItem().getItem() instanceof com.craftostudio.skyforce.weapon.StrikeRemoteItem)) return;
+        event.setCanceled(true); // no punch, no block breaking
+        event.setSwingHand(false);
+        if (!attackArmed) return;
+        attackArmed = false;
+        NetworkHandler.sendToServer(new RemoteSelectMessage(InteractionHand.MAIN_HAND, 1, true));
     }
 
     /** The local player when he is sneaking on foot with no screen and no cinematic, else null. */

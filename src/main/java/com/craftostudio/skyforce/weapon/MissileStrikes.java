@@ -32,7 +32,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MissileStrikes {
     public static final int DELAY = 60;        // 3 s
-    public static final int MISSILES = 6;
+    public static final int MISSILES = 6, MAX_MISSILES = 12; // default / max salvo (left click on the remote)
     public static final double SPREAD = 6.0;
     public static final double HEIGHT = 80.0;
     private static final int STAGGER = 3;
@@ -40,29 +40,30 @@ public final class MissileStrikes {
     private static final float DAMAGE = 8.0f;
     private static final double MARKER_RANGE = 512.0;
     /** Marker duration on the clients: wait, salvo, and the fall of the last missile. */
-    private static final int MARKER_TICKS = DELAY + MISSILES * STAGGER + 25;
 
     private static final class Strike {
         final ServerLevel level;
         final Vec3 target;
         final UUID caller;
         final long fireAt;
+        final int count;
         int fired;
 
-        Strike(ServerLevel level, Vec3 target, UUID caller, long fireAt) {
+        Strike(ServerLevel level, Vec3 target, UUID caller, long fireAt, int count) {
             this.level = level;
             this.target = target;
             this.caller = caller;
             this.fireAt = fireAt;
+            this.count = count;
         }
     }
 
     private static final List<Strike> PENDING = new ArrayList<>(); // server thread only
 
     /** Calls a strike on {@code target}; the caller's remote has checked range, recharge and that the area ticks. */
-    public static void schedule(ServerLevel level, Vec3 target, ServerPlayer caller) {
-        PENDING.add(new Strike(level, target, caller.getUUID(), level.getGameTime() + DELAY));
-        StrikeMarkerMessage marker = new StrikeMarkerMessage(target, caller.getId(), MARKER_TICKS, (float) SPREAD);
+    public static void schedule(ServerLevel level, Vec3 target, ServerPlayer caller, int count) {
+        PENDING.add(new Strike(level, target, caller.getUUID(), level.getGameTime() + DELAY, count));
+        StrikeMarkerMessage marker = new StrikeMarkerMessage(target, caller.getId(), DELAY + count * STAGGER + 25, (float) SPREAD);
         for (ServerPlayer p : level.players()) {
             if (p == caller || p.position().distanceToSqr(target) < MARKER_RANGE * MARKER_RANGE) NetworkHandler.sendToPlayer(marker, p);
         }
@@ -92,11 +93,11 @@ public final class MissileStrikes {
                 it.remove();
                 continue;
             }
-            while (s.fired < MISSILES && now >= s.fireAt + (long) s.fired * STAGGER) {
+            while (s.fired < s.count && now >= s.fireAt + (long) s.fired * STAGGER) {
                 launch(level, s, caller);
                 s.fired++;
             }
-            if (s.fired >= MISSILES) it.remove();
+            if (s.fired >= s.count) it.remove();
         }
     }
 

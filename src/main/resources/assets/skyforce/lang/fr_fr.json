@@ -475,5 +475,6 @@
   "tooltip.skyforce.airstrike_remote.cost_carpet": "Utilise toutes vos bombes de ce type (une soute pleine au plus). Recharge : %s s",
   "hud.skyforce.cinema.airstrike.carpet": "SOUTE OUVERTE - %s x%s",
   "message.skyforce.jet.lock_broken": "Verrouillage missile rompu !",
-  "message.skyforce.nuke.radiation": "Mal des rayons ! Quittez la zone."
+  "message.skyforce.nuke.radiation": "Mal des rayons ! Quittez la zone.",
+  "message.skyforce.strike_remote.count": "Missiles : %s"
 }

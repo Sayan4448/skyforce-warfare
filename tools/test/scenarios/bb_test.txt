@@ -1,0 +1,37 @@
+# bunker buster check
+wait 40
+key sneak down
+wait 4
+key use down
+wait 2
+key use up
+wait 6
+key use down
+wait 2
+key use up
+wait 6
+key use down
+wait 2
+key use up
+wait 6
+shot bb_sel
+key sneak up
+wait 10
+cmd function sft:reset
+cmd kill @e[type=skyforce:bomb_effect]
+cmd fill -30 -61 -30 30 -55 30 minecraft:grass_block
+cmd fill -20 -75 -20 20 -61 20 minecraft:dirt
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 20
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:bunker_buster 1
+wait 40
+key use down
+wait 2
+key use up
+burst bb_00 16 15
+wait 300
+cmd tp @s 0 -55 -12 0 60
+wait 30
+shot bb_10_hole
+quit

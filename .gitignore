@@ -35,3 +35,6 @@ screenshots/
 # agent worktrees / local tooling
 .claude/
 dist/
+test-*.log
+dist/
+.claude/

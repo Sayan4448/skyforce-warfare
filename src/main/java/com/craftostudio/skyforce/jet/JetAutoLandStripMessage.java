@@ -38,6 +38,7 @@ public class JetAutoLandStripMessage extends Message {
 
     @Override
     public void receive(Player player) {
+        if (player != null) return; // s2c only: a client sending this to the server is ignored
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> JetClient.onAutoLandStrip(jetId, x, y, z, dx, dz));
     }
 }

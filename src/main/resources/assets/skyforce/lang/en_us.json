@@ -449,5 +449,13 @@
   "skyforce.hud.damage": "DAMAGE",
   "hud.skyforce.ccip": "CCIP",
   "hud.skyforce.panel.title": "WEAPONS",
-  "hud.skyforce.gunsight.range": "%s m"
+  "hud.skyforce.gunsight.range": "%s m",
+  "item.skyforce.alien_invasion_remote": "Alien Invasion",
+  "item.skyforce.alien_invasion_remote.description": "Right click a block (up to 256 blocks away): a wormhole tears open above the target and alien war machines come out. Giant three-legged tripod walkers stride in and sweep the area with their heat ray, escorted by swarms of small drones. Sneak + scroll or sneak + right click: power 1 to 5 (size of the invasion). 60 s recharge by default, 8 uses. Keep your distance: the aliens attack everything nearby, you included.",
+  "tooltip.skyforce.alien_invasion_remote.desc": "Opens a wormhole: alien tripods and drones invade the target area",
+  "entity.skyforce.alien_tripod": "Alien Tripod",
+  "entity.skyforce.alien_drone": "Alien Drone",
+  "entity.skyforce.wormhole": "Wormhole",
+  "config.skyforce.cockpit_muffle": "Muffled cockpit",
+  "config.skyforce.cockpit_muffle.tooltip": "In a plane or helicopter seen in first person, the outside sounds (explosions, other engines) are muffled, as behind the canopy."
 }

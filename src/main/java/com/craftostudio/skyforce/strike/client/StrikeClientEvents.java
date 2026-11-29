@@ -59,7 +59,7 @@ public final class StrikeClientEvents {
             looping = true;
             delay = 0;
             volume = 0.01f;
-            pitch = 1.15f;
+            pitch = 0.7f;
             x = plane.getX();
             y = plane.getY();
             z = plane.getZ();
@@ -92,7 +92,7 @@ public final class StrikeClientEvents {
             y = plane.getY();
             z = plane.getZ();
             volume = Mth.clamp(age / 10f, 0f, 1f);
-            pitch = Mth.clamp(1.1f + (float) plane.getDeltaMovement().length() * 0.08f, 0.5f, 2f);
+            pitch = Mth.clamp(0.6f + (float) plane.getDeltaMovement().length() * 0.08f, 0.5f, 2f);
         }
     }
 

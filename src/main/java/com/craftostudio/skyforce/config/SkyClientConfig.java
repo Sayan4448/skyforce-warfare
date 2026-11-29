@@ -12,6 +12,8 @@ public final class SkyClientConfig {
     public static final ForgeConfigSpec.BooleanValue CINEMATIC_SPACE;
     /** V7: muffle outside sounds while flying in first person (flight-audio module, package audio). */
     public static final ForgeConfigSpec.BooleanValue COCKPIT_MUFFLE;
+    /** First launch: the French / English choice screen was answered. */
+    public static final ForgeConfigSpec.BooleanValue LANGUAGE_CHOSEN;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -28,6 +30,7 @@ public final class SkyClientConfig {
         COCKPIT_MUFFLE = b.comment("Muffle the outside sounds while you fly a plane or helicopter in first person.")
                 .define("cockpitMuffle", true);
         b.pop();
+        LANGUAGE_CHOSEN = b.comment("The first-launch French / English screen was answered (set false to see it again).").define("languageChosen", false);
         SPEC = b.build();
     }
 

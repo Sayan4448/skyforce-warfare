@@ -66,8 +66,17 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
         return null;
     }
 
-    private static void setSelected(ItemStack stack, BombType type) {
-        stack.getOrCreateTag().putString(BOMB_TAG, type.id());
+    private static void setSelected(Player player, ItemStack stack, BombType type) {
+        stack.getOrCreateTag().putString(BOMB_TAG, type.id()); // tooltip
+        // server truth on the player: a stack NBT edit can be overwritten by the client (creative slot sync)
+        player.getPersistentData().putString("skyforce_airstrike_bomb", type.id());
+    }
+
+    @Nullable
+    private static BombType selected(Player player, ItemStack stack) {
+        String id = player.getPersistentData().getString("skyforce_airstrike_bomb");
+        for (BombType type : BombType.values()) if (type.id().equals(id)) return type;
+        return selected(stack);
     }
 
     /** Bombs of this type in the player's inventory (main, armour and offhand slots). */
@@ -95,7 +104,7 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
     private static BombType resolve(ItemStack stack, Player player) {
         List<BombType> list = available(player);
         if (list.isEmpty()) return null;
-        BombType sel = selected(stack);
+        BombType sel = selected(player, stack);
         return sel != null && list.contains(sel) ? sel : list.get(0);
     }
 
@@ -113,8 +122,8 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
         if (wrap) next = Math.floorMod(next, list.size());
         else next = Math.max(0, Math.min(list.size() - 1, next));
         BombType type = list.get(next);
-        if (type != selected(stack)) {
-            setSelected(stack, type);
+        if (type != selected(player, stack)) {
+            setSelected(player, stack, type);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_BUTTON_CLICK.value(),
                     SoundSource.PLAYERS, 0.4f, 1.2f);
         }
@@ -194,7 +203,7 @@ public class AirstrikeRemoteItem extends Item implements SelectableRemote {
             return InteractionResultHolder.fail(stack);
         }
         if (!creative) consume(player, type, plane.load()); // count() just saw them: all found
-        setSelected(stack, type);
+        setSelected(player, stack, type);
         startRecharge(server);
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand)); // no-op in creative
         player.awardStat(Stats.ITEM_USED.get(this));

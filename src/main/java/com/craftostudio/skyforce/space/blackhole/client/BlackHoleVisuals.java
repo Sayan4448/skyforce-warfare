@@ -3,6 +3,7 @@ package com.craftostudio.skyforce.space.blackhole.client;
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.bombs.client.BombRenderTypes;
 import com.craftostudio.skyforce.config.SkyClientConfig;
+import com.craftostudio.skyforce.fx.client.LensFx;
 import com.craftostudio.skyforce.registry.SkySounds;
 import com.craftostudio.skyforce.space.SpaceBlast;
 import com.craftostudio.skyforce.space.SpaceVisualMessage;
@@ -204,10 +205,20 @@ public final class BlackHoleVisuals {
 
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || HOLES.isEmpty()) return;
+        if (HOLES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float pt = event.getPartialTick();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            // V9: real bending of the scene around each core, applied by LensFx before the hole itself is drawn
+            for (Hole h : HOLES.values()) {
+                float t = h.clock.render(pt);
+                if (t < 0.0f || t > h.implodeAt()) continue;
+                LensFx.add(h.core, h.coreRadius(t), 0.6f * Mth.clamp(t / 10.0f, 0.0f, 1.0f));
+            }
+            return;
+        }
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Camera camera = event.getCamera();
         DRAW.begin(mc.renderBuffers().bufferSource(), event.getPoseStack().last().pose(), camera, FxDraw.farPlane(event.getProjectionMatrix()));
         // far ones first: a near hole is layered over a far one
@@ -305,10 +316,19 @@ public final class BlackHoleVisuals {
      */
     private static void disk(Hole h, Vec3 c, Vector3f n, Vector3f e1, Vector3f e2, Vector3f view, float s, float t,
                              boolean back, float bright) {
+        // V9 thick disk: the same rings stacked just above and below the mid plane, dimmer
+        float lift = s * 0.14f;
+        layer(h, c, e1, e2, view, s, t, back, bright);
+        layer(h, c.add(n.x * lift, n.y * lift, n.z * lift), e1, e2, view, s, t, back, bright * 0.4f);
+        layer(h, c.add(-n.x * lift, -n.y * lift, -n.z * lift), e1, e2, view, s, t, back, bright * 0.4f);
+    }
+
+    private static void layer(Hole h, Vec3 c, Vector3f e1, Vector3f e2, Vector3f view, float s, float t,
+                              boolean back, float bright) {
         boolean real = FxTextures.has(FxTextures.ACCRETION_DISK);
         RenderType type = glow(real ? FxTextures.ACCRETION_DISK : FxTextures.BOMB_SWIRL);
         float rin = s * 1.5f, rout = s * 4.3f;
-        int bands = 3, segs = 48;
+        int bands = 5, segs = 48; // V9: 5 rings, each turning at its own speed (~ r^-1.5)
         for (int b = 0; b < bands; b++) {
             float r0 = Mth.lerp(b / (float) bands, rin, rout), r1 = Mth.lerp((b + 1) / (float) bands, rin, rout);
             float rm = (r0 + r1) * 0.5f;

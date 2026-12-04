@@ -160,7 +160,10 @@ public class AlienTripodEntity extends AlienEntity {
         walkToward(level, goal, firing ? WALK_SPEED * 0.35 : WALK_SPEED, 4.0);
         if (foe != null) turnToward(foe.position(), firing ? 1.5f : 3.0f);
         if (firing) rayTick(level);
-        else if (--rest <= 0 && foe != null && head(1f).distanceTo(foe.getEyePosition()) < RAY_RANGE) startRay(level);
+        else if (--rest <= 0) {
+            Vec3 at = foe != null ? foe.getEyePosition() : orderPoint; // V9: an ordered point is fired at too
+            if (at != null && head(1f).distanceTo(at) < RAY_RANGE) startRay(level, at);
+        }
     }
 
     @Override
@@ -196,7 +199,9 @@ public class AlienTripodEntity extends AlienEntity {
         Vec3 next = position();
         if (dist > near && dist > 1.0e-3) {
             next = next.add(flat.scale(Math.min(speed, dist - near) / dist));
-            if (!leaving() && horizontalDist(next, center) > areaLeash()) next = position();
+            // leashed, but always free to walk back in (V9: an order moves the centre away from it)
+            if (!leaving() && horizontalDist(next, center) > areaLeash()
+                    && horizontalDist(next, center) >= horizontalDist(position(), center)) next = position();
             if (foe == null || leaving()) turnToward(goal, 2.5f);
         }
         if (!entityTicking(next)) next = position();
@@ -208,9 +213,9 @@ public class AlienTripodEntity extends AlienEntity {
         }
     }
 
-    private void startRay(ServerLevel level) {
+    private void startRay(ServerLevel level, Vec3 at) {
         rayTick = 0;
-        rayAim = foe.getEyePosition();
+        rayAim = at;
         Vec3 dir = rayAim.subtract(head(1f));
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
         double half = AlienInvasionRemoteItem.areaRadius(power()) * 0.35;

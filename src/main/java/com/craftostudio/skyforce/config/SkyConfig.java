@@ -22,6 +22,8 @@ public final class SkyConfig {
     public static final ForgeConfigSpec.IntValue SPACE_COOLDOWN_TICKS;
     /** V5: the space weapons break blocks (also needs explosionsBreakBlocks). */
     public static final ForgeConfigSpec.BooleanValue SPACE_BREAK_BLOCKS;
+    /** V9: blocks thrown by a big explosion land only where the owner may build (false = they land anywhere). */
+    public static final ForgeConfigSpec.BooleanValue FLYING_BLOCKS_RESPECT_PROTECTION;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -33,6 +35,8 @@ public final class SkyConfig {
         EXPLOSION_SCALE = b.comment("Multiplies the radius of every SkyForce explosion and crater (bombs, missiles, shells,",
                         "orbital strike, space weapons). 0.5 = half as big, 2 = twice as big. Applied on top of the remote power level.")
                 .defineInRange("explosionScale", 1.0, 0.25, 4.0);
+        FLYING_BLOCKS_RESPECT_PROTECTION = b.comment("Blocks thrown by a big explosion land only where the bomb owner may build.",
+                "false (default): they land anywhere, protected areas included.").define("flyingBlocksRespectProtection", false);
         b.pop();
         b.push("orbital");
         ORBITAL_RADIUS = b.comment("Radius of the orbital strike dome, in blocks.").defineInRange("orbitalRadius", 22, 4, 64);

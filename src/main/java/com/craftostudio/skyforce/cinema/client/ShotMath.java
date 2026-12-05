@@ -5,6 +5,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /** Small helpers for placing cinematic cameras in the world. */
@@ -35,6 +36,32 @@ public final class ShotMath {
             if (free) return lift;
         }
         return maxLift;
+    }
+
+    /**
+     * V9: how far to raise a camera at (x, y, z) so it sits {@code margin} blocks above the relief (heightmap without
+     * leaves; not under a dimension ceiling) and out of solid blocks. Unloaded chunks = free.
+     */
+    public static double groundLift(ClientLevel level, double x, double y, double z, double margin) {
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        if (!level.hasChunk(bx >> 4, bz >> 4)) return 0;
+        double top = y;
+        if (!level.dimensionType().hasCeiling()) {
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz); // first free block above
+            if (surface > level.getMinBuildHeight()) top = Math.max(top, surface + margin);
+        }
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 48; i++) { // caves, ceilings, leaves: climb until the camera and the margin under it are free
+            if (free(level, p.set(bx, Mth.floor(top), bz)) && free(level, p.set(bx, Mth.floor(top - margin * 0.5), bz))
+                    && free(level, p.set(bx, Mth.floor(top - margin), bz))) break;
+            top = Math.floor(top) + 1.0 + (margin - Math.floor(margin));
+        }
+        return top - y;
+    }
+
+    private static boolean free(ClientLevel level, BlockPos p) {
+        BlockState state = level.getBlockState(p);
+        return state.isAir() || state.getCollisionShape(level, p).isEmpty();
     }
 
     /** Ease in and out (smoothstep on 0..1). */

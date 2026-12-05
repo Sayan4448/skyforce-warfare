@@ -7,6 +7,9 @@ import net.minecraft.world.phys.Vec3;
 public final class CameraState {
     public double x, y, z;
     public float yaw, pitch, roll, fov = 70f;
+    /** Last {@link #lookAt} point: the director aims at it again after it moved the camera out of the ground. */
+    double lookX, lookY, lookZ;
+    boolean looked;
 
     public CameraState pos(double x, double y, double z) {
         this.x = x;
@@ -21,6 +24,10 @@ public final class CameraState {
 
     /** Turns toward a point (yaw 0 = +Z, pitch > 0 = down, as Minecraft). */
     public CameraState lookAt(double tx, double ty, double tz) {
+        lookX = tx;
+        lookY = ty;
+        lookZ = tz;
+        looked = true;
         double dx = tx - x, dy = ty - y, dz = tz - z;
         double h = Math.sqrt(dx * dx + dz * dz);
         if (h < 1e-6 && Math.abs(dy) < 1e-6) return this;

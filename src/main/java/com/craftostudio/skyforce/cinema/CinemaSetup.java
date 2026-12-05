@@ -23,6 +23,7 @@ public final class CinemaSetup {
             NetworkHandler.registerMessage(CHANNEL, RemoteSelectMessage.class, RemoteSelectMessage::new);
             NetworkHandler.registerMessage(CHANNEL, OrbitalVisualMessage.class, OrbitalVisualMessage::new);
             NetworkHandler.registerMessage(CHANNEL, AirstrikeCinematicMessage.class, AirstrikeCinematicMessage::new);
+            NetworkHandler.registerMessage(CHANNEL, CinemaSceneMessage.class, CinemaSceneMessage::new); // V9, last: ids above unchanged
         });
     }
 

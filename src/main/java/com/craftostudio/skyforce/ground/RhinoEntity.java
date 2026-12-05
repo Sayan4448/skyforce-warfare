@@ -35,9 +35,24 @@ public class RhinoEntity extends TurretVehicleEntity {
 
     public RhinoEntity(EntityType<? extends RhinoEntity> type, Level level) {
         super(type, level);
-        cannon = new TankCannon(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -1);
+        cannon = createCannon();
         coax = new CoaxGun(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -2);
         updateMounts();
+    }
+
+    /** Main gun (called from the constructor: must not read subclass fields). */
+    protected TankCannon createCannon() {
+        return new TankCannon(this, ItemStack.EMPTY, new WeaponMount(new Matrix4f(), false), -1);
+    }
+
+    /** Ticks between two main gun shots (HUD ring and bar). */
+    public int reloadTicks() {
+        return RELOAD_TICKS;
+    }
+
+    /** Barrel pivot to muzzle. */
+    public float barrelLength() {
+        return BARREL_LENGTH;
     }
 
     @Override
@@ -122,8 +137,8 @@ public class RhinoEntity extends TurretVehicleEntity {
     public void handleEntityEvent(byte id) {
         if (id == EVENT_CANNON) {
             recoil = 1.0f;
-            reload = RELOAD_TICKS;
-            blastEffects(muzzle(cannon, 0.0f, 0.0f, BARREL_LENGTH + S * 0.2f), aimDirection(cannon), 1.0f, S * 2.0);
+            reload = reloadTicks();
+            blastEffects(muzzle(cannon, 0.0f, 0.0f, barrelLength() + S * 0.2f), aimDirection(cannon), 1.0f, S * 2.0);
         } else {
             super.handleEntityEvent(id);
         }

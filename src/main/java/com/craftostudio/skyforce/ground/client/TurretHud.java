@@ -77,7 +77,7 @@ public final class TurretHud {
             return;
         }
         if (vehicle instanceof RhinoEntity tank) {
-            reloadRing(g, width, height, tank.reload, RhinoEntity.RELOAD_TICKS, partialTick);
+            reloadRing(g, width, height, tank.reload, tank.reloadTicks(), partialTick);
             rhino(mc, g, partialTick, height, tank);
         } else if (vehicle instanceof HydreEntity aa) {
             reloadRing(g, width, height, aa.samReload, SamLauncher.RELOAD_TICKS, partialTick);
@@ -94,7 +94,7 @@ public final class TurretHud {
         Font font = mc.font;
         int x = 8, y = height - 72;
         panel(g, x, y, 4);
-        reloadBar(g, font, x, y, tank.reload, RhinoEntity.RELOAD_TICKS, partialTick, "hud.skyforce.rhino.ready");
+        reloadBar(g, font, x, y, tank.reload, tank.reloadTicks(), partialTick, "hud.skyforce.rhino.ready");
 
         // Ammo (creative pilots fire for free)
         boolean free = mc.player.getAbilities().instabuild;

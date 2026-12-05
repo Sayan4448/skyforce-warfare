@@ -90,6 +90,10 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<TaureauEntity>> TAUREAU = ENTITIES.register("taureau", () -> EntityType.Builder
             .<TaureauEntity>of(TaureauEntity::new, MobCategory.MISC).sized(3.6f, 2.4f).clientTrackingRange(12).fireImmune()
             .build(SkyForce.MOD_ID + ":taureau"));
+    // V9 heavy tank
+    public static final RegistryObject<EntityType<com.craftostudio.skyforce.ground.BisonEntity>> BISON = ENTITIES.register("bison", () -> EntityType.Builder
+            .<com.craftostudio.skyforce.ground.BisonEntity>of(com.craftostudio.skyforce.ground.BisonEntity::new, MobCategory.MISC).sized(3.9f, 2.3f).clientTrackingRange(12).fireImmune()
+            .build(SkyForce.MOD_ID + ":bison"));
 
     // V2 projectiles
     public static final RegistryObject<EntityType<RocketEntity>> ROCKET = ENTITIES.register("rocket", () -> EntityType.Builder

@@ -18,6 +18,7 @@ public final class GroundClientSetup {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(SkyEntities.RHINO.get(), RhinoRenderer::new);
+        event.registerEntityRenderer(SkyEntities.BISON.get(), BisonRenderer::new);
         event.registerEntityRenderer(SkyEntities.MULE.get(), MuleRenderer::new);
         event.registerEntityRenderer(SkyEntities.HYDRE.get(), HydreRenderer::new);
         event.registerEntityRenderer(SkyEntities.TAUREAU.get(), TaureauRenderer::new);

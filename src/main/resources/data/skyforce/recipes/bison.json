@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ADA",
+    "AEA",
+    "TIT"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "A": {
+      "item": "skyforce:armor_plate"
+    },
+    "E": {
+      "item": "immersive_aircraft:engine"
+    },
+    "T": {
+      "item": "skyforce:tank_track"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "item": "skyforce:bison"
+  }
+}

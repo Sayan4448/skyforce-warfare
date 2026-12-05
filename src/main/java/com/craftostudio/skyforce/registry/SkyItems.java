@@ -88,6 +88,9 @@ public final class SkyItems {
             level -> new HydreEntity(SkyEntities.HYDRE.get(), level), false));
     public static final RegistryObject<Item> TAUREAU = reg("taureau", () -> new VehicleItem(vehicle(),
             level -> new TaureauEntity(SkyEntities.TAUREAU.get(), level), false));
+    // V9 heavy tank
+    public static final RegistryObject<Item> BISON = reg("bison", () -> new VehicleItem(vehicle(),
+            level -> new com.craftostudio.skyforce.ground.BisonEntity(SkyEntities.BISON.get(), level), false));
 
     // V2 weapons
     public static final RegistryObject<Item> ROCKET_POD = reg("rocket_pod", () -> new WeaponItem(single(), WeaponMount.Type.FRONT));

@@ -80,7 +80,8 @@ public final class FlyingBlocks {
                 continue;
             }
             f.last = e.position();
-            BlockPos ahead = BlockPos.containing(e.position().add(e.getDeltaMovement()));
+            Vec3 next = e.getDeltaMovement().add(0.0, -0.04, 0.0); // vanilla applies gravity, then moves
+            BlockPos ahead = BlockPos.containing(e.position().add(next));
             // protection on: a block about to leave the ticking area would be saved there and land unchecked later
             if (f.mode == REST && respect && !level.isPositionEntityTicking(ahead)) {
                 e.disableDrop();
@@ -90,7 +91,7 @@ public final class FlyingBlocks {
                 e.discard();
                 shatter(level, f);
                 it.remove();
-            } else if (f.mode == REST && respect && e.getDeltaMovement().y < 0.0 && landing(level, e)) {
+            } else if (f.mode == REST && respect && landing(level, e, next)) {
                 // no budget left for the check: fail safe, it shatters
                 // both ends of this tick's move: a fast block may come down one block further
                 if (!BlockBudget.take(4) || !mayLand(level, e.blockPosition(), f.owner)
@@ -103,8 +104,8 @@ public final class FlyingBlocks {
     }
 
     /** Will it touch something within the next tick? */
-    private static boolean landing(ServerLevel level, FallingBlockEntity e) {
-        return !level.noCollision(e, e.getBoundingBox().expandTowards(e.getDeltaMovement()).inflate(0.0, 0.3, 0.0));
+    private static boolean landing(ServerLevel level, FallingBlockEntity e, Vec3 next) {
+        return !level.noCollision(e, e.getBoundingBox().expandTowards(next).inflate(0.0, 0.3, 0.0));
     }
 
     /** Protection on: the owner is online and may build there (border, spawn protection, claims). */

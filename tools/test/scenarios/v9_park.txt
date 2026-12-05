@@ -1,0 +1,58 @@
+# V9: new vehicles, 2x3 launcher with standing missile, launcher menu, settings screen
+wait 40
+cmd function sft:reset
+cmd kill @e[type=skyforce:bomb_effect]
+cmd time set noon
+cmd summon skyforce:harfang 0 -59 14
+cmd summon skyforce:albatros 30 -59 40
+cmd summon skyforce:bison -16 -59 14
+cmd tp @s 7 -57 3 27 12
+wait 80
+shot v9p_00_harfang
+cmd tp @s -8 -56 22 -135 18
+wait 20
+shot v9p_01_harfang_back
+cmd tp @s 12 -54 20 -42 10
+wait 20
+shot v9p_02_albatros
+cmd tp @s 48 -54 58 137 12
+wait 20
+shot v9p_03_albatros_back
+cmd tp @s -9 -57 5 35 12
+wait 20
+shot v9p_04_bison
+cmd tp @s -23 -57 21 -135 15
+wait 20
+shot v9p_05_bison_back
+# launcher placed by item (multiblock)
+cmd tp @s 0.5 -60 -40.5 0 30
+cmd item replace entity @s weapon.mainhand with skyforce:missile_launcher
+wait 20
+key use down
+wait 2
+key use up
+wait 20
+cmd tp @s 5.5 -59 -42.5 55 8
+wait 20
+shot v9p_10_launcher_empty
+cmd item replace block 0 -60 -38 container.0 with skyforce:nuke_bomb
+cmd item replace block 0 -60 -38 container.1 with skyforce:missile 12
+wait 30
+shot v9p_11_launcher_loaded
+cmd tp @s -4.5 -59 -42.5 -55 8
+wait 20
+shot v9p_12_launcher_other_side
+cmd item replace entity @s weapon.mainhand with minecraft:air
+cmd tp @s 0.5 -60 -40.5 0 30
+wait 20
+key use down
+wait 2
+key use up
+wait 25
+shot v9p_13_launcher_gui
+cmd tp @s 0.5 -60 -80.5 0 0
+wait 20
+press key.skyforce.open_settings
+wait 20
+shot v9p_20_settings
+quit

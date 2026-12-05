@@ -77,6 +77,13 @@ public final class SkyEntities {
     public static final RegistryObject<EntityType<CorbeauEntity>> CORBEAU = ENTITIES.register("corbeau", () -> EntityType.Builder
             .<CorbeauEntity>of(CorbeauEntity::new, MobCategory.MISC).sized(3.8f, 1.4f).clientTrackingRange(16).fireImmune()
             .build(SkyForce.MOD_ID + ":corbeau"));
+    // V9 air
+    public static final RegistryObject<EntityType<com.craftostudio.skyforce.jet.HarfangEntity>> HARFANG = ENTITIES.register("harfang", () -> EntityType.Builder
+            .<com.craftostudio.skyforce.jet.HarfangEntity>of(com.craftostudio.skyforce.jet.HarfangEntity::new, MobCategory.MISC).sized(3.4f, 1.7f).clientTrackingRange(16).fireImmune()
+            .build(SkyForce.MOD_ID + ":harfang"));
+    public static final RegistryObject<EntityType<com.craftostudio.skyforce.jet.AlbatrosEntity>> ALBATROS = ENTITIES.register("albatros", () -> EntityType.Builder
+            .<com.craftostudio.skyforce.jet.AlbatrosEntity>of(com.craftostudio.skyforce.jet.AlbatrosEntity::new, MobCategory.MISC).sized(4.0f, 3.2f).clientTrackingRange(16).fireImmune()
+            .build(SkyForce.MOD_ID + ":albatros"));
     public static final RegistryObject<EntityType<HydreEntity>> HYDRE = ENTITIES.register("hydre", () -> EntityType.Builder
             .<HydreEntity>of(HydreEntity::new, MobCategory.MISC).sized(3.6f, 2.4f).clientTrackingRange(12).fireImmune()
             .build(SkyForce.MOD_ID + ":hydre"));

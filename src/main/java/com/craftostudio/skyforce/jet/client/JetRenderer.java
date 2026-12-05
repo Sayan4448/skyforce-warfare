@@ -75,6 +75,11 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
             // Hinge at the rear of the canopy: a negative X rotation lifts the front.
             .add("canopy", (e, yaw, time, pose) ->
                     pose.mulPose(Axis.XP.rotationDegrees(-CANOPY_OPEN_DEG * Mth.lerp(tickDelta, e.prevCanopy, e.canopy))))
+            // V9 propellers (Albatros): spin about the shaft with IA's engine rotation.
+            .add("prop_1", (e, yaw, time, pose) -> prop(e, pose, 1.0f))
+            .add("prop_2", (e, yaw, time, pose) -> prop(e, pose, 1.0f))
+            .add("prop_3", (e, yaw, time, pose) -> prop(e, pose, -1.0f))
+            .add("prop_4", (e, yaw, time, pose) -> prop(e, pose, -1.0f))
             // Flame: longer and wider with thrust, flickering around its pivot, drawn full bright, only while the
             // afterburner burns. Several flames in one group (twin engines): no X scaling, it would pull them toward the pivot.
             .add("afterburner", (e, yaw, time, pose) -> {
@@ -131,6 +136,10 @@ public class JetRenderer extends AircraftEntityRenderer<JetEntity> {
 
     private void rudder(JetEntity e, PoseStack pose) {
         pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(tickDelta, e.prevRudder, e.rudder)));
+    }
+
+    private void prop(JetEntity e, PoseStack pose, float direction) {
+        pose.mulPose(Axis.ZP.rotationDegrees(direction * e.engineRotation.getSmooth(tickDelta) * 100.0f));
     }
 
     private void retract(JetEntity e, PoseStack pose, float direction) {

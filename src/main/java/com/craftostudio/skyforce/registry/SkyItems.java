@@ -84,6 +84,11 @@ public final class SkyItems {
             level -> new MarteauEntity(SkyEntities.MARTEAU.get(), level)));
     public static final RegistryObject<Item> CORBEAU = reg("corbeau", () -> new AircraftItem(vehicle(),
             level -> new CorbeauEntity(SkyEntities.CORBEAU.get(), level)));
+    // V9 air
+    public static final RegistryObject<Item> HARFANG = reg("harfang", () -> new AircraftItem(vehicle(),
+            level -> new com.craftostudio.skyforce.jet.HarfangEntity(SkyEntities.HARFANG.get(), level)));
+    public static final RegistryObject<Item> ALBATROS = reg("albatros", () -> new AircraftItem(vehicle(),
+            level -> new com.craftostudio.skyforce.jet.AlbatrosEntity(SkyEntities.ALBATROS.get(), level)));
     public static final RegistryObject<Item> HYDRE = reg("hydre", () -> new VehicleItem(vehicle(),
             level -> new HydreEntity(SkyEntities.HYDRE.get(), level), false));
     public static final RegistryObject<Item> TAUREAU = reg("taureau", () -> new VehicleItem(vehicle(),

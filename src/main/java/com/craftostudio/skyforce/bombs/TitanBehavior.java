@@ -38,6 +38,7 @@ final class TitanBehavior extends BombBehavior {
         }
         Explosion blast = fx.armed(level, owner);
         if (blast == null || owner == null) return;
+        if (age == 0) BlastShock.apply(level, c, owner, 3.0 * r, 0.8f);
         float front = 1.5f * r * easeOut(age + 1, WAVE_TICKS);
         if (age <= WAVE_TICKS + 1) {
             wave.step(level, fx, blast, c, front, (e, d) -> {

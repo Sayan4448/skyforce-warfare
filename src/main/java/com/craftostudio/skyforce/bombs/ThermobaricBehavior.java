@@ -49,6 +49,7 @@ final class ThermobaricBehavior extends BombBehavior {
         Explosion blast = fx.armed(level, owner);
         if (blast == null || owner == null || age < IGNITE) return;
         if (age == IGNITE) {
+            BlastShock.apply(level, c, owner, 2.5 * r, 0.7f);
             for (Entity e : BombRules.targets(level, fx, blast, c, r, e -> true)) {
                 double d = BombRules.distToBox(c, e.getBoundingBox());
                 float damage = 6.0f + 40.0f * (float) Math.pow(Math.max(0.0, 1.0 - d / r), 0.7);

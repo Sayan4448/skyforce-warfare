@@ -340,6 +340,8 @@ public final class SpaceBlast {
         float p = Mth.clamp((age + 1) / (float) Math.max(1, grow), 0.0f, 1.0f);
         float ease = 1.0f - (1.0f - p) * (1.0f - p) * (1.0f - p);
         if (blast != null && owner != null) {
+            // V9: a big blast stuns the players around (white screen, ringing ears, slowness)
+            if (age == 0 && radius >= 10.0f) com.craftostudio.skyforce.bombs.BlastShock.apply(level, center, owner, 3.0 * radius, 0.7f);
             if (age <= grow) wave(level, blast, owner, reach * radius * ease);
             carve(level, owner, radius * ease);
         } else {
@@ -422,7 +424,7 @@ public final class SpaceBlast {
             if (!breakable(level, pos, state) || !nuclear && blastProof(state)) return;
             if (!mayEdit(level, pos, state, owner, fake)) return;
             boolean rim = rim(dx, dy, dz);
-            if (rim && debrisLeft > 0 && dy >= 0 && throwDebris(level, pos, state)) return;
+            if (rim && debrisLeft > 0 && dy >= 0 && throwDebris(level, pos, state, owner)) return;
             remove(level, pos, state, rim ? RIM_FLAGS : INNER_FLAGS);
             if (fireChance > 0.0f && !inside(dx, dy - 1, dz) && level.random.nextFloat() < fireChance) {
                 BlockState fire = BaseFireBlock.getState(level, pos);
@@ -436,18 +438,10 @@ public final class SpaceBlast {
         }
     }
 
-    /** Throws a surface block of the rim as a falling block (no drops); false if it is not a candidate. */
-    private boolean throwDebris(ServerLevel level, BlockPos pos, BlockState state) {
-        if (state.hasBlockEntity() || !state.getFluidState().isEmpty() || level.random.nextFloat() > 0.25f) return false;
-        if (!level.getBlockState(pos.above()).isAir()) return false;
-        FallingBlockEntity block = FallingBlockEntity.fall(level, pos.immutable(), state);
-        block.dropItem = false;
-        block.disableDrop(); // vanishes on landing: never re-placed outside the checked crater (protected land)
-        Vec3 out = Vec3.atCenterOf(pos).subtract(center).multiply(1.0, 0.0, 1.0);
-        out = out.lengthSqr() < 1.0e-4 ? new Vec3(1.0, 0.0, 0.0) : out.normalize();
-        double speed = 0.4 + level.random.nextDouble() * 0.6;
-        block.setDeltaMovement(out.scale(speed).add(0.0, 0.6 + level.random.nextDouble() * 0.6, 0.0));
-        block.hurtMarked = true;
+    /** Throws a surface block of the rim (V9: bombs.FlyingBlocks, no drops); false if it is not a candidate. */
+    private boolean throwDebris(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer owner) {
+        if (level.random.nextFloat() > 0.25f || !level.getBlockState(pos.above()).isAir()) return false;
+        if (!com.craftostudio.skyforce.bombs.FlyingBlocks.launch(level, pos, state, center, owner.getUUID())) return false;
         debrisLeft--;
         return true;
     }

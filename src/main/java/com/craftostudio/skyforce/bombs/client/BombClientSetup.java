@@ -27,6 +27,7 @@ public final class BombClientSetup {
     @SubscribeEvent
     public static void overlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("bomb_effects", BombVisuals::renderOverlay);
+        event.registerAboveAll("blast_shock", BlastShockClient::renderOverlay); // V9 white screen
     }
 
     private BombClientSetup() {}

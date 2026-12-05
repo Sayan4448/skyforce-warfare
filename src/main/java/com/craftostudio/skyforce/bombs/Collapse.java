@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.util.FakePlayer;
@@ -29,25 +30,33 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * V8 collapse: after a SkyForce crater (bombs, space blasts, orbital strike) a ring around it is scanned, a few hundred
- * checks per tick, for blocks left hanging (air below, no connected solid block resting on anything). Those
- * crack (crack overlay, particles, sound), then fall as falling blocks that vanish on landing (no item, never
- * re-placed). Only blocks the owner may edit (online owner, {@link BombRules#mayEdit} with the fake player); never
+ * V8 collapse: after a SkyForce crater (bombs, space blasts, orbital strike) the crater and a margin around it are
+ * scanned, within the shared {@link BlockBudget}, for blocks left hanging (air below, no connected solid block resting
+ * on anything). Those crack (crack overlay, particles, sound), then either break up on the spot or fall as falling
+ * blocks that vanish on landing (no item, never re-placed). V9: the support walk is paid per visited block and put
+ * off when the tick's budget is gone; leaves left without a trunk are told to decay. Only blocks the owner may edit (online owner, {@link BombRules#mayEdit} with the fake player); never
  * blast-proof blocks, block entities, fluids, leaves or unbreakable blocks. Callers check the config's block breaking.
  */
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class Collapse {
-    private static final int CHECKS_PER_TICK = 400, CRACK_TICKS = 30, MAX_FALLS = 1500, MAX_JOBS = 16,
-            MAX_CRACKS = 64, SUPPORT_SEARCH = 64;
+    private static final int CHECKS_PER_TICK = 1200, CRACK_TICKS = 30, MAX_FALLS = 1500, MAX_JOBS = 16,
+            MAX_CRACKS = 64, SUPPORT_SEARCH = 192;
+    /** {@link #hanging} answers; LATER = out of budget, ask again. */
+    private static final int HELD = 0, HANGING = 1, LATER = 2;
     // shortcut: jobs live in memory only, a server restart drops pending collapses; save them if that ever matters
     private static final List<Job> JOBS = new ArrayList<>();
 
     /**
-     * Watches the ring {@code radius - 1 .. radius + 4} around {@code center}, from {@code down} blocks below to
-     * {@code up} blocks above it.
+     * Watches the disc of {@code radius + 4} blocks around {@code center} (the crater and its edge), from {@code down}
+     * blocks below to {@code up} blocks above it.
      */
     public static void watch(ServerLevel level, BlockPos center, float radius, int down, int up, UUID owner) {
-        if (JOBS.size() < MAX_JOBS) JOBS.add(new Job(level.dimension(), center.immutable(), radius, down, up, owner));
+        watch(level, center, 0.0f, radius + 4.0f, down, up, owner);
+    }
+
+    /** Same, over the ring {@code inner .. outer} only (a crater too wide to scan whole). */
+    public static void watch(ServerLevel level, BlockPos center, float inner, float outer, int down, int up, UUID owner) {
+        if (JOBS.size() < MAX_JOBS) JOBS.add(new Job(level.dimension(), center.immutable(), inner, outer, down, up, owner));
     }
 
     /** Singleplayer keeps statics between worlds: drop pending jobs (the level and its cracks go away with it). */
@@ -66,36 +75,42 @@ public final class Collapse {
         }
     }
 
-    /** Hanging: breakable, not protected by the rules above, air below and no connected solid block resting on anything. */
-    static boolean hanging(ServerLevel level, BlockPos pos, BlockState state) {
+    private static final Direction[] SUPPORT_DIRECTIONS = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP};
+
+    /**
+     * {@link #HANGING}: breakable, not protected by the rules above, air below and no connected solid block resting on
+     * anything. Every block the walk visits costs one unit of the {@link BlockBudget}: {@link #LATER} once it is spent.
+     */
+    private static int hanging(ServerLevel level, BlockPos pos, BlockState state) {
         if (!BombRules.breakable(level, pos, state) || BombRules.blastProof(state) || state.hasBlockEntity()
-                || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || !BombBehavior.solid(level, pos, state)) return false;
+                || !state.getFluidState().isEmpty() || state.is(BlockTags.LEAVES) || !BombBehavior.solid(level, pos, state)) return HELD;
         BlockPos below = pos.below();
-        if (!level.isLoaded(below) || !level.getBlockState(below).isAir()) return false;
+        if (!level.isLoaded(below) || !level.getBlockState(below).isAir()) return HELD;
         // bounded flood over the connected solid blocks (sideways and up): any of them resting on something holds it
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
         Set<BlockPos> seen = new HashSet<>();
         open.add(pos.immutable());
         seen.add(pos.immutable());
         while (!open.isEmpty()) {
+            if (!BlockBudget.take(1)) return LATER;
             BlockPos p = open.poll();
             if (!p.equals(pos)) {
                 BlockPos s = p.below();
-                if (!level.isLoaded(s)) return false; // unknown: leave it
-                if (!level.getBlockState(s).isAir()) return false;
+                if (!level.isLoaded(s)) return HELD; // unknown: leave it
+                if (!level.getBlockState(s).isAir()) return HELD;
             }
-            for (Direction d : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP}) {
+            for (Direction d : SUPPORT_DIRECTIONS) {
                 BlockPos n = p.relative(d);
                 if (seen.contains(n)) continue;
-                if (!level.isLoaded(n)) return false;
+                if (!level.isLoaded(n)) return HELD;
                 if (!BombBehavior.solid(level, n, level.getBlockState(n))) continue;
                 // shortcut: a structure bigger than SUPPORT_SEARCH blocks counts as held, so big builds never fall
-                if (seen.size() >= SUPPORT_SEARCH) return false;
+                if (seen.size() >= SUPPORT_SEARCH) return HELD;
                 seen.add(n);
                 open.add(n);
             }
         }
-        return true;
+        return HANGING;
     }
 
     private static final class Job {
@@ -108,14 +123,14 @@ public final class Collapse {
         final Set<BlockPos> queued = new HashSet<>();
         final List<Crack> cracks = new ArrayList<>();
 
-        Job(ResourceKey<Level> dim, BlockPos center, float radius, int down, int up, UUID owner) {
+        Job(ResourceKey<Level> dim, BlockPos center, float inner, float outer, int down, int up, UUID owner) {
             this.dim = dim;
             this.center = center;
             this.owner = owner;
-            int in = Math.max(0, (int) Math.floor(radius) - 1);
+            int in = Math.max(0, (int) Math.floor(inner));
             this.inner2 = in * in;
-            this.outer = (int) Math.ceil(radius) + 4;
-            this.outer2 = outer * outer;
+            this.outer = (int) Math.ceil(outer);
+            this.outer2 = this.outer * this.outer;
             this.down = down;
             this.up = up;
         }
@@ -176,8 +191,15 @@ public final class Collapse {
         private void consider(ServerLevel level, BlockPos pos, ServerPlayer player, FakePlayer fake) {
             if (falls + cracks.size() >= MAX_FALLS || cracks.size() >= MAX_CRACKS || !level.isLoaded(pos)) return;
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || !hanging(level, pos, state)) return;
+            if (state.isAir()) return;
             BlockPos at = pos.immutable();
+            if (state.is(BlockTags.LEAVES)) { // V9: recount the distance to a log, vanilla then decays the orphans
+                level.scheduleTick(at, state.getBlock(), 1);
+                return;
+            }
+            int hangs = hanging(level, pos, state);
+            if (hangs == LATER) queue(at);
+            if (hangs != HANGING) return;
             for (Crack c : cracks) if (c.pos.equals(at)) return;
             if (!BombRules.mayEdit(level, at, state, player, fake)) return;
             cracks.add(new Crack(at, level.getRandom().nextInt(CRACK_TICKS / 2)));
@@ -204,14 +226,21 @@ public final class Collapse {
                     }
                     continue;
                 }
+                int hangs = hanging(level, c.pos, state);
+                if (hangs == LATER) continue; // out of budget: the crack stays, decided on a later tick
                 it.remove();
                 level.destroyBlockProgress(c.id, c.pos, -1);
-                if (!hanging(level, c.pos, state) || !BombRules.mayEdit(level, c.pos, state, player, fake)) continue;
-                FallingBlockEntity block = FallingBlockEntity.fall(level, c.pos, state);
-                block.dropItem = false;
-                block.disableDrop(); // vanishes on landing: never re-placed (possibly on protected land), no item
+                if (hangs != HANGING || !BombRules.mayEdit(level, c.pos, state, player, fake)) continue;
+                if (level.getRandom().nextInt(3) == 0) { // V9 mix: some break up where they are
+                    level.levelEvent(2001, c.pos, Block.getId(state));
+                    BombRules.remove(level, c.pos, state, BombRules.RIM_FLAGS);
+                } else {
+                    FallingBlockEntity block = FallingBlockEntity.fall(level, c.pos, state);
+                    block.dropItem = false;
+                    block.disableDrop(); // vanishes on landing: never re-placed (possibly on protected land), no item
+                    level.playSound(null, c.pos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 1.0f, 0.7f);
+                }
                 falls++;
-                level.playSound(null, c.pos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 1.0f, 0.7f);
                 // the blocks around lost a support: check them again
                 queue(c.pos.above());
                 for (Direction d : Direction.Plane.HORIZONTAL) queue(c.pos.relative(d));

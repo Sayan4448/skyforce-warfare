@@ -25,7 +25,7 @@ public final class CinemaHooks {
     public static void nukeDetonated(ServerLevel level, UUID owner, Vec3 center, float radius) {
         if (level == null || owner == null || center == null) return;
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
-        if (player == null || player.level() != level || near(player, center, radius * 1.5 + 16.0)) return;
+        if (player == null || player.level() != level || near(player, center, radius * 3.3 + 16.0)) return;
         CinemaSceneMessage.send(player, CinemaSceneMessage.NUKE, center, center, 0, radius);
     }
 

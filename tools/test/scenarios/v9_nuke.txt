@@ -1,0 +1,30 @@
+# V9: giant bomber cinematic + nuke, new crater, blast shock on the player, bunker buster
+wait 40
+cmd function sft:reset
+cmd kill @e[type=skyforce:bomb_effect]
+cmd time set noon
+cmd fill -2 -21 -112 2 -21 -108 minecraft:glass
+cmd tp @s 0 -20 -110 0 20
+cmd item replace entity @s weapon.mainhand with skyforce:airstrike_remote
+cmd give @s skyforce:nuke_bomb 1
+wait 60
+key use down
+wait 2
+key use up
+burst v9n_00_cine 36 12
+wait 440
+burst v9n_10_after 6 30
+wait 190
+cmd tp @s 0 40 -150 0 35
+wait 60
+shot v9n_20_crater_high
+cmd tp @s 0 -30 -60 0 25
+wait 40
+shot v9n_21_crater_edge
+# blast shock: second nuke 100 blocks in front of the player (inside the danger zone: no cinematic)
+cmd tp @s 0 -60 300 0 0
+wait 60
+cmd summon skyforce:bomb_effect 0 -60 400 {Type:0,Radius:40f,DirX:0.0d,DirY:-1.0d,DirZ:0.0d,Owner:[I;651612430,-1752812490,-1570729642,2109518932]}
+burst v9n_30_shock 14 6
+wait 90
+quit

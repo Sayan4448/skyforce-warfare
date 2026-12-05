@@ -1,0 +1,39 @@
+# V9: nuke crater (left by v9_nuke at 0 -60 400), black hole in the world, wormhole. Run with cinematicSpace = false.
+wait 40
+cmd function sft:reset
+cmd kill @e[type=skyforce:bomb_effect]
+cmd time set noon
+cmd tp @s 0 -40 262
+wait 60
+cmd fill -1 39 261 1 39 263 minecraft:glass
+cmd tp @s 0 40 262 0 28
+wait 40
+pos
+shot v9s_c0_crater_high
+cmd tp @s 0 -40 395
+wait 60
+pos
+look 90 20
+wait 10
+shot v9s_c1_crater_inside
+# black hole
+cmd tp @s 0 -40 -70
+wait 60
+cmd fill -2 -21 -72 2 -21 -68 minecraft:glass
+cmd tp @s 0 -20 -70 0 22
+cmd item replace entity @s weapon.mainhand with skyforce:black_hole_remote
+wait 100
+pos
+shot v9s_00_ready
+key use down
+wait 2
+key use up
+burst v9s_01_blackhole 30 12
+wait 380
+cmd time set midnight
+cmd summon skyforce:wormhole 0 10 -20
+cmd tp @s 0 -20 -70 0 -25
+wait 40
+burst v9s_10_wormhole 6 15
+wait 100
+quit

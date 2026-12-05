@@ -1,0 +1,36 @@
+# V9: 2x3 launcher placed by item on a clean pad, standing missile, menu with salvo slider
+wait 40
+cmd time set noon
+cmd tp @s 200.5 -60 196.5 0 30
+wait 40
+cmd fill 190 -60 190 210 -45 212 minecraft:air
+cmd kill @e[type=item]
+cmd fill 190 -61 190 210 -61 212 minecraft:smooth_stone
+cmd item replace entity @s weapon.mainhand with skyforce:missile_launcher
+wait 30
+key use down
+wait 2
+key use up
+wait 20
+cmd item replace entity @s weapon.mainhand with minecraft:air
+cmd tp @s 206.5 -59 194.5 62 5
+wait 20
+shot v9l_00_empty
+cmd data merge block 200 -60 199 {Items:[{id:"skyforce:nuke_bomb",Count:1b},{id:"skyforce:missile",Count:12b}]}
+cmd data get block 200 -60 199
+wait 30
+shot v9l_01_loaded
+cmd tp @s 194.5 -58 194.5 -62 12
+wait 20
+shot v9l_02_other_side
+cmd tp @s 200.5 -57 204.5 180 20
+wait 20
+shot v9l_03_back
+cmd tp @s 200.5 -60 196.5 0 30
+wait 20
+key use down
+wait 2
+key use up
+wait 25
+shot v9l_04_gui
+quit

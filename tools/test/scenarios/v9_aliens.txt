@@ -1,0 +1,38 @@
+# V9: alien invasion cinematic, then control mode order
+wait 40
+cmd function sft:reset
+cmd kill @e[type=skyforce:bomb_effect]
+cmd time set noon
+cmd tp @s 0 -60 -70 0 5
+cmd item replace entity @s weapon.mainhand with skyforce:alien_invasion_remote
+wait 60
+look 0 1
+wait 10
+key use down
+wait 2
+key use up
+burst v9a_00_cine 30 12
+wait 420
+# control mode: sneak + use twice (precise -> wide -> control)
+key sneak down
+wait 4
+key use down
+wait 2
+key use up
+wait 8
+key use down
+wait 2
+key use up
+wait 8
+key sneak up
+wait 10
+shot v9a_10_mode
+cmd summon minecraft:zombie 30 -60 -40 {NoAI:1b}
+look -50 3
+wait 20
+key use down
+wait 2
+key use up
+burst v9a_11_order 8 20
+wait 170
+quit

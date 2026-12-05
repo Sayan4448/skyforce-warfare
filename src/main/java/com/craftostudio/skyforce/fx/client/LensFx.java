@@ -145,7 +145,7 @@ public final class LensFx {
         main.bindWrite(false);
 
         ShaderInstance s = shader;
-        s.setSampler("Sampler0", copy.getColorTextureId());
+        RenderSystem.setShaderTexture(0, copy.getColorTextureId()); // drawWithShader rebinds Sampler0 from this slot
         for (int i = 0; i < MAX; i++) {
             s.safeGetUniform("Lens" + i).set(lens[i * 4], lens[i * 4 + 1], lens[i * 4 + 2], lens[i * 4 + 3]);
         }

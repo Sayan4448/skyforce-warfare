@@ -1,0 +1,15 @@
+{
+  "blend": { "func": "add", "srcrgb": "one", "dstrgb": "zero" },
+  "vertex": "skyforce:lens_distort",
+  "fragment": "skyforce:lens_distort",
+  "attributes": ["Position", "UV0"],
+  "samplers": [{ "name": "Sampler0" }],
+  "uniforms": [
+    { "name": "Lens0", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "Lens1", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "Lens2", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "Lens3", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "Aspect", "type": "float", "count": 1, "values": [1.0] },
+    { "name": "Time", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}

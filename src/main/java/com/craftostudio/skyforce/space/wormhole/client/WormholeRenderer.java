@@ -2,6 +2,7 @@ package com.craftostudio.skyforce.space.wormhole.client;
 
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.bombs.client.BombRenderTypes;
+import com.craftostudio.skyforce.fx.client.LensFx;
 import com.craftostudio.skyforce.registry.SkyEntities;
 import com.craftostudio.skyforce.space.WormholeEntity;
 import com.craftostudio.skyforce.space.blackhole.client.FxTextures;
@@ -35,6 +36,8 @@ public class WormholeRenderer extends EntityRenderer<WormholeEntity> {
         float open = WormholeEntity.openness(t);
         if (open > 0.01f) {
             float r = e.radius() * open;
+            // V9: real bending of the scene behind the throat (no-op when unavailable)
+            LensFx.add(e.getPosition(partialTick).add(0.0, e.getBbHeight() * 0.5, 0.0), r, 0.4f * open);
             pose.pushPose();
             pose.translate(0.0, e.getBbHeight() * 0.5, 0.0);
             pose.mulPose(entityRenderDispatcher.cameraOrientation());

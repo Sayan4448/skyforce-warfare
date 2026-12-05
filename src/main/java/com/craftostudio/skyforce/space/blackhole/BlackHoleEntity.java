@@ -160,6 +160,12 @@ public class BlackHoleEntity extends SpaceEntity {
         } else if (t > OPEN_TICKS && t < collapseAt && t % 40 == 0) {
             sound(level, core, SkySounds.SINGULARITY_HUM.get(), 5.0f, 0.8f + 0.4f * t / collapseAt, 0.0f);
         }
+        if (t > 0 && t < collapseAt) { // V9: low rumble loop, and a suction that swells and rises as the hole grows
+            float size = Mth.clamp(t / (float) collapseAt, 0.0f, 1.0f);
+            if (t % 50 == 10) sound(level, core, SkySounds.QUAKE_RUMBLE.get(), 3.0f + 3.0f * size, 0.5f, 0.0f);
+            if (t % 30 == 5) sound(level, core, SoundEvents.PORTAL_AMBIENT, 1.0f + 4.0f * size, 0.5f + 0.7f * size, 0.0f);
+            if (t % 20 == 0) sound(level, core, SkySounds.SMOKE_HISS.get(), 0.5f + 2.5f * size, 0.5f + 0.4f * size, 0.0f);
+        }
         if (t == collapseAt - UNSTABLE_TICKS) sound(level, core, SoundEvents.WARDEN_SONIC_CHARGE, 6.0f, 0.7f, 0.0f);
         if (t == collapseAt) sound(level, core, SoundEvents.BEACON_DEACTIVATE, 6.0f, 0.5f, 0.0f);
         if (first || t % SYNC_TICKS == 0 || t == collapseAt || t == collapseAt + SHRINK_TICKS) visual(level, t, first);
@@ -304,6 +310,8 @@ public class BlackHoleEntity extends SpaceEntity {
     private void implode(ServerLevel level, Vec3 core) {
         clearDebris();
         sound(level, core, SoundEvents.WARDEN_SONIC_BOOM, 6.0f, 0.6f, 0.0f);
+        sound(level, core, SoundEvents.GENERIC_EXPLODE, 6.0f, 0.4f, 0.0f); // V9: deeper implosion
+        sound(level, core, SkySounds.QUAKE_RUMBLE.get(), 8.0f, 0.4f, 0.0f);
         ServerPlayer owner = disarmed ? null : getOwner(level); // vetoed pull: cosmetic collapse too
         SpaceBlast.start(level, target, owner, this, getPower(), SpaceBlast.spec(BlackHoleRemoteItem.RADIUS_AT_MAX_POWER)
                 .style(SpaceBlast.STYLE_VOID)

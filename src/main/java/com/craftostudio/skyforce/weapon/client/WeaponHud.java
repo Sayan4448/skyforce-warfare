@@ -293,6 +293,7 @@ public final class WeaponHud {
                     WeaponInput.groupCooldown(now, WeaponInput.last(WeaponGroup.FLARES), WeaponGroup.FLARES.cooldown())));
         }
         if (WeaponInput.has(WeaponGroup.MISSILES) && WeaponInput.selected == WeaponGroup.MISSILES) {
+            rows.add(new Row(text("hud.skyforce.missile_salvo", "Salvo x%s (wheel)", WeaponInput.salvo), GRAY, -1));
             if (WeaponInput.lockedId >= 0) {
                 rows.add(new Row(stealthy(text("hud.skyforce.lock.locked", "LOCKED")), blink ? RED : DARK_RED, -1));
             } else if (WeaponInput.candidateId >= 0 && WeaponInput.lockTicks > 0) {

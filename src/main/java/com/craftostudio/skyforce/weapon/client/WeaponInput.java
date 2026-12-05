@@ -6,6 +6,8 @@ import com.craftostudio.skyforce.ground.GroundVehicleEntity;
 import com.craftostudio.skyforce.registry.SkyItems;
 import com.craftostudio.skyforce.registry.SkySounds;
 import com.craftostudio.skyforce.weapon.LockTargetMessage;
+import com.craftostudio.skyforce.weapon.MissileLauncher;
+import com.craftostudio.skyforce.weapon.MissileSalvoMessage;
 import com.craftostudio.skyforce.weapon.SkyWeapon;
 import com.craftostudio.skyforce.weapon.Targeting;
 import com.craftostudio.skyforce.weapon.WeaponGroup;
@@ -18,6 +20,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -85,6 +88,7 @@ public final class WeaponInput {
     static boolean active;   // the local player mans skyforce weapons aboard a handled vehicle
     static boolean aboard;   // riding a handled vehicle (clicks cancelled)
     static WeaponGroup selected = WeaponGroup.MISSILES;
+    static int salvo = 1;    // missiles per shot (mouse wheel while missiles are selected), re-sent on boarding
     static int candidateId = -1, lockTicks, lockRequired = Targeting.LOCK_TICKS, lockedId = -1, candidateCount;
     static boolean stealthTarget;
     static long beaconReleased = NEVER;
@@ -135,6 +139,7 @@ public final class WeaponInput {
         if (vehicle.getId() != vehicleId) {
             reset();
             vehicleId = vehicle.getId();
+            NetworkHandler.sendToServer(new MissileSalvoMessage(salvo));
         }
         aboard = true;
         boolean keys = mc.screen == null;
@@ -164,6 +169,19 @@ public final class WeaponInput {
             fireSecondary(vehicle, player, selected, now, secondaryFresh);
         }
         updateLock(mc, vehicle, player, now, keys && cyclePressed);
+    }
+
+    /** Missiles selected: the wheel sets the salvo size (the server clamps it and takes one ammo per missile). */
+    @SubscribeEvent
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        if (!aboard || !active || Minecraft.getInstance().screen != null || event.getScrollDelta() == 0.0
+                || selected != WeaponGroup.MISSILES || !has(WeaponGroup.MISSILES)) return;
+        event.setCanceled(true); // no hotbar scroll
+        int n = Mth.clamp(salvo + (event.getScrollDelta() > 0.0 ? 1 : -1), 1, MissileLauncher.MAX_SALVO);
+        if (n == salvo) return;
+        salvo = n;
+        NetworkHandler.sendToServer(new MissileSalvoMessage(n));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.4f));
     }
 
     /**

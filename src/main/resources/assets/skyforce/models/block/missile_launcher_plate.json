@@ -1,0 +1,21 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "t": "skyforce:block/missile_launcher_top",
+    "particle": "skyforce:block/missile_launcher_top"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "up": { "texture": "#t" },
+        "down": { "texture": "#t", "cullface": "down" },
+        "north": { "texture": "#t", "uv": [0, 14, 16, 16] },
+        "south": { "texture": "#t", "uv": [0, 14, 16, 16] },
+        "east": { "texture": "#t", "uv": [0, 14, 16, 16] },
+        "west": { "texture": "#t", "uv": [0, 14, 16, 16] }
+      }
+    }
+  ]
+}

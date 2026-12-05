@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "skyforce:block/missile_launcher"
-    }
+    "part=0": { "model": "skyforce:block/missile_launcher" },
+    "part=1": { "model": "skyforce:block/missile_launcher" },
+    "part=2": { "model": "skyforce:block/missile_launcher" },
+    "part=3": { "model": "skyforce:block/missile_launcher_plate" },
+    "part=4": { "model": "skyforce:block/missile_launcher_plate" },
+    "part=5": { "model": "skyforce:block/missile_launcher_plate" }
   }
 }

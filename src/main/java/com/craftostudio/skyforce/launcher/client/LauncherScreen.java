@@ -5,6 +5,7 @@ import com.craftostudio.skyforce.launcher.LauncherFire;
 import com.craftostudio.skyforce.launcher.LauncherFireMessage;
 import com.craftostudio.skyforce.launcher.LauncherMenu;
 import com.craftostudio.skyforce.launcher.LauncherOrdnance;
+import com.craftostudio.skyforce.weapon.MissileStrikes;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -20,6 +21,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraftforge.client.gui.widget.ForgeSlider;
 import org.joml.Matrix4f;
 
 /**
@@ -32,10 +34,18 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
     private static final float[] ZOOM = {0.5f, 1f, 2f, 4f, 8f, 16f, 26f}; // blocks per pixel (26: the whole range)
     private static int type;   // remembered while the game runs
     private static int zoom = 2;
+    private static int count = MissileStrikes.MISSILES; // salvo size, remembered too
+
+    private ForgeSlider salvo;
 
     private EditBox xBox, zBox;
     private Button fire;
     private int ammo;
+
+    /** The ordnance picked in the menu (what the plate shows when the launcher holds some). */
+    public static int selected() {
+        return type;
+    }
 
     public LauncherScreen(LauncherMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
@@ -59,6 +69,9 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
         zBox = coordBox(x + PANEL_X + 94, y + 48, oz, "Z");
         fire = addRenderableWidget(Button.builder(Component.translatableWithFallback("gui.skyforce.launcher.fire", "FIRE"), b -> fire())
                 .bounds(x + PANEL_X, y + 82, 162, 20).build());
+        salvo = addRenderableWidget(new ForgeSlider(x + PANEL_X, y + 82, 78, 20,
+                Component.translatableWithFallback("gui.skyforce.launcher.count", "Missiles: "), Component.empty(),
+                1, MissileStrikes.MAX_MISSILES, count, true));
         addRenderableWidget(Button.builder(Component.literal("+"), b -> zoom = Math.max(0, zoom - 1))
                 .bounds(x + MAP_X, y + MAP_Y + MAP + 3, 18, 16).build());
         addRenderableWidget(Button.builder(Component.literal("-"), b -> zoom = Math.min(ZOOM.length - 1, zoom + 1))
@@ -95,13 +108,18 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
             MinimapTerrainAccess.tick(minecraft.level, minecraft.player); // the player stands next to the launcher
         }
         ammo = menu.ammo(type);
+        count = salvo.getValueInt();
+        boolean s = type == LauncherOrdnance.SALVO_TYPE; // the slider takes the left half of the FIRE row
+        salvo.visible = s;
+        fire.setX(leftPos + PANEL_X + (s ? 82 : 0));
+        fire.setWidth(s ? 80 : 162);
         int[] t = target();
         fire.active = ammo > 0 && t != null && distance(t) <= LauncherFire.MAX_RANGE && distance(t) >= LauncherFire.MIN_RANGE;
     }
 
     private void fire() {
         int[] t = target();
-        if (t != null) NetworkHandler.sendToServer(new LauncherFireMessage(menu.pos, type, t[0] + 0.5, t[1] + 0.5));
+        if (t != null) NetworkHandler.sendToServer(new LauncherFireMessage(menu.pos, type, count, t[0] + 0.5, t[1] + 0.5));
     }
 
     @Override
@@ -114,6 +132,13 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
             return true;
         }
         return super.mouseClicked(mx, my, button);
+    }
+
+    /** Container screens do not forward drags to widgets: the slider needs it. */
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        return getFocused() != null && isDragging() && button == 0 && getFocused().mouseDragged(mx, my, button, dx, dy)
+                || super.mouseDragged(mx, my, button, dx, dy);
     }
 
     @Override
@@ -217,7 +242,7 @@ public class LauncherScreen extends AbstractContainerScreen<LauncherMenu> {
     protected void renderLabels(GuiGraphics g, int mx, int my) {
         g.drawString(font, title, 8, 6, 0xFFE0E0E0, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFFB0B0B0, false);
-        Component name = LauncherOrdnance.name(type);
+        Component name = LauncherOrdnance.name(type, Math.max(1, Math.min(count, ammo)));
         g.drawCenteredString(font, name, PANEL_X + 81, 20, 0xFFFFD060);
         g.drawString(font, Component.translatableWithFallback("gui.skyforce.launcher.ammo", "Ammo: %s", ammo), PANEL_X, 36,
                 ammo > 0 ? 0xFFA0E0A0 : 0xFFFF6060, false);

@@ -4,18 +4,18 @@ import com.craftostudio.skyforce.bombs.BombItem;
 import com.craftostudio.skyforce.bombs.BombType;
 import com.craftostudio.skyforce.registry.SkyItems;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * What a launcher can fire, by index (shared by the screen and the server): 0 = missile salvo (skyforce:missile ammo,
- * up to {@link #SALVO} per launch), 1 = cruise missile (a cruise missile remote), 2 = MIRV (a MIRV remote), 3.. = the
+ * 1..MissileStrikes.MAX_MISSILES per launch), 1 = cruise missile (a cruise missile remote), 2 = MIRV (a MIRV remote), 3.. = the
  * heavy bombs (their bomb item), in {@link BombType} order.
  */
 public final class LauncherOrdnance {
     public static final int SALVO_TYPE = 0, CRUISE = 1, MIRV = 2, FIRST_BOMB = 3;
     public static final int COUNT = FIRST_BOMB + BombType.values().length;
-    public static final int SALVO = 6;
 
     public static boolean valid(int type) {
         return type >= 0 && type < COUNT;
@@ -41,12 +41,29 @@ public final class LauncherOrdnance {
     }
 
     public static boolean isAnyAmmo(ItemStack stack) {
-        for (int t = 0; t < COUNT; t++) if (isAmmo(t, stack)) return true;
-        return false;
+        return typeOf(stack) >= 0;
     }
 
-    public static Component name(int type) {
-        if (type == SALVO_TYPE) return Component.translatableWithFallback("gui.skyforce.launcher.salvo", "Missile salvo (x%s)", SALVO);
+    /** Type of an ammo stack, or -1. */
+    public static int typeOf(ItemStack stack) {
+        for (int t = 0; t < COUNT; t++) if (isAmmo(t, stack)) return t;
+        return -1;
+    }
+
+    /** What the plate shows: {@code preferred} when the slots hold some, else the first ammo present, else -1. */
+    public static int shown(Container items, int preferred) {
+        int first = -1;
+        for (int i = 0; i < items.getContainerSize(); i++) {
+            int t = typeOf(items.getItem(i));
+            if (t == preferred) return t;
+            if (first < 0) first = t;
+        }
+        return first;
+    }
+
+    /** {@code salvo}: missiles of the salvo (only shown for the salvo type). */
+    public static Component name(int type, int salvo) {
+        if (type == SALVO_TYPE) return Component.translatableWithFallback("gui.skyforce.launcher.salvo", "Missile salvo (x%s)", salvo);
         if (type == CRUISE) return Component.translatableWithFallback("gui.skyforce.launcher.cruise", "Cruise missile");
         if (type == MIRV) return Component.translatableWithFallback("gui.skyforce.launcher.mirv", "MIRV (ICBM)");
         return ammoItem(type).getDescription();

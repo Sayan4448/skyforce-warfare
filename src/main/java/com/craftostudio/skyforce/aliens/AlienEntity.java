@@ -222,9 +222,12 @@ public abstract class AlienEntity extends Monster {
             return;
         }
         if (orderFoe != null) {
-            center = orderFoe.position(); // the leash follows the ordered target
-            if (isFoe(owner(level), orderFoe)) foe = orderFoe;
-            else orderFoe = foe = null;
+            // same level only: a player keeps his entity across dimensions, his position there means nothing here
+            if (orderFoe.level() == level && entityTicking(orderFoe.position())) {
+                center = orderFoe.position(); // the leash follows the ordered target
+                if (isFoe(owner(level), orderFoe)) foe = orderFoe;
+                else orderFoe = foe = null;
+            } else orderFoe = foe = null;
         }
         if (visitAge > orderUntil) orderPoint = null;
         if (orderFoe == null && ((tickCount + getId()) % SCAN_TICKS == 0 || (foe != null && !foe.isAlive()))) foe = scan(level);
@@ -308,6 +311,8 @@ public abstract class AlienEntity extends Monster {
 
     /** Ground surface y under (x, z). */
     protected double groundY(double x, double z) {
+        // never load a chunk for it (V9: an order can leave the centre in chunks that unloaded since)
+        if (!level().hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4)) return getY();
         return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
     }
 

@@ -1,12 +1,14 @@
 package com.craftostudio.skyforce.cinema.client;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.config.SkyClientConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.math.Axis;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Timer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,9 +35,12 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+
+import java.lang.reflect.Field;
 
 /**
  * Client cinematic camera: plays a {@link Cinematic} (shots with smooth camera moves, short fades, letterbox bars,
@@ -69,6 +74,13 @@ public final class CinematicDirector {
     private static int lastHurtTime;
     private static float lastHealth;
     private static final CameraState CAM = new CameraState();
+    /** V9: no camera in the ground. Every shot's position is raised this far above the relief and out of solid blocks. */
+    private static final double GROUND_MARGIN = 1.5;
+    private static double lift;
+    private static boolean liftSnap;
+    /** V9: slow motion (Shot.timeScale) = the client timer's tick length, restored when the cinematic ends. */
+    private static float timeScale = 1f;
+    @Nullable private static Field timerField, msPerTickField;
 
     /** True while a cinematic owns the view. */
     public static boolean active() {
@@ -130,6 +142,7 @@ public final class CinematicDirector {
 
     private static void startShot(Shot shot) {
         phase = Phase.PLAYING;
+        liftSnap = true;
         shotTicks = 0;
         outTicks = 0;
         fadeInTotal = Math.max(0, shot.fadeInTicks());
@@ -139,6 +152,7 @@ public final class CinematicDirector {
 
     private static void finish(int returnTicks) {
         Minecraft mc = Minecraft.getInstance();
+        setTimeScale(1f);
         boolean was = playing != null;
         playing = null;
         level = null;
@@ -197,6 +211,7 @@ public final class CinematicDirector {
         if (fadeInLeft > 0) fadeInLeft--;
         Shot shot = current();
         if (shot == null) return;
+        setTimeScale(phase == Phase.PLAYING ? shot.timeScale(shotTicks) : 1f);
         switch (phase) {
             case ENDING -> {
                 if (++endTicks >= END_TICKS) finish(RETURN_TICKS);
@@ -273,6 +288,7 @@ public final class CinematicDirector {
         Shot shot = current();
         CameraMarker cam = camera;
         if (shot == null || cam == null) return;
+        CAM.looked = false;
         shot.camera(shotTicks + partialTick, partialTick, CAM);
         LocalPlayer p = Minecraft.getInstance().player;
         if (shot.scene() != null && p != null) {
@@ -281,6 +297,7 @@ public final class CinematicDirector {
             cam.setYRot(savedYRot);
             cam.setXRot(savedXRot);
         } else {
+            keepAboveGround();
             cam.setPos(CAM.x, CAM.y - CameraMarker.EYE, CAM.z);
             cam.setYRot(CAM.yaw);
             cam.setXRot(Mth.clamp(CAM.pitch, -90f, 90f));
@@ -288,14 +305,44 @@ public final class CinematicDirector {
         cam.setOldPosAndRot(); // no interpolation between ticks: the shot already gave this frame's exact pose
     }
 
+    /** Central fix for every cinematic: the shot's camera is lifted above the relief and out of solid blocks. */
+    private static void keepAboveGround() {
+        ClientLevel world = Minecraft.getInstance().level;
+        if (world == null) return;
+        double need = ShotMath.groundLift(world, CAM.x, CAM.y, CAM.z, GROUND_MARGIN);
+        lift = liftSnap || need > lift ? need : lift + (need - lift) * 0.1; // up at once, back down gently
+        liftSnap = false;
+        if (lift < 1e-3) return;
+        CAM.y += lift;
+        if (CAM.looked) CAM.lookAt(CAM.lookX, CAM.lookY, CAM.lookZ); // keep the subject in frame
+    }
+
+    /** Slow motion: stretches the client tick (animations, particles, entity moves); the server keeps its pace. */
+    private static void setTimeScale(float scale) {
+        scale = Mth.clamp(scale, 0.2f, 1f);
+        if (scale == timeScale) return;
+        timeScale = scale;
+        try {
+            if (msPerTickField == null) {
+                timerField = ObfuscationReflectionHelper.findField(Minecraft.class, "f_90991_"); // Minecraft.timer
+                msPerTickField = ObfuscationReflectionHelper.findField(Timer.class, "f_92521_"); // Timer.msPerTick
+            }
+            msPerTickField.setFloat(timerField.get(Minecraft.getInstance()), 50f / scale);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            SkyForce.LOGGER.debug("Cinematic slow motion unavailable: {}", e.toString()); // the shot plays at normal speed
+        }
+    }
+
     /** HIGH: set the shot angles first; screen shake (normal priority) then adds to them. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Shot shot = current();
         if (shot == null || shot.scene() != null) return;
-        event.setYaw(CAM.yaw);
-        event.setPitch(CAM.pitch);
-        event.setRoll(CAM.roll);
+        float time = shotTicks + (float) event.getPartialTick();
+        float s = SkyClientConfig.screenShake() ? shot.shake(time) : 0f; // light tremble of the shot itself
+        event.setYaw(CAM.yaw + s * Mth.sin(time * 1.9f));
+        event.setPitch(CAM.pitch + s * 0.7f * Mth.sin(time * 2.7f + 1f));
+        event.setRoll(CAM.roll + s * 0.5f * Mth.sin(time * 3.3f + 2f));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -413,6 +460,17 @@ public final class CinematicDirector {
                 float in = Mth.clamp((shotTicks + pt) / 8f, 0f, 1f);
                 int a = Math.round(alpha * in);
                 if (a > 8) g.drawCenteredString(font, caption, width / 2, bar + 8, (a << 24) | 0xF2F2F2);
+            }
+            Component title = shot.title();
+            if (title != null) { // short title at the bottom, just above the lower bar
+                int a = Math.round(alpha * Mth.clamp((shotTicks + pt) / 8f, 0f, 1f));
+                if (a > 8) {
+                    g.pose().pushPose();
+                    g.pose().translate(width / 2f, height - bar - 20f, 0f);
+                    g.pose().scale(1.5f, 1.5f, 1f);
+                    g.drawCenteredString(font, title, 0, 0, (a << 24) | 0xFFFFFF);
+                    g.pose().popPose();
+                }
             }
             Component hint = Component.translatableWithFallback("hud.skyforce.cinema.skip", "%s: skip",
                     mc.options.keyShift.getTranslatedKeyMessage());

@@ -24,9 +24,11 @@ import java.util.List;
 /**
  * The caller's carpet-bombing cinematic (client config "cinematicAirstrike"):
  * <ol>
- *   <li>the heavy bomber arriving, seen from the side of its path (it crosses the frame);</li>
- *   <li>under its belly: the bomb bay opening and the stream of bombs falling out;</li>
- *   <li>the ground from afar, the view walking along the line as the impacts follow one another.</li>
+ *   <li>V9: the long approach, the camera flying ahead of the giant bomber;</li>
+ *   <li>the bomber seen from the side of its path (it crosses the frame);</li>
+ *   <li>V9: right under the bomb bay as its doors open and the first bombs leave;</li>
+ *   <li>V9: the string of bombs falling, seen from the side;</li>
+ *   <li>the whole carpet from afar (wide), the view walking along the line as the impacts follow one another.</li>
  * </ol>
  * Driven by the server's START / RELEASE messages and by the bomb entities disappearing (impacts).
  */
@@ -119,7 +121,7 @@ public final class AirstrikeCinematic {
         var player = Minecraft.getInstance().player;
         if (player == null || AirstrikeRemoteItem.inDangerZone(player.position(), target, type, dir, half)) return;
         Session s = new Session(planeId, target, dir, type, half, load);
-        if (CinematicDirector.play(Cinematic.of(new ArrivalShot(s), new BayShot(s), new CarpetShot(s)))) session = s;
+        if (CinematicDirector.play(Cinematic.of(new ApproachShot(s), new ArrivalShot(s), new BayShot(s), new StringShot(s), new CarpetShot(s)))) session = s;
     }
 
     public static void released(int planeId, int bombId, boolean last) {
@@ -141,6 +143,64 @@ public final class AirstrikeCinematic {
     @Nullable
     private static StrikePlaneEntity plane(Session s) {
         return s.entity(s.planeId) instanceof StrikePlaneEntity p ? p : null;
+    }
+
+    /** 0 (V9): the long approach, the camera flying ahead of the bomber and looking back at it. Ends 150 blocks before the line. */
+    private static final class ApproachShot implements Shot {
+        private final Session s;
+        private int missing;
+
+        ApproachShot(Session s) {
+            this.s = s;
+        }
+
+        @Override
+        public int maxTicks() {
+            return 140;
+        }
+
+        @Override
+        public boolean tick(int t) {
+            s.update();
+            StrikePlaneEntity plane = plane(s);
+            missing = plane == null ? missing + 1 : 0;
+            boolean close = plane == null ? missing > 20
+                    : plane.bayOpen() || s.target.subtract(plane.position()).dot(s.dir) < s.half + 150.0;
+            return (close && t >= 4) || !s.bombs.isEmpty();
+        }
+
+        @Override
+        public void camera(float t, float partialTick, CameraState out) {
+            StrikePlaneEntity plane = plane(s);
+            if (plane == null) {
+                out.pos(s.target.subtract(s.dir.scale(70)).add(0, 35, 0)).lookAt(s.target.add(0, 10, 0)).fov(60f).roll(0f);
+                return;
+            }
+            Vec3 p = plane.getPosition(partialTick);
+            // ahead, off the wing tip and a little above, drifting closer: the bomber grows in the frame
+            double ahead = 46.0 - 12.0 * ShotMath.smooth(t / maxTicks());
+            out.pos(p.add(s.dir.scale(ahead)).subtract(s.side.scale(15)).add(0, 6, 0)).lookAt(p).fov(55f).roll(3f);
+        }
+
+        @Override
+        public Component caption() {
+            return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.inbound", "AIR SUPPORT INBOUND - %s", s.bombName());
+        }
+
+        @Override
+        public Component title() {
+            return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.approach", "ON APPROACH");
+        }
+
+        @Override
+        public int fadeInTicks() {
+            return 8;
+        }
+
+        @Override
+        public int fadeOutTicks() {
+            return 3;
+        }
     }
 
     /** 1: from the side of the flight path, the huge bomber comes in and crosses the frame. Ends when its bay opens. */
@@ -194,7 +254,7 @@ public final class AirstrikeCinematic {
 
         @Override
         public int fadeInTicks() {
-            return 8;
+            return 3;
         }
 
         @Override
@@ -203,13 +263,73 @@ public final class AirstrikeCinematic {
         }
     }
 
-    /** 2: under the bomber's belly, the bay doors open and the bombs stream out. Ends at the first impact. */
+    /** 2 (V9): right under the bomb bay, looking up as the doors open. Ends a moment after the first bombs left. */
     private static final class BayShot implements Shot {
+        private final Session s;
+        @Nullable private Vec3 lastPlane;
+        private int missing, out = -1;
+
+        BayShot(Session s) {
+            this.s = s;
+        }
+
+        @Override
+        public int maxTicks() {
+            return 120;
+        }
+
+        @Override
+        public boolean tick(int t) {
+            s.update();
+            StrikePlaneEntity plane = plane(s);
+            if (plane != null) lastPlane = plane.position();
+            missing = plane == null ? missing + 1 : 0;
+            if (out < 0 && s.bombs.size() >= Math.min(3, s.load)) out = t;
+            return (out >= 0 && t - out >= 10) || s.firstLandedAt >= 0 || missing > 30;
+        }
+
+        @Override
+        public void camera(float t, float partialTick, CameraState out) {
+            StrikePlaneEntity plane = plane(s);
+            Vec3 p = plane != null ? plane.getPosition(partialTick) : lastPlane != null ? lastPlane : s.target.add(0, 50, 0);
+            // just behind the bay and well under it, looking up: the doors and the first bombs come at the camera
+            out.pos(p.subtract(s.dir.scale(5)).add(0, -10, 0)).lookAt(p.add(s.dir.scale(5))).fov(80f).roll(0f);
+        }
+
+        @Override
+        public Component caption() {
+            return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.carpet", "BOMB BAY OPEN - %s x%s",
+                    s.bombName(), s.load);
+        }
+
+        @Override
+        public Component title() {
+            return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.bay", "BAY OPEN");
+        }
+
+        @Override
+        public float shake(float t) {
+            return 0.3f; // airframe rumble
+        }
+
+        @Override
+        public int fadeInTicks() {
+            return 3;
+        }
+
+        @Override
+        public int fadeOutTicks() {
+            return 0;
+        }
+    }
+
+    /** 3 (V9): the string of bombs falling away from the belly, from behind and to the side. Ends at the first impact. */
+    private static final class StringShot implements Shot {
         private final Session s;
         @Nullable private Vec3 lastPlane;
         private int missing, lastRelease = -1;
 
-        BayShot(Session s) {
+        StringShot(Session s) {
             this.s = s;
         }
 
@@ -234,14 +354,22 @@ public final class AirstrikeCinematic {
             StrikePlaneEntity plane = plane(s);
             Vec3 p = plane != null ? plane.getPosition(partialTick) : lastPlane != null ? lastPlane : s.target.add(0, 50, 0);
             // behind, below and a little to the side: the belly, the open bay and the falling bombs fill the frame
-            Vec3 cam = p.subtract(s.dir.scale(26)).add(s.side.scale(9)).add(0, -11, 0);
-            out.pos(cam).lookAt(p.add(s.dir.scale(4)).add(0, -7, 0)).fov(68f).roll(-5f);
+            Vec3 cam = p.subtract(s.dir.scale(30)).add(s.side.scale(22)).add(0, -13, 0);
+            // aim between the bomber and the lowest bomb still falling: the whole string stays in frame
+            double low = p.y - 7;
+            for (Bomb b : s.bombs) if (!b.landed && b.last != null) low = Math.min(low, b.last.y);
+            out.pos(cam).lookAt(p.x - s.dir.x * 6, (p.y + Math.max(low, p.y - 40)) * 0.5, p.z - s.dir.z * 6).fov(72f).roll(-5f);
         }
 
         @Override
         public Component caption() {
             return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.carpet", "BOMB BAY OPEN - %s x%s",
                     s.bombName(), s.load);
+        }
+
+        @Override
+        public Component title() {
+            return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.string", "BOMBS AWAY");
         }
 
         @Override
@@ -273,7 +401,7 @@ public final class AirstrikeCinematic {
                 case THERMOBARIC, SINGULARITY, SHRAPNEL -> 58.0;
                 default -> 50.0;
             };
-            return d + s.half * 0.8;
+            return d + s.half * 1.3; // V9: wide, the whole carpet in frame
         }
 
         private int tail() {
@@ -309,12 +437,27 @@ public final class AirstrikeCinematic {
             Vec3 at = s.target.add(s.dir.scale(Mth.lerp(partialTick, lookO, look)));
             // the nuke's clouds climb: follow them up
             double lookY = s.type == BombType.NUKE ? Mth.lerp(ShotMath.smooth(t / 160f), 6.0, 45.0) : 4.0;
-            out.lookAt(at.add(0, lookY, 0)).fov(70f).roll(0f);
+            out.lookAt(at.add(0, lookY, 0)).fov(76f).roll(0f);
         }
 
         @Override
         public Component caption() {
             return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.impact", "IMPACT");
+        }
+
+        @Override
+        public Component title() {
+            return Component.translatableWithFallback("hud.skyforce.cinema.airstrike.wide", "CARPET BOMBING");
+        }
+
+        @Override
+        public float shake(float t) {
+            return 1.2f * Math.max(0f, 1f - t / 60f);
+        }
+
+        @Override
+        public float timeScale(int t) {
+            return t < 12 ? 0.4f : 1f; // slow motion on the first impacts
         }
 
         @Override

@@ -45,7 +45,7 @@ public class StrikePlaneEntity extends Entity {
     private static final double DROP_OFFSET = 4.0;
     /** A heavy bomber is slow: a long, visible run over the target. */
     private static final double[] SPEEDS = {1.8, 1.5, 1.2, 1.0};
-    private static final double CLIMB_SPEED = 3.0, MAX_RUN_IN = 260.0, MIN_RUN_IN = 70.0;
+    private static final double CLIMB_SPEED = 3.0, MAX_RUN_IN = 340.0, MIN_RUN_IN = 70.0;
     private static final int MAX_LIFE = 1200, GUIDE_TICKS = 400;
     /** Vanilla ThrowableProjectile physics (the bomb's base class): drag per tick and gravity. */
     private static final double DRAG = 0.99, GRAVITY = 0.03;
@@ -99,7 +99,7 @@ public class StrikePlaneEntity extends Entity {
         double space = spacing(type), half = (load - 1) * space / 2.0;
         double distToTarget = Math.sqrt(Mth.square(target.x - caller.getX()) + Mth.square(target.z - caller.getZ()));
         double runIn = -1;
-        for (double l = Math.min(MAX_RUN_IN, distToTarget + 150.0); l >= MIN_RUN_IN; l -= 10.0) {
+        for (double l = Math.min(MAX_RUN_IN, distToTarget + 230.0); l >= MIN_RUN_IN; l -= 10.0) {
             if (pathTicks(level, target, d, l, half)) {
                 runIn = l;
                 break;

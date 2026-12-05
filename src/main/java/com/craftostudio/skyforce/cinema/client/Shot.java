@@ -31,6 +31,22 @@ public interface Shot {
         return null;
     }
 
+    /** V9: short title shown at the bottom of the picture, or null. */
+    @Nullable
+    default Component title() {
+        return null;
+    }
+
+    /** V9: light camera tremble at render time {@code t}, in degrees (0 = steady). */
+    default float shake(float t) {
+        return 0f;
+    }
+
+    /** V9: speed of the client during tick {@code t} of the shot (1 = normal, 0.35 = slow motion on an impact). */
+    default float timeScale(int t) {
+        return 1f;
+    }
+
     /** Colour (RGB) of the fade into this shot, and its length in ticks (0 = hard cut). */
     default int fadeInColor() {
         return 0x000000;

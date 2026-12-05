@@ -20,6 +20,7 @@ public final class BombSetup {
             NetworkHandler.registerMessage(CHANNEL, BombStockMessage.class, BombStockMessage::new);
             NetworkHandler.registerMessage(CHANNEL, BombVisualMessage.class, BombVisualMessage::new);
             NetworkHandler.registerMessage(CHANNEL, EmpMessage.class, EmpMessage::new);
+            NetworkHandler.registerMessage(CHANNEL, BlastShockMessage.class, BlastShockMessage::new); // V9, last: older ids unchanged
         });
     }
 

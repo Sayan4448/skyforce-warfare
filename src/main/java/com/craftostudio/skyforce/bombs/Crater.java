@@ -27,6 +27,8 @@ final class Crater {
     private final boolean partial;
     private boolean nuclear;
     private boolean done;
+    /** V9: surface blocks of the rim still to throw ({@link FlyingBlocks}); not saved. */
+    private int debris;
 
     /** @param squash horizontal / vertical radius ratio (1 = ball) */
     Crater(BlockPos center, float radius, double squash, Predicate<BlockState> filter) {
@@ -46,6 +48,7 @@ final class Crater {
         this.cursor = new EllipsoidCursor(squash);
         this.filter = filter;
         this.partial = partial;
+        this.debris = partial ? 0 : Math.min(96, shells * 3);
     }
 
     /** The nuke's crater: blast-proof blocks go too (still not unbreakable ones such as bedrock). */
@@ -92,7 +95,14 @@ final class Crater {
             if (!BombRules.breakable(level, pos, state) || !filter.test(state)) return;
             if (!nuclear && BombRules.blastProof(state)) return;
             if (!BombRules.mayEdit(level, pos, state, owner, fake)) return;
-            BombRules.remove(level, pos, state, partial || rim(dx, dy, dz) ? BombRules.RIM_FLAGS : BombRules.INNER_FLAGS);
+            boolean rim = partial || rim(dx, dy, dz);
+            if (rim && debris > 0 && dy >= 0 && level.random.nextInt(4) == 0 && level.getBlockState(pos.above()).isAir()
+                    && BombBehavior.solid(level, pos, state)
+                    && FlyingBlocks.launch(level, pos, state, net.minecraft.world.phys.Vec3.atCenterOf(center), owner.getUUID())) {
+                debris--;
+                return;
+            }
+            BombRules.remove(level, pos, state, rim ? BombRules.RIM_FLAGS : BombRules.INNER_FLAGS);
         });
         BlockBudget.spend(spent);
         if (cursor.doneBelow(shells)) {

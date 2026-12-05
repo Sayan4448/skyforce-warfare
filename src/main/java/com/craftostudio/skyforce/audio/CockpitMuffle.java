@@ -36,6 +36,8 @@ import java.util.concurrent.CompletableFuture;
 @Mod.EventBusSubscriber(modid = SkyForce.MOD_ID, value = Dist.CLIENT)
 public final class CockpitMuffle {
     public static final float FACTOR = 0.35f;
+    /** V9: 0..1 deafness after a big blast (bombs.client.BlastShockClient): world one-shots play that much quieter. */
+    public static float deaf;
 
     private CockpitMuffle() {}
 
@@ -61,19 +63,24 @@ public final class CockpitMuffle {
         SoundSource src = s.getSource();
         if (src == SoundSource.MASTER || src == SoundSource.MUSIC || src == SoundSource.RECORDS || src == SoundSource.VOICE) return;
         Entity own = cockpit();
-        if (own == null) return;
-        double near = own.getBbWidth() + 4.0;  // the vehicle's own guns, gear, warnings
-        if (s.getAttenuation() != SoundInstance.Attenuation.NONE && own.distanceToSqr(s.getX(), s.getY(), s.getZ()) < near * near) return;
-        event.setSound(new Muffled(s));
+        if (own != null) {
+            double near = own.getBbWidth() + 4.0;  // the vehicle's own guns, gear, warnings
+            if (s.getAttenuation() != SoundInstance.Attenuation.NONE && own.distanceToSqr(s.getX(), s.getY(), s.getZ()) < near * near) own = null;
+        }
+        float factor = (own != null ? FACTOR : 1.0f) * (1.0f - 0.9f * Math.min(1.0f, Math.max(0.0f, deaf)));
+        if (factor > 0.98f) return;
+        event.setSound(new Muffled(s, factor));
     }
 
     /** Delegating one-shot with a lower gain and the original hearing range. */
     private static final class Muffled implements SoundInstance {
         private final SoundInstance in;
+        private final float factor;
         @Nullable private Sound from, widened;
 
-        Muffled(SoundInstance in) {
+        Muffled(SoundInstance in, float factor) {
             this.in = in;
+            this.factor = factor;
         }
 
         @Override public ResourceLocation getLocation() { return in.getLocation(); }
@@ -98,7 +105,7 @@ public final class CockpitMuffle {
         /** The engine clamps the gain to 1 and uses max(volume, 1) x distance as range: lower the first only. */
         @Override
         public float getVolume() {
-            return Math.min(in.getVolume(), 1.0f) * FACTOR;
+            return Math.min(in.getVolume(), 1.0f) * factor;
         }
 
         @Override

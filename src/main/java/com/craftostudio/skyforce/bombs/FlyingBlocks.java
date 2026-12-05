@@ -80,13 +80,21 @@ public final class FlyingBlocks {
                 continue;
             }
             f.last = e.position();
+            BlockPos ahead = BlockPos.containing(e.position().add(e.getDeltaMovement()));
+            // protection on: a block about to leave the ticking area would be saved there and land unchecked later
+            if (f.mode == REST && respect && !level.isPositionEntityTicking(ahead)) {
+                e.disableDrop();
+                f.mode = BREAK_ON_IMPACT;
+            }
             if (f.mode == BREAK_IN_AIR && e.tickCount >= f.breakAt) {
                 e.discard();
                 shatter(level, f);
                 it.remove();
             } else if (f.mode == REST && respect && e.getDeltaMovement().y < 0.0 && landing(level, e)) {
                 // no budget left for the check: fail safe, it shatters
-                if (!BlockBudget.take(4) || !mayLand(level, e.blockPosition(), f.owner)) {
+                // both ends of this tick's move: a fast block may come down one block further
+                if (!BlockBudget.take(4) || !mayLand(level, e.blockPosition(), f.owner)
+                        || !ahead.equals(e.blockPosition()) && !mayLand(level, ahead, f.owner)) {
                     e.disableDrop();
                     f.mode = BREAK_ON_IMPACT;
                 }

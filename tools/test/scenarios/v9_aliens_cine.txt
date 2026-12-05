@@ -1,0 +1,17 @@
+# V9: alien invasion cinematic (caller far from the landing zone, standing on a platform)
+wait 40
+cmd function sft:reset
+cmd kill @e[type=skyforce:bomb_effect]
+cmd time set noon
+cmd tp @s 0 -40 -70
+wait 60
+cmd fill -2 -21 -72 2 -21 -68 minecraft:glass
+cmd tp @s 0 -20 -70 0 22
+cmd item replace entity @s weapon.mainhand with skyforce:alien_invasion_remote
+wait 100
+key use down
+wait 2
+key use up
+burst v9c_00_cine 24 12
+wait 400
+quit

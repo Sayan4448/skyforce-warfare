@@ -2,6 +2,7 @@ package com.craftostudio.skyforce.jet.client;
 
 import com.craftostudio.skyforce.SkyForce;
 import com.craftostudio.skyforce.client.SkyKeys;
+import com.craftostudio.skyforce.config.SkyClientConfig;
 import com.craftostudio.skyforce.jet.AfterburnerMessage;
 import com.craftostudio.skyforce.jet.ControlMode;
 import com.craftostudio.skyforce.jet.CorbeauEntity;
@@ -81,7 +82,9 @@ public final class JetClient {
                 while (mc.options.keyAdvancements.consumeClick()) {
                 }
             }
-            boolean free = mc.screen == null;
+            boolean arrows = SkyClientConfig.on(SkyClientConfig.ROLL_ARROWS);
+            jet.setClassicBank(!arrows);
+            boolean free = mc.screen == null && arrows;  // classic: the arrow keys do nothing
             float roll = free ? (held(mc, SkyKeys.ROLL_RIGHT) ? 1.0f : 0.0f) - (held(mc, SkyKeys.ROLL_LEFT) ? 1.0f : 0.0f) : 0.0f;
             float pitch = free ? (held(mc, SkyKeys.PITCH_DOWN) ? 1.0f : 0.0f) - (held(mc, SkyKeys.PITCH_UP) ? 1.0f : 0.0f) : 0.0f;
             jet.setArrowInputs(roll, pitch);

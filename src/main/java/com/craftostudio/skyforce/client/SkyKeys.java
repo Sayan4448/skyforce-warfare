@@ -1,6 +1,7 @@
 package com.craftostudio.skyforce.client;
 
 import com.craftostudio.skyforce.SkyForce;
+import com.craftostudio.skyforce.cinema.client.CinemaConfigScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -9,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -51,6 +53,9 @@ public final class SkyKeys {
     public static final KeyMapping PITCH_UP = key("pitch_up", GLFW.GLFW_KEY_DOWN);
     public static final KeyMapping BARREL_ROLL = key("barrel_roll", GLFW.GLFW_KEY_B);    // IA's rocket boost shares B
     public static final KeyMapping AUTO_LAND = key("auto_land", GLFW.GLFW_KEY_L);        // vanilla L click swallowed in a jet
+    /** V9: opens the settings screen; works on foot too (not in {@link #ALL}: no vehicle context, no resync). */
+    public static final KeyMapping OPEN_SETTINGS = new KeyMapping("key." + SkyForce.MOD_ID + ".open_settings",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
 
     private static KeyMapping key(String id, int glfwKey) {
         return new KeyMapping("key." + SkyForce.MOD_ID + "." + id, IN_VEHICLE, InputConstants.Type.KEYSYM, glfwKey, CATEGORY);
@@ -73,6 +78,7 @@ public final class SkyKeys {
             for (KeyMapping k : ALL) {
                 event.register(k);
             }
+            event.register(OPEN_SETTINGS);
         }
     }
 
@@ -84,6 +90,10 @@ public final class SkyKeys {
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.START) return;
+            Minecraft client = Minecraft.getInstance();
+            while (OPEN_SETTINGS.consumeClick()) {
+                if (client.screen == null && client.player != null) client.setScreen(new CinemaConfigScreen(null));
+            }
             boolean riding = ridingSkyforce();
             if (riding != wasRiding) resync(riding);
             wasRiding = riding;

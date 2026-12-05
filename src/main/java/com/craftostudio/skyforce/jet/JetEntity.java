@@ -165,6 +165,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     private float arrowRoll;                            // +1 = roll right
     private float arrowPitch;                           // +1 = nose down (up arrow)
     private float rollVel, yawVel;
+    private boolean classicBank;                        // V9, pilot's client: Q/D bank and turn (ROLL_ARROWS off)
     private int rollIdleTicks;
     // V8 auto-landing: client autopilot state, server search
     private Vec3 landTouch;                             // touchdown point, null = autopilot off
@@ -389,7 +390,18 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
             rollVel = 0.0f;
         } else {
             float targetVel = 0.0f;
-            if (arrowRoll != 0.0f) {
+            if (classicBank) {
+                // V9 classic (as before V8b): Q/D bank toward a target bank, wings level out when released; upside
+                // down with nothing pulled the jet rolls back upright (Q/D pick the side).
+                if (invertedFrame && !pulling) {
+                    targetVel = (rollInput != 0.0f ? -Math.signum(rollInput) : roll >= 0.0f ? 1.0f : -1.0f) * t.rollRate;
+                } else {
+                    float targetBank = -rollInput * classicMaxBank() * (1.0f - inWaterLevel);  // negative = left wing down
+                    targetVel = Mth.clamp(Mth.wrapDegrees(targetBank - roll) * t.rollResponse, -t.rollRate, t.rollRate);
+                }
+                rollIdleTicks = 0;
+                rollVel = targetVel;  // the response gain is the easing
+            } else if (arrowRoll != 0.0f) {
                 rollIdleTicks = 0;
                 targetVel = arrowRoll * t.rollRate * ARROW_ROLL_SCALE * (1.0f - inWaterLevel);  // + = right wing down
             } else if (++rollIdleTicks > AUTO_LEVEL_DELAY && Math.abs(canonicalBank) < AUTO_LEVEL_BANK) {
@@ -401,7 +413,7 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
 
         // Rudder (Q/D): a flat yaw, no bank. rollInput +1 = Q = left, yaw + = right.
         float yawSpeed = getProperties().get(VehicleStat.YAW_SPEED);
-        yawVel += (-rollInput * yawSpeed * RUDDER_SCALE - yawVel) * ROLL_EASE;
+        yawVel += ((classicBank ? 0.0f : -rollInput * yawSpeed * RUDDER_SCALE) - yawVel) * ROLL_EASE;
 
         // Pitch: rate-based, a sustained pull tightens up for loops
         float scale = KEYBOARD_PITCH_SCALE;
@@ -417,8 +429,15 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
         float sinBank = Mth.sin(roll * DEG), cosBank = Mth.cos(roll * DEG);
         float overTheTop = Mth.clamp(3.0f * Mth.cos(getXRot() * DEG), -1.0f, 1.0f);
         float lift = aileron ? 0.0f : LIFT_TURN * yawSpeed;
-        setYRot(getYRot() + ((lift - pitchRate) * sinBank + yawVel * cosBank) * overTheTop);
-        float pitch = getXRot() + pitchRate * cosBank + yawVel * sinBank;
+        float pitch;
+        if (classicBank) {
+            // coordinated turn: full bank = the JSON yaw speed, the pitch keys keep their full rate in a bank
+            setYRot(getYRot() + (aileron ? 0.0f : yawSpeed * sinBank / Mth.sin(classicMaxBank() * DEG)) * overTheTop);
+            pitch = getXRot() + pitchRate;
+        } else {
+            setYRot(getYRot() + ((lift - pitchRate) * sinBank + yawVel * cosBank) * overTheTop);
+            pitch = getXRot() + pitchRate * cosBank + yawVel * sinBank;
+        }
         boolean stabilize = false;
         if (rotationTicks > 0) {
             rotationTicks--;
@@ -769,6 +788,15 @@ public abstract class JetEntity extends AirplaneEntity implements Stealthy, Cock
     /** This client pilots the jet in the optional mouse mode (V). ControlMode is client state: never true elsewhere. */
     public boolean isLocalArcade() {
         return ControlMode.mouseAim && isLocalPilot();
+    }
+
+    /** Pilot's client, every tick (JetClient): true = Q/D bank and turn (client option ROLL_ARROWS off). */
+    public void setClassicBank(boolean classic) {
+        classicBank = classic;
+    }
+
+    private float classicMaxBank() {
+        return Mth.clamp(getProperties().get(VehicleStat.ROLL_FACTOR), 10.0f, 85.0f);
     }
 
     /** Pilot's client, every tick (JetClient): arrow keys, roll +1 = right, pitch +1 = nose down. Any input stops the autopilot. */

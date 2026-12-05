@@ -30,10 +30,19 @@ public final class LanguageChoiceScreen extends Screen {
     }
 
     private void choose(String code) {
+        Minecraft.getInstance().setScreen(next);
+        apply(code);
+    }
+
+    /** Sets the game language (also from the settings screen) and remembers that the choice was made. */
+    public static void apply(String code) {
         Minecraft mc = Minecraft.getInstance();
-        SkyClientConfig.LANGUAGE_CHOSEN.set(true);
-        SkyClientConfig.LANGUAGE_CHOSEN.save();
-        mc.setScreen(next);
+        try {
+            SkyClientConfig.LANGUAGE_CHOSEN.set(true);
+            SkyClientConfig.LANGUAGE_CHOSEN.save();
+        } catch (IllegalStateException notLoaded) {
+            // config file not loaded yet: nothing to save
+        }
         if (!code.equals(mc.options.languageCode)) {
             mc.getLanguageManager().setSelected(code);
             mc.options.languageCode = code;

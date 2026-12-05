@@ -74,10 +74,11 @@ public class AlienDroneEntity extends AlienEntity {
         double x = pivot.x + Math.cos(angle) * ring, z = pivot.z + Math.sin(angle) * ring;
         double y = Math.max(pivot.y, groundY(x, z)) + 9.0 + (slot % 3) * 2.0 + Math.sin(tickCount * 0.1 + slot) * 0.6;
         fly(new Vec3(x, y, z));
-        if (foe != null) turnToward(foe.position(), 8.0f);
-        if (--cooldown <= 0 && foe != null) {
+        Vec3 at = foe != null ? foe.getBoundingBox().getCenter() : orderPoint; // V9: an ordered point is fired at too
+        if (at != null) turnToward(at, 8.0f);
+        if (--cooldown <= 0 && at != null) {
             cooldown = 35 + random.nextInt(30);
-            shoot(level, foe);
+            shoot(level, at);
         }
     }
 
@@ -103,9 +104,8 @@ public class AlienDroneEntity extends AlienEntity {
         setPos(next.x, next.y, next.z);
     }
 
-    private void shoot(ServerLevel level, LivingEntity target) {
+    private void shoot(ServerLevel level, Vec3 to) {
         Vec3 from = position().add(0, -0.2, 0);
-        Vec3 to = target.getBoundingBox().getCenter();
         if (from.distanceTo(to) > SHOT_RANGE) return;
         Vec3 hit = clip(from, to);
         boolean clear = hit.distanceToSqr(to) < 1.0;

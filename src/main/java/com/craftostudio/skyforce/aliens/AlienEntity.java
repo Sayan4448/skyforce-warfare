@@ -42,6 +42,10 @@ import java.util.UUID;
  */
 public abstract class AlienEntity extends Monster {
     public static final int MODE_PRECISE = 0, MODE_WIDE = 1;
+    /** V9, remote only: right click orders the squad already out ({@link #order}); never an invasion mode. */
+    public static final int MODE_CONTROL = 2;
+    /** How long an ordered squad keeps firing at an ordered point with no foe around. */
+    private static final int ORDER_TICKS = 20 * 10;
     /** Flags: the owner may get the cinematic, wide mode, leaving. */
     public static final int FLAG_CINEMATIC = 1, FLAG_WIDE = 2, FLAG_LEAVING = 4;
     protected static final int SCAN_TICKS = 20;
@@ -67,6 +71,10 @@ public abstract class AlienEntity extends Monster {
     private boolean initialized, exitChecked;
     @Nullable protected LivingEntity foe;
     @Nullable private Explosion shotVeto;
+    /** V9 Control mode: the entity it was sent onto, or the point to fire at (until {@link #orderUntil}). Not saved. */
+    @Nullable private LivingEntity orderFoe;
+    @Nullable protected Vec3 orderPoint;
+    private int orderUntil;
 
     protected AlienEntity(EntityType<? extends AlienEntity> type, Level level) {
         super(type, level);
@@ -100,6 +108,19 @@ public abstract class AlienEntity extends Monster {
         entityData.define(DATA_AIM_Y, 0f);
         entityData.define(DATA_AIM_Z, 0f);
         entityData.define(DATA_SHOT_TIME, Integer.MIN_VALUE / 2);
+    }
+
+    /**
+     * V9 Control mode (server; the caller checked the owner, the range and that {@code point} ticks): the fighting area
+     * moves to {@code point}; with a {@code target} the squad follows and attacks it for as long as it is a valid foe
+     * (owner, PvP and protection gates unchanged), else it fires at the point for a while.
+     */
+    public void order(Vec3 point, @Nullable LivingEntity target) {
+        center = point;
+        orderFoe = target;
+        orderPoint = target == null ? point : null;
+        orderUntil = visitAge + ORDER_TICKS;
+        foe = null; // rescanned around the new centre
     }
 
     // ---- synced state ----------------------------------------------------------------------------
@@ -200,7 +221,16 @@ public abstract class AlienEntity extends Monster {
             }
             return;
         }
-        if ((tickCount + getId()) % SCAN_TICKS == 0 || (foe != null && !foe.isAlive())) foe = scan(level);
+        if (orderFoe != null) {
+            // same level only: a player keeps his entity across dimensions, his position there means nothing here
+            if (orderFoe.level() == level && entityTicking(orderFoe.position())) {
+                center = orderFoe.position(); // the leash follows the ordered target
+                if (isFoe(owner(level), orderFoe)) foe = orderFoe;
+                else orderFoe = foe = null;
+            } else orderFoe = foe = null;
+        }
+        if (visitAge > orderUntil) orderPoint = null;
+        if (orderFoe == null && ((tickCount + getId()) % SCAN_TICKS == 0 || (foe != null && !foe.isAlive()))) foe = scan(level);
         fightTick(level);
     }
 
@@ -281,6 +311,8 @@ public abstract class AlienEntity extends Monster {
 
     /** Ground surface y under (x, z). */
     protected double groundY(double x, double z) {
+        // never load a chunk for it (V9: an order can leave the centre in chunks that unloaded since)
+        if (!level().hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4)) return getY();
         return level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
     }
 

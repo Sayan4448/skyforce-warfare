@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PEP",
+    "HCH",
+    "LHL"
+  ],
+  "key": {
+    "P": {
+      "item": "immersive_aircraft:propeller"
+    },
+    "E": {
+      "item": "immersive_aircraft:engine"
+    },
+    "H": {
+      "item": "immersive_aircraft:hull"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "L": {
+      "item": "immersive_aircraft:improved_landing_gear"
+    }
+  },
+  "result": {
+    "item": "skyforce:albatros"
+  }
+}

@@ -36,6 +36,8 @@ public final class JetClient {
         event.<JetEntity>registerEntityRenderer(SkyEntities.GERFAUT.get(), ctx -> new JetRenderer(ctx, GerfautEntity.TYPE));
         event.<JetEntity>registerEntityRenderer(SkyEntities.MARTEAU.get(), ctx -> new JetRenderer(ctx, MarteauEntity.TYPE));
         event.<JetEntity>registerEntityRenderer(SkyEntities.CORBEAU.get(), ctx -> new JetRenderer(ctx, CorbeauEntity.TYPE));
+        event.<JetEntity>registerEntityRenderer(SkyEntities.HARFANG.get(), ctx -> new JetRenderer(ctx, com.craftostudio.skyforce.jet.HarfangEntity.TYPE));
+        event.<JetEntity>registerEntityRenderer(SkyEntities.ALBATROS.get(), ctx -> new JetRenderer(ctx, com.craftostudio.skyforce.jet.AlbatrosEntity.TYPE));
     }
 
     @SubscribeEvent
